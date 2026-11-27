@@ -200,3 +200,65 @@ These are real improvements that didn't fit tonight; none is a safety issue.
 7. **Background rest-timer alert.** An offline PWA cannot schedule notifications. The app keeps the screen on and announces the end in the foreground. A Capacitor wrapper can add native notifications (ADR-012).
 8. **Trusted Types.** The policy is drafted but not enforced; it needs an enforcement E2E run with the service-worker registration path (ADR-016).
 9. **Drag-to-close sheets.** The misleading grip was removed instead.
+
+## Phases 11–13 — Rethink, regression sweeps, reinforcement loop (done)
+
+**Rethink (Phase 11).** Is this the simplest correct solution? Things I removed or simplified rather than added:
+
+- The template's devtools packages.
+- Two font npm packages, replaced by two vendored files.
+- A Geist web font: the system UI font is used instead.
+- The sheet grip, which promised a drag that didn't exist.
+- Copy-bank lines that crossed the brand-safety line.
+- Cross-region ladder links, which broke the coverage invariant.
+
+Nothing in the stack is speculative: no state library, no router library, no chart library, no CSS-in-JS. Diet, focus, tasks and goals are registry entries only (ADR-019).
+
+**Reinforcement loop (Phases 8–13).** Fresh verification reviewers were run until two consecutive passes came back CLEAN. Every pass re-ran unit, E2E, lint, typecheck, build and budget (`npm run check-all`, exit code checked).
+
+| Pass | Kind                                                                                                                                                   | Result                | Notable fixes                                                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Regression review of the first fix batch                                                                                                               | 12 findings           | v2 upgrade dedupe; graduation walk; rebuild re-picks; PR dialog reopen loop; discard reset; transactional single-session; cancellable auto-advance |
+| 2    | Fresh review                                                                                                                                           | 4                     | Graduation persists on finish only; swaps never promote                                                                                            |
+| 3    | Fresh review                                                                                                                                           | 2                     | At-home graduations never touch the plan; legacy swaps                                                                                             |
+| 4    | Fresh review                                                                                                                                           | 3                     | Graduation within slot region/role; finish never throws; `swapped: false` stamp                                                                    |
+| 5    | Fresh review                                                                                                                                           | 1 (high)              | Push-up ladder data rebuilt within regions, plus a data test                                                                                       |
+| 6    | 288 profiles × 45 sessions simulation                                                                                                                  | 2                     | Rep cap never lowers targets; `graduated` flag is kit-bound                                                                                        |
+| 7    | Fresh review                                                                                                                                           | 1                     | A graduation clears an earlier swap flag                                                                                                           |
+| 8    | Randomised long-run simulation (4 seeds × 40–60 profiles × 30–70 sessions, swaps, discards, at-home, deloads, rebuilds, mid-way export → import) + E2E | 2                     | Target clamps (a typo can't break backups); "fail" at the top of the range holds                                                                   |
+| 9    | Long-run simulation on 6 new seeds                                                                                                                     | **CLEAN**             | (none)                                                                                                                                             |
+| 10   | Fresh user walkthrough in the real build + code read                                                                                                   | 2, then 1 → **CLEAN** | Block continues across same-shape rebuilds; local-date backup name; `levelSince` stops double level-up                                             |
+| 11   | Long-run simulation on HEAD (6 new seeds)                                                                                                              | _see final entry_     |                                                                                                                                                    |
+
+**Final state** (see the last line of this log for the closing check):
+
+- 529 unit and integration tests;
+- 4 E2E specs on the production build;
+- engine coverage about 95% statements;
+- initial JS 156.3 / 160 KB gzip;
+- precache about 810 KB;
+- zero CSP violations and zero third-party requests;
+- `npm audit --omit=dev`: 0 vulnerabilities.
+
+---
+
+## What's blocked / needs a human
+
+1. **Legal (DPDP).** Fiduciary status for on-device-only data, and parental consent if sync is ever added for under-18s. The questions are listed in `docs/RESEARCH.md` §G.4 and §G.8. Nothing in v1 sends data anywhere.
+2. **Real-device checks I could not do here** (no Android device or iPhone attached):
+   - OLED smear at low brightness;
+   - Android vibration patterns;
+   - iOS 18+ standalone behaviour and wake lock;
+   - Chrome's `storage.persist()` decision after install.
+3. **Deploy.** Not done, by instruction. `public/_headers` is ready for Netlify or Cloudflare Pages (CSP with `frame-ancestors 'none'`, HSTS, nosniff, Permissions-Policy). Any static host works because it's a hash-routed SPA.
+4. **Git identity.** Commits use the auto-detected local identity. To rewrite: `git rebase --exec 'git commit --amend --no-edit --reset-author' main`.
+
+## Next steps (in order of value)
+
+1. Supersets for 30–45-minute sessions (removes most "time is tight" warnings).
+2. Volume progression across blocks (`max` sets are already in the tables).
+3. Strength-goal heavy/volume days for the main lifts. Senior power, balance and carry slot. A postpartum flag separate from pregnancy.
+4. Gym equipment profile (dumbbell steps, machine stack increments) for perfectly loadable targets.
+5. A Capacitor wrapper for background rest alerts and native haptics, and a Play Store listing (or TWA via Bubblewrap).
+6. Diet module: flip the registry entry, add `diet_*` tables in Dexie v3 and a backup section (ADR-019).
+7. Enforce Trusted Types after an E2E run under enforcement (ADR-016).

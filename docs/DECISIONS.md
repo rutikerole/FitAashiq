@@ -201,3 +201,46 @@ Each record covers the context, the decision, the alternatives considered, and t
   - No repeats within the last ⌊n/2⌋ lines shown per moment (capped at 8).
   - The rotation state is persisted per moment.
 - **Consequences.** Tests assert the bank's size and per-moment counts, banned vocabulary, absence of markup, and that rotation never repeats inside the window.
+
+---
+
+## Decisions made during adversarial review (Phases 10–13)
+
+## ADR-021 · Ladders climb within one region; graduation is earned, kit-bound and saved on finish
+
+- **Context.** Bodyweight progressions move users to harder variations. If a harder rung belongs to a different muscle region (push-up → decline push-up is mid chest → upper chest), a slot would silently stop training its region. That breaks the coverage guarantee (ADR-005).
+- **Decision.**
+  - `harder` links stay inside one primary region, and a data test enforces it. The mid-chest ladder is wall → push-up → archer.
+  - A graduation is used only if the harder rung is a valid alternative for that slot, fits today's kit, and isn't already in the session.
+  - It is saved to the plan only when the session finishes, the harder rung was actually trained, and the session wasn't "Aaj ghar pe". It is saved with a `graduated` flag (not `swapped`), so a kit change re-picks the slot.
+  - With no rung available, targets climb in reps up to 40, then hold at the logged value and suggest slower tempo. Targets are never lowered.
+
+## ADR-022 · Plan rebuilds respect the user
+
+- **Decision.**
+  - Rebuilding the plan (detail edits, clearance, level-up) keeps:
+    - "hamesha" swaps (`swapped: true`);
+    - graduations, only while the kit is unchanged;
+    - legacy unflagged choices that differ from the old engine default.
+  - With the same split, days and loading weeks, the training block continues (`carriedSessions`, `manualDeloadAt`).
+  - Level-up counts sessions since `levelSince`: 36 sessions for beginner → intermediate, 200 for intermediate → advanced.
+  - Rebuilds are disabled while a workout is active.
+
+## ADR-023 · Safety gates added from review
+
+- **Unwell or post-surgery.** It now blocks the plan until the user says they are better. It was previously stored and ignored.
+- **Rep floors.** Floors apply only to loaded lifts. On bodyweight moves they forced near-failure eccentrics.
+- **Pregnancy.** Pregnancy mode also excludes prone, inverted, fall-risk and `lower_back:2` lifts.
+- **Injured joints.** An exercise that loads an injured joint is never prescribed as "heavy": 8+ reps, RIR ≥ 3.
+- **Soreness copy.** The skip-sheet copy for soreness has no Savage lines, because soreness can be an early injury.
+
+## ADR-024 · Data contracts are enforced at both ends
+
+- **Export.** Every export is validated against the import schema before download. A backup the app can't restore is never handed over.
+- **Clamps.** Every stored value is clamped to the schema's limits: steppers, extra sets, rest seconds and progression targets.
+- **Import.** Imports also check:
+  - catalogue ids;
+  - cross-row references (active plan, set → session, duplicate ids);
+  - range ordering;
+  - `status: 'done'` only.
+- **Migrations.** Schema v2 (paused weeks keyed by local date) and backup format 2 both ship with migrations and tests.
