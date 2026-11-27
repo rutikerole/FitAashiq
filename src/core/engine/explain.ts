@@ -44,8 +44,8 @@ export function explainReason(note: Note<ReasonId>): Explanation {
       }
     case 'frequency':
       return {
-        title: 'Every muscle, twice a week',
-        body: 'Spreading a muscle’s weekly sets over two or more sessions keeps every set high quality. Research favours at least twice a week per muscle.',
+        title: 'Big muscles, about twice a week',
+        body: 'Chest, back, legs and shoulders are spread over two or more sessions, so every set stays high quality — research favours at least twice a week per muscle. Smaller muscles fit in where time allows.',
       }
     case 'volume':
       return {
