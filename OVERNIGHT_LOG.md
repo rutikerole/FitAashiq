@@ -8,7 +8,7 @@ Newest phases are appended at the bottom.
 ## Phase 0 — Environment (2026-11-27)
 
 - Machine: macOS 26.6, 8 cores, 8 GB RAM. Node 26.13, npm 11.20, git 2.50. Google Chrome installed. No Xcode simulators / Android emulator.
-- **The brief said the folder was empty. It was not.** It contained an untouched `create-vite` React + TypeScript template (Vite 8.4, React 19.3, TypeScript 6.0, ESLint 10), created minutes before the session. I took it as a hint about the owner's preferred stack, committed it *as found* on the work branch for traceability, and replaced the demo content during scaffolding.
+- **The brief said the folder was empty. It was not.** It contained an untouched `create-vite` React + TypeScript template (Vite 8.4, React 19.3, TypeScript 6.0, ESLint 10), created minutes before the session. I took it as a hint about the owner's preferred stack, committed it _as found_ on the work branch for traceability, and replaced the demo content during scaffolding.
 - Git: `main` = one empty commit (`chore: empty baseline`). All work on `overnight/fitaashiq-v1`. Git had no identity configured; I set repo-local `user.name`/`user.email` to the exact values git had auto-detected (no change of identity, it just silences the warning). Owner can rewrite authorship with `git rebase --exec 'git commit --amend --no-edit --reset-author' main` if they prefer another email.
 
 ---
@@ -16,14 +16,16 @@ Newest phases are appended at the bottom.
 ## Phase 1 — Comprehend
 
 ### The goal, restated
+
 Ship v1 of **FitAashiq**, the first AawaraAashiq app: a gym / strength / bodybuilding companion that a serious lifter would pick over Hevy or Strong **because it feels better and coaches better**, and that a beginner can trust because it explains itself. Its edge is twofold:
 
 1. **A real coach in the box.** A deterministic, rule-based, explainable programming engine (split, volume, reps, effort, progression, deloads) built on the training literature, not an LLM.
 2. **A personality.** Devotion-themed, funny, Hinglish ("gym is the mehbooba, skipping is bewafai") that roasts excuses, never people.
 
-The signature mechanic is **region-based exercise selection**: each plan slot targets a muscle *region*; the user picks from several valid alternatives (gym and home) and can swap any time without breaking the plan, because the engine reasons about regions and coverage, not about specific exercises.
+The signature mechanic is **region-based exercise selection**: each plan slot targets a muscle _region_; the user picks from several valid alternatives (gym and home) and can swap any time without breaking the plan, because the engine reasons about regions and coverage, not about specific exercises.
 
 ### Constraints (hard)
+
 - v1 = gym only. Diet / focus / tasks / goals = locked tiles with funny copy; architecture must make them easy to add later.
 - Pure black `#000000` OLED base, one or two passion accents, a real design system (tokens for colour, type, space, motion, radius).
 - Engine: deterministic, rule-based, explainable, **works with zero network and zero LLM**.
@@ -35,6 +37,7 @@ The signature mechanic is **region-based exercise selection**: each plan slot ta
 - Process: git on `overnight/fitaashiq-v1`, small commits, no force-push, no deploys, no secrets, nothing destructive outside this folder. No stubs, mocks passed as real, TODOs, or skipped tests.
 
 ### Success criteria (how I will judge "done")
+
 1. A new user can go from first launch → onboarding → generated plan → "Why this plan" → picking exercises per region → logging a full workout (sets / reps / weight / effort, rest timer) → finishing with a summary and PRs, **entirely offline after first load**.
 2. Plan engine is a pure, framework-free TypeScript module with unit + property-based tests proving: determinism, region coverage, volume within evidence-based bounds, session time budget respected, equipment and injury filters respected, swaps never break coverage.
 3. Progression suggestions for the next session are produced from logged data by documented rules.
@@ -45,9 +48,10 @@ The signature mechanic is **region-based exercise selection**: each plan slot ta
 8. README (run in 2 commands), `OVERNIGHT_LOG.md`, `docs/RESEARCH.md`, `docs/DECISIONS.md`, `docs/CREDITS.md`, screenshots in `docs/screens/`.
 
 ### Hidden assumptions and places the brief may be naive (to be tested in research)
-- **"Streaks" can backfire.** A daily streak punishes rest days, which are part of training. A streak should count *planned sessions kept per week*, so rest never breaks it ("Rest day hai, breakup nahi" must be literally true in the logic).
+
+- **"Streaks" can backfire.** A daily streak punishes rest days, which are part of training. A streak should count _planned sessions kept per week_, so rest never breaks it ("Rest day hai, breakup nahi" must be literally true in the logic).
 - **"Balanced coverage" ≠ equal coverage.** Front delts get a lot of indirect work from pressing; "lower chest" barely exists as a training target separate from flat/dip work. Coverage must count indirect (fractional) sets and use evidence-based region weights, not one exercise per region.
-- **Region granularity should follow evidence and function**, e.g. triceps long head (overhead work), hamstrings via hip-hinge *and* knee-flexion, calves straight-knee vs bent-knee. Upper/lower abs is weak science and should not be sold as "regions".
+- **Region granularity should follow evidence and function**, e.g. triceps long head (overhead work), hamstrings via hip-hinge _and_ knee-flexion, calves straight-knee vs bent-knee. Upper/lower abs is weak science and should not be sold as "regions".
 - **Alternatives must respect the person's real constraints** (equipment, injuries, experience). Showing a barbell lift to a bodyweight-only user is noise; but travelling users need a way to see home versions.
 - **Beginners can't estimate RIR/RPE well.** Effort input should be one tap with plain words mapped to RIR, and optional.
 - **Bodyweight-only without a pull-up bar** leaves the back badly under-trained. The app should say so honestly and offer the best available options.
@@ -57,5 +61,55 @@ The signature mechanic is **region-based exercise selection**: each plan slot ta
 - **"App"** doesn't have to mean an app-store binary. For India (Android-dominant, low-end devices, patchy data), an installable offline PWA may beat native for v1. To be decided in research (f).
 - **Bad gym network** means the app must never wait on the network: local database, service-worker precache, no remote fonts or CDNs.
 - **Days per week 1–2** is legitimate (minimal effective dose) and must produce a sensible full-body plan, not an error.
+
+---
+
+## Phase 2 — Research (done)
+
+Seven agents ran in parallel (science, exercise library, competitor UX, design and motion, copy bank, stack, security and privacy). All reports, with citations, are in `docs/RESEARCH.md`; its header table summarises what each track changed. The two data drafts (168 exercises, 355 copy lines) were validated by their authors' scripts and are reviewed again in Phase 5–6 before they enter `src/core/data/`.
+
+---
+
+## Phase 3 — Gap analysis
+
+### Where the brief is wrong or naive (and what I do instead)
+
+| Brief says / implies                      | Reality (source)                                                                                                             | Decision                                                                                                                                                                                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Folder is empty"                         | It held an untouched create-vite React-TS template                                                                           | Keep it as the base. It fits the PWA choice (ADR-001).                                                                                                                                                                                |
+| Chest regions upper / mid / **lower**     | No good evidence that "lower chest" can be trained independently; flat presses already load it (RESEARCH §B.1)               | `chest_lower` is _counted_ (and shown on the map) but never gets a mandatory slot. UI says so honestly.                                                                                                                               |
+| "Balanced coverage"                       | Front delts and lower back get plenty from presses and hinges; equal coverage would waste time                               | Coverage = fractional sets vs evidence-based region weights (RESEARCH §A.13.2); some regions are "indirect OK".                                                                                                                       |
+| Streak (implied daily)                    | Daily streaks punish rest; broken streaks cause drop-off; repairable or pausable streaks retain (RESEARCH §C.5)              | **Weekly** streak of planned sessions; rest days can never break it; sick / injured / travel can pause a week.                                                                                                                        |
+| Health-safety screen (PAR-Q style)        | PAR-Q+ licence forbids app use without written permission (RESEARCH §A.11)                                                   | Ten original questions on one screen with a one-tap "None of these" path; any yes → conservative mode; chest pain or fainting → plan locked until the user attests clearance.                                                         |
+| Seed line "kisi aur gym ke chakkar mein?" | Jealousy / possessiveness is exactly the "toxic" the brief bans                                                              | Cut. Ghosting / seen-zone jokes keep the romance metaphor without control.                                                                                                                                                            |
+| Collect height and sex                    | Neither changes the programme per the evidence; DPDP-style minimisation says don't collect what you don't use                | Both are collected (the brief asks, and the diet module will need them) but are **skippable**, and the "Why this plan" screen says plainly they don't change the plan. Sex is used only to choose gendered Hinglish lines.            |
+| RPE/RIR per set                           | Extra input between every set slows logging; effort in plain words per exercise is the best-retained pattern (RESEARCH §C.2) | One optional plain-word effort tap after an exercise's last set (Aasaan / Sahi / Bas ho gaya / Fail), mapped to RIR. Per-set RIR stays editable for nerds.                                                                            |
+| Rest timer alert in background            | Offline PWAs cannot schedule local notifications (Notification Triggers is dead) (RESEARCH §C.4, §F.1)                       | End-timestamp timer + Screen Wake Lock during workouts + vibration/sound when visible, stated honestly in-app. Capacitor wrapper later if needed.                                                                                     |
+| "Several alternatives incl. gym and home" | Showing exercises the user cannot do is noise                                                                                | Alternatives are filtered to the user's equipment, plus a **"Aaj ghar pe" (today at home)** switch that re-picks a whole session for different equipment while keeping its regions. Only the region-based design makes this possible. |
+
+### Risks (ranked) and mitigations
+
+1. **Exercise data accuracy.** It is machine-researched. → A validator test suite (enums, refs, one primary region per exercise, coverage matrix) plus an independent exercise-science review agent in Phase 10.
+2. **Engine edge cases** across roughly 10⁵ input combinations. → Exhaustive matrix tests on the core axes plus fast-check properties (determinism, time budget, filters, coverage, swap-safety).
+3. **Data loss** (crash mid-workout, storage eviction, cleared site data). → Every set is committed in one transaction, a debounced draft, `navigator.storage.persist()`, backup nudges, export/import.
+4. **Copy brand-safety.** → A banned-vocabulary and markup test over the whole bank, Savage off by default and forced off for under-18s, no wit on medical, privacy or destructive screens.
+5. **Art quality** (muscle map, demos) looking amateur. → Stylised anatomy with negative-space grooves, a parametric rig (no hand animation), and screenshot review in Phase 9.
+6. **Bundle size** on low-end Android. → Budget script in the pipeline (initial JS ≤ 160 KB gzip). Valibot and heavy screens are lazy-loaded.
+7. **iOS limits** (no vibration, sound needs a gesture). → Progressive enhancement only; the core flow never depends on them.
+8. **Scope** for one night. → Strict priority order (P0 core loop → P1 delight → P2 nice-to-have) in `docs/PLAN.md`.
+
+### Edge cases the build must handle (each gets a test)
+
+- Age under 13 (friendly block, **nothing stored**), 13–17 (youth mode), 50+, 65+ (day cap 4, beginner volumes, RIR ≥ 2).
+- 1 and 2 days/week (full body, minimal effective dose, honest "time tight" warning). Beginner asking for 5–6 days (beginner volume cap, shorter sessions, ≥ 1 rest day).
+- Bodyweight-only with no extras (no lat option → honest gap message and a ₹300 band suggestion). Home dumbbells with no bench.
+- Injuries at several joints at once (stress-2 exercises hidden; a region with zero safe candidates is dropped _with an explanation_, never silently).
+- 30-minute sessions on high-volume goals (scale towards the floor; report regions under target).
+- Health screen locked, pregnancy, unwell (re-ask later).
+- Mid-workout reload, crash or second tab (resume from DB). A workout left open for hours (stale → prompt to finish or discard). Workouts that span midnight.
+- Unit switch mid-workout (kg is canonical; display converts). Imperial increments (5 lb / 10 lb).
+- Swapping an exercise to one with a different load type (weight → reps → time). Progression history is per exercise, so this stays correct.
+- First-ever log of an exercise: no fake "PR", a "baseline" marker instead. e1RM only for reps ≤ 10.
+- Import of a malformed, huge, future-version or prototype-polluting file → rejected, existing data untouched.
 
 ---

@@ -1,0 +1,203 @@
+# Architecture & product decisions (ADRs)
+
+Each record covers the context, the decision, the alternatives considered, and the consequences. Evidence lives in [RESEARCH.md](RESEARCH.md); section references such as §F.1 point there.
+
+---
+
+## ADR-001 · Platform: installable offline-first PWA
+
+- **Context.** India is ~95% Android and Chrome is ~91% of browsers (§F.1). Devices are often low-end, data is metered, and gym basements have bad signal. The build must be verifiable tonight on a Mac without simulators.
+- **Decision.** An installable PWA on the template that was already in the folder: Vite 8, React 19.3, TypeScript 6.0.
+- **Alternatives.**
+  - _Expo / React Native_: native haptics and notifications, but app-store friction and nothing to verify on tonight.
+  - _Flutter_: same problems, plus a new language and no reuse.
+  - _Capacitor wrapper_: kept as the upgrade path.
+- **Consequences.**
+  - Android Chrome gives vibration, wake lock, install and offline. iOS loses vibration and background alerts.
+  - The rest timer is timestamp-based and the screen is kept awake (ADR-012).
+  - Play Store later via TWA/Bubblewrap or Capacitor. The engine is framework-free, so a native app can reuse it (ADR-004).
+
+## ADR-002 · No backend in v1; local-first
+
+- **Context.** This is health data, DPDP Act obligations apply to any processing, and users include minors. A backend would add authentication, breach duty and parental-consent flows.
+- **Decision.**
+  - All data stays in IndexedDB on the device: no accounts, no analytics, no third-party requests.
+  - Backups are JSON export/import. Delete-all lives in Settings.
+- **Consequences.**
+  - No cross-device sync.
+  - The publisher arguably isn't processing personal data (DPDP s.3(c)(i) personal-use reading, §G.4). **This needs a lawyer's confirmation before any sync, analytics or hosting logs are added.**
+  - ASVS 14.3.3 (no sensitive data in browser storage) assumes a server. Here local-first _is_ the privacy control. This is a documented deviation.
+
+## ADR-003 · Storage: Dexie 4 + `useLiveQuery`; derive, don't store
+
+- **Decision.**
+  - Use Dexie 4.4 with `chromeTransactionDurability: 'strict'`.
+  - Tables: `profile`, `settings`, `plans`, `sessions`, `sets` (indexed `[exerciseId+doneAt]`), `bodyweights`, `copyState`, `weekFlags`.
+  - PRs, streaks, progression targets and muscle-map volume are **pure functions of the logs** and are never stored. Nothing can drift out of sync.
+- **Alternatives.** `idb` (1 KB, but no live queries or migrations); SQLite-wasm (397 KB gzip).
+- **Consequences.**
+  - 31 KB gzip of the JS budget, in exchange for transactional migrations and reactive UI without a state library.
+  - Every schema version with an upgrader is kept forever and tested.
+
+## ADR-004 · The engine is pure TypeScript in `src/core`
+
+- **Decision.**
+  - `src/core` (engine, data, copy, units, dates) imports no React, DOM, Dexie or platform code.
+  - ESLint `no-restricted-imports` enforces this, and it is tested in Node without jsdom.
+- **Consequences.** It can be unit-tested and property-tested exhaustively, and reused in a future native app or a server.
+
+## ADR-005 · Plan engine: templates + deficit-driven set allocation over muscle regions
+
+- **Context.** The engine must be deterministic, explainable, evidence-based and swap-safe, and it must never depend on an LLM.
+- **Decision.**
+  1. **Split** from a days × experience matrix (§A.13.3), with age caps (13–17: ≤ 3 days, 4 if advanced; 65+: ≤ 4).
+  2. **Weekly fractional-set targets** per muscle group from goal × experience (§A.13.1). Each region's target is the group target × region weight (§A.13.2).
+  3. **Day templates** list which regions a day may train, in priority order. Main slots require compound exercises.
+  4. **Allocation loop.**
+     - Repeatedly give one more set to the region with the largest weighted deficit.
+     - Prefer opening a slot on a second day (frequency ≥ 2) before stacking sets.
+     - Limits: ≤ 4 sets per slot (5 for advanced main lifts), ≤ 2 slots per region per session, ≤ 6 direct sets per region per session.
+     - Respect the session time model (§A.13.8).
+  5. **Coverage is computed on guaranteed contributions:** for each slot and region, the _minimum_ `targets` weight across all of the slot's valid alternatives. **Any swap among the alternatives therefore preserves coverage by construction.** Property tests prove it.
+  6. **Honest warnings, no silent drops.** A region that can't be covered (no safe exercise, no equipment, no time) yields an explicit warning with a reason.
+- **Alternatives.**
+  - A fixed programme per split: not adaptive to time, equipment or injury.
+  - An optimiser or ILP: opaque and hard to explain.
+- **Consequences.**
+  - The "Why this plan" screen is generated from the same rule IDs the engine applied.
+  - `engineVersion` is stored on each plan.
+
+## ADR-006 · Prescription is derived from (goal, exercise type, week), not stored per slot
+
+- **Decision.**
+  - A slot stores only region, role, sets and the chosen exercise.
+  - Reps, RIR and rest are computed when shown from the goal table (§A.13.4), the _chosen exercise's_ type (heavy compound / compound / isolation / bodyweight / timed), the mesocycle week, and the age and conservative modifiers.
+- **Why.** Swapping a squat for a leg extension must change the reps automatically. Storing the prescription would go stale.
+
+## ADR-007 · Progression is derived from the last two sessions of that exercise
+
+- **Decision.**
+  - Double progression (§A.13.6). Beginners progress after one session at the top of the range, others after two.
+  - Load jumps are rounded to the equipment step (barbell 2.5 kg upper / 5 kg lower; dumbbells 2.5 kg; machines and cables 2.5 / 5; imperial 5 / 10 lb). Missing the bottom of the range twice drops the load 10%.
+  - Bodyweight exercises go reps → slow negatives → the `harder` variation. Timed exercises add +5 s.
+- **Consequences.**
+  - No progression state to corrupt.
+  - Every suggested number has a "Kyun?" (why?) explanation, produced from the rule that fired.
+
+## ADR-008 · Mesocycles and plan position follow completed sessions, not the calendar
+
+- **Decision.**
+  - The next workout is the next day in rotation. Missing Tuesday doesn't skip Tuesday's workout.
+  - Mesocycle week = ⌊completed sessions in this block ÷ days per week⌋ + 1. Loading weeks are 6 / 5 / 4 by experience (§A.13.5), then a deload week (sets × 0.5, load × 0.9, RIR ≥ 4).
+  - Users can trigger a deload early ("Bas, body ko break chahiye").
+- **Why.** Calendar-based blocks punish people who miss days (they'd deload before progressing) and confuse comeback users.
+
+## ADR-009 · Streak = weeks in a row hitting the weekly session goal
+
+- **Decision.**
+  - ISO weeks, Monday start, local time.
+  - The goal defaults to the planned days per week and is editable down to 1.
+  - Rest days can never break a streak. A week can be **paused** from the skip flow (sick / injured / travel). The current week only counts once its goal is met.
+- **Evidence.** §C.5: repairable and pausable streaks retain users; daily streaks that punish rest do the opposite.
+
+## ADR-010 · Safety rules
+
+- **Ages.** Under 13: friendly block, and **nothing is stored**.
+- **13–17 (youth mode).** Reps ≥ 8, RIR ≥ 2, exercise level ≤ 2 unless advanced, ≤ 3–4 days, no e1RM in the UI, Savage forced off, the supervision note shown.
+- **50+.** RIR ≥ 2 on compounds, extra warm-up.
+- **65+.** ≤ 4 days, beginner volumes (capped at 12), reps 8–15, level ≤ 2.
+- **Health screen.**
+  - Ten original questions (§A.11). Any yes → **conservative mode**: RIR ≥ 3, reps ≥ 8, no failure, beginner volumes.
+  - Q2 (chest pain) or Q3 (fainting) yes → the plan is locked until the user attests medical clearance.
+  - Pregnancy → no plan until clearance is attested, then conservative mode, a no-supine filter and a stop-signs banner.
+  - Unwell → re-ask in 7 days.
+  - Only these minimal flags are stored, never the individual answers.
+- **Injuries.** Mapped to joints. `stress = 2` exercises are hidden; `stress = 1` exercises rank lower and carry a caution chip. Pain-scale guidance and referral triggers are in the exercise sheet.
+- **Copy.** None of this wording is jokey. Health, privacy and destructive screens use plain, warm English (§G.5, §E.8).
+
+## ADR-011 · Number entry: pre-filled target → ± steps → custom keypad
+
+- **Evidence.** §C.4: a numeric keypad beats a stepper for arbitrary numbers, but gym values are almost always last-time ± one step. The native keyboard covers half the screen and varies by Indian OEM.
+- **Decision.**
+  - Each set row is pre-filled with the engine's target. One tap on **Set done** logs it.
+  - ± buttons move in equipment-sized steps.
+  - Tapping a number opens an in-app keypad sheet with `inputmode="none"`, so the OS keyboard never appears.
+  - The primary action is a full-width button in the bottom third of the screen.
+
+## ADR-012 · Rest timer: end-timestamp, wake lock, honest limits
+
+- **Decision.**
+  - Rest auto-starts on Set done. `restEndsAt` is persisted, and the ring is computed from `Date.now()` on every frame and on `visibilitychange`.
+  - Controls are −15 / +15 / Skip. After zero the timer counts overtime upwards.
+  - The Screen Wake Lock is held during workouts. At zero it vibrates (Android) and plays an optional Web Audio chime unlocked on the Start tap.
+  - No push notifications in v1: offline PWAs cannot schedule local notifications reliably (§C.4, §F.1).
+
+## ADR-013 · Routing: a hand-written hash router (~40 lines)
+
+- **Decision.** Use `useSyncExternalStore` + `hashchange`, with `React.lazy` per heavy screen.
+- **Why.** Hash URLs need no server rewrites, work offline and in a TWA, and cost 0.2 KB, compared with wouter (3 KB) or react-router (30 KB).
+
+## ADR-014 · Styling: CSS custom-property tokens + CSS Modules; no CSS-in-JS
+
+- **Decision.**
+  - `src/ui/tokens.css` is the single source of design tokens (§D.10). Components use CSS Modules.
+  - Runtime style injection (styled-components, emotion and similar) is banned because it breaks the strict CSP (ADR-016).
+- **Fonts.** All are self-hosted, Latin subset, SIL OFL.
+  - **Bricolage Grotesque** (display, opsz/wght variable) for numbers and headlines: it has character, tabular figures and a condensed feel at large optical sizes.
+  - **Instrument Serif Italic** for the "love-letter" copy lines: the gym-meets-ishq contrast is the brand in two typefaces.
+  - Body and UI text use the **system stack** (Roboto on Android). This deliberately overrides the design agent's Geist suggestion: it saves 29 KB and keeps the fonts budget at 2 files (~97 KB), per §F.8.
+- **Colours.**
+  - **Ishq `#FF3D6E`** is the accent: sindoor/gulaal rose-red, the colour of passion and exertion, 6.14:1 on black.
+  - **Sona `#FFB627`** is marigold gold, _reserved for earned moments_ (PRs, streak milestones), 11.97:1. Keeping it scarce is what makes it feel earned.
+  - Text on either accent is black. Off-white `#EDEAE4` text avoids halation on OLED. Surfaces step up from pure black `#000` with hairline borders.
+  - There are no red/green semantics anywhere, for colour-blind users.
+
+## ADR-015 · Validation: valibot for the import path only, lazy-loaded
+
+- **Decision.** Use valibot `strictObject` schemas, with ranges and length caps, behind the import flow's dynamic `import()`. The initial bundle cost is 0.
+- **Why.** Hand-written validators for nested, untrusted JSON are a bug farm. Valibot is 2 KB against zod's 7–24 KB (§F.5).
+- **Onboarding.** It uses plain range checks, because its inputs are steppers and chips, not free text.
+
+## ADR-016 · Security baseline
+
+- **CSP.** A strict meta CSP (`default-src 'none'; script-src 'self'; style-src 'self'; …`) is injected at **build time only**, because the dev server needs an inline refresh script. `assetsInlineLimit: 0` keeps it free of `data:` URIs.
+- **Banned patterns.** ESLint bans `dangerouslySetInnerHTML`, `innerHTML`, `eval` and `new Function`.
+- **Import hardening.** A 10 MB cap, a reviver that strips `__proto__` / `constructor` / `prototype`, strict schemas, bidi/control-character stripping, and a replace-all inside one transaction with confirmation.
+- **Copy-bank test.** It fails on any markup or URL in the copy.
+- **Service worker.** Prompt-to-update, so the app never reloads mid-workout. Same-origin GET only.
+- **Trusted Types.** The policy ships in the app but is **not enforced in v1**. The service-worker registration path through vite-plugin-pwa needs an E2E run under enforcement first. Recorded as a follow-up, not silently skipped.
+- **Supply chain.** An `.npmrc` with `save-exact`, the lockfile, `npm ci`, `npm audit --omit=dev` and `npm audit signatures`.
+
+## ADR-017 · Tooling
+
+- **Linting and formatting.** ESLint 10 with `typescript-eslint` strictTypeChecked (it catches floating promises in Dexie code), react-hooks 7, and `eslint-plugin-jsx-a11y-x` (the original plugin doesn't support ESLint 10). Prettier for formatting. Biome was rejected because its floating-promise rule is still in its experimental "nursery" group.
+- **Tests.**
+  - Vitest 5 with jsdom, fake-indexeddb, fast-check and Testing Library.
+  - Playwright 1.65 on the **installed Chrome** (`channel: 'chrome'`, no browser download) for E2E, offline, the performance budget and screenshots.
+- **TypeScript** stays on 6.0: typescript-eslint doesn't support 7.0 yet.
+- **Removed.** The template's `@vitejs/devtools` packages, which the build doesn't need.
+
+## ADR-018 · Exercise demos: one parametric rig, not ~150 animations
+
+- **Decision.**
+  - A 2D capsule-figure rig with forward kinematics and per-pattern key poses (about 31 movement patterns).
+  - Exercise parameters vary the props (dumbbell, barbell, cable, band, bench, bar).
+  - Working segments glow in Ishq, mapped from `targets`.
+  - Reduced motion shows the start and end poses side by side.
+- **Why.** It's legally clean (all original), tiny (~15 KB), and scales to every exercise. The same component serves thumbnails, the alternatives sheet and the exercise sheet.
+
+## ADR-019 · Future modules through a registry
+
+- **Decision.** `src/modules/registry.ts` lists `ModuleDef`s (`gym` active; `diet`, `focus`, `tasks` and `goals` locked with their `coming_soon_*` copy moment). The More screen tiles iterate the registry.
+- **Adding diet later.** Add `modules/diet/`, add a new Dexie version with `diet_*` tables, add a backup section and flip `status`.
+- **Not built.** No speculative diet or focus code ships.
+
+## ADR-020 · Copy system
+
+- **Decision.**
+  - `pickLine(moment, ctx, state, rng)` is pure.
+  - Filters: Savage lines only when Savage mode is on (forced off for under-18s); `{g:…}` lines only when sex is known.
+  - Tokens are substituted as plain text.
+  - No repeats within the last ⌊n/2⌋ lines shown per moment (capped at 8).
+  - The rotation state is persisted per moment.
+- **Consequences.** Tests assert the bank's size and per-moment counts, banned vocabulary, absence of markup, and that rotation never repeats inside the window.

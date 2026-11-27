@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Test & build artefacts
+coverage
+playwright-report
+test-results
+dev-dist

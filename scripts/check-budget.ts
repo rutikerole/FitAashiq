@@ -1,0 +1,99 @@
+// Performance budget gate (docs/DECISIONS.md, ADR-001 / RESEARCH §F.8).
+// Reads Vite's build manifest, measures what a cold start must download, and
+// exits non-zero when any budget is exceeded. Run after `vite build`.
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+interface Chunk {
+  file: string
+  isEntry?: boolean
+  imports?: string[]
+  css?: string[]
+  assets?: string[]
+}
+
+const KB = 1024
+const BUDGET = {
+  initialJsGzip: 160 * KB,
+  lazyChunkGzip: 60 * KB,
+  initialCssGzip: 20 * KB,
+  fontFiles: 2,
+  fontBytes: 100 * KB,
+  precacheRaw: 1.5 * KB * KB,
+}
+
+const dist = 'dist'
+const manifest = JSON.parse(readFileSync(join(dist, '.vite/manifest.json'), 'utf8')) as Record<
+  string,
+  Chunk
+>
+const gz = (file: string) => gzipSync(readFileSync(join(dist, file))).length
+
+// Walk the static import graph from the entry: that is the initial download.
+const initial = new Set<string>()
+const visit = (key: string) => {
+  if (initial.has(key)) return
+  initial.add(key)
+  for (const dep of manifest[key]?.imports ?? []) visit(dep)
+}
+for (const [key, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(key)
+
+const initialChunks = [...initial]
+  .map((k) => manifest[k])
+  .filter((c): c is Chunk => c !== undefined)
+const initialJs = initialChunks.reduce((sum, c) => sum + gz(c.file), 0)
+const initialCss = [...new Set(initialChunks.flatMap((c) => c.css ?? []))].reduce(
+  (s, f) => s + gz(f),
+  0,
+)
+const lazy = Object.entries(manifest)
+  .filter(([k, c]) => !initial.has(k) && c.file.endsWith('.js'))
+  .map(([, c]) => ({ file: c.file, size: gz(c.file) }))
+
+const files: string[] = []
+const walk = (dir: string) => {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) {
+      if (name !== '.vite') walk(full)
+    } else files.push(full)
+  }
+}
+walk(dist)
+const fonts = files.filter((f) => f.endsWith('.woff2'))
+const fontBytes = fonts.reduce((s, f) => s + statSync(f).size, 0)
+const precache = files
+  .filter((f) => /\.(js|css|html|svg|png|woff2|webmanifest)$/.test(f))
+  .reduce((s, f) => s + statSync(f).size, 0)
+
+const rows: [string, number, number, (n: number) => string][] = [
+  ['Initial JS (gzip)', initialJs, BUDGET.initialJsGzip, kb],
+  ['Initial CSS (gzip)', initialCss, BUDGET.initialCssGzip, kb],
+  ['Font files', fonts.length, BUDGET.fontFiles, String],
+  ['Font bytes', fontBytes, BUDGET.fontBytes, kb],
+  ['Precache (raw)', precache, BUDGET.precacheRaw, kb],
+  ...lazy.map((l): [string, number, number, (n: number) => string] => [
+    `Lazy ${l.file} (gzip)`,
+    l.size,
+    BUDGET.lazyChunkGzip,
+    kb,
+  ]),
+]
+
+function kb(n: number) {
+  return `${(n / KB).toFixed(1)} KB`
+}
+
+let failed = false
+for (const [label, value, limit, fmt] of rows) {
+  const ok = value <= limit
+  if (!ok) failed = true
+  console.log(
+    `${ok ? 'ok  ' : 'FAIL'}  ${label.padEnd(48)} ${fmt(value).padStart(10)} / ${fmt(limit)}`,
+  )
+}
+if (failed) {
+  console.error('\nPerformance budget exceeded.')
+  process.exit(1)
+}
