@@ -168,6 +168,27 @@ describe('nextTarget — double progression (RESEARCH §A.13.6)', () => {
     })
   })
 
+  test('targets are clamped to logger/backup limits; "fail" at the top holds, never drops', () => {
+    const big = nextTarget({
+      exercise: squat,
+      prescription: rx([6, 10]),
+      experience: 'beginner',
+      units: 'metric',
+      history: [session(1000, [30, 30, 30], 'easy')],
+      deload: false,
+    })
+    expect(big.kg).toBeLessThanOrEqual(1000)
+    const hold = nextTarget({
+      exercise: squat,
+      prescription: rx([8, 12]),
+      experience: 'beginner',
+      units: 'metric',
+      history: [session(60, [15, 15, 15], 'fail')],
+      deload: false,
+    })
+    expect(hold).toMatchObject({ rule: 'hold', value: 15, params: { why: 'fail' } })
+  })
+
   test('timed holds add 5 seconds', () => {
     const hist: ExerciseSession = {
       at: 0,

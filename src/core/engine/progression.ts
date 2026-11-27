@@ -59,7 +59,20 @@ const minOf = (xs: readonly (number | null)[]) => Math.min(...xs.map((x) => x ??
 const maxOf = (xs: readonly (number | null)[]) => Math.max(0, ...xs.map((x) => x ?? 0))
 
 /** Next session's target for one exercise, with the rule that produced it ("Kyun?"). */
+/** Targets never exceed what the logger and the backup schema accept (one typo can't break backups). */
+export const LIMITS = { kg: 1000, reps: 200, sec: 3600 }
+
 export function nextTarget(input: ProgressionInput): Target {
+  const t = rawTarget(input)
+  const max = input.exercise.load === 'time' ? LIMITS.sec : LIMITS.reps
+  return {
+    ...t,
+    kg: t.kg === null ? null : Math.min(t.kg, LIMITS.kg),
+    value: Math.min(Math.max(0, t.value), max),
+  }
+}
+
+function rawTarget(input: ProgressionInput): Target {
   const {
     exercise: e,
     prescription,
@@ -144,6 +157,11 @@ export function nextTarget(input: ProgressionInput): Target {
       rule: 'rep_ceiling',
       params: {},
     }
+  }
+
+  // Every set at the top but rated "fail": the reps were there, the quality wasn't. Hold.
+  if (last.effort === 'fail' && last.sets.every((x) => (valueOf(x) ?? 0) >= hi)) {
+    return { kg: kgOrNull, value: lowest, rule: 'hold', params: { why: 'fail' } }
   }
 
   if (atTop(last)) {

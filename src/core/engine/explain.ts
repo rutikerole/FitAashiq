@@ -183,6 +183,8 @@ export function explainTarget(t: Target, units: Units, loadLabel: 'reps' | 'sec'
         ? `The next weight (${w(Number(p.next))}) is a big jump, so earn it with a couple of extra reps first.`
         : 'You own this rep range. Push a few more reps before we make it harder.'
     case 'hold':
+      if (p.why === 'fail')
+        return 'You hit the reps, but it felt like a fail. Same target again with cleaner reps before anything goes up.'
       return p.why === 'confirm'
         ? 'You hit the top last time. Do it once more to prove it was not a fluke, then the weight goes up.'
         : 'Some sets fell short of the range. Same target again: no shame, just another go.'

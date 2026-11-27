@@ -191,7 +191,7 @@ const prescription = v.strictObject({
 
 const target = v.strictObject({
   kg,
-  value: num(0, 1000),
+  value: num(0, 3600),
   rule: v.picklist(RULES),
   switchTo: v.optional(exerciseId),
   params,

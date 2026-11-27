@@ -7,7 +7,7 @@ import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from '../../../core/engine/context.ts'
 import { explainTarget } from '../../../core/engine/explain.ts'
-import { loadStep } from '../../../core/engine/progression.ts'
+import { LIMITS, loadStep } from '../../../core/engine/progression.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { platesPerSide, warmups } from '../../../core/plates.ts'
 import type { PR } from '../../../core/stats/pr.ts'
@@ -939,7 +939,7 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
             display={String(toDisplayWeight(kg ?? 0, units))}
             unit={units === 'metric' ? 'kg' : 'lb'}
             onStep={(dir) => {
-              setKg(Math.max(0, (kg ?? 0) + dir * step))
+              setKg(Math.min(LIMITS.kg, Math.max(0, (kg ?? 0) + dir * step)))
             }}
             onEdit={() => {
               setPad('kg')
