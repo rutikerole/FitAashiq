@@ -113,3 +113,44 @@ Seven agents ran in parallel (science, exercise library, competitor UX, design a
 - Import of a malformed, huge, future-version or prototype-polluting file → rejected, existing data untouched.
 
 ---
+## Phase 4 — Plan (done)
+
+- 20 ADRs in `docs/DECISIONS.md`, and the build plan with test strategy and two rounds of skeptical critique in `docs/PLAN.md`.
+- **Overrides of research recommendations, with reasons:**
+  - The UI body font is the system font, not Geist. This keeps the font budget at 2 files.
+  - The two OFL font files are vendored into `src/ui/fonts/` with their licences, rather than kept as npm dependencies.
+  - The `.npmrc` keeps a **7-day release cooldown** (`min-release-age=7`), a supply-chain control. So the toolchain is pinned to the newest versions at least 7 days old: Vite 8.3.8 instead of 8.4.0, Vitest 5.1.1, typescript-eslint 8.73.0, ESLint 10.15.0, fast-check 4.10.3.
+
+## Phase 5 — Baseline (done)
+
+- Strict TypeScript project references: `core` (no DOM lib, so engine purity is checked by the compiler), `app`, `sw` and `node`.
+- ESLint strictTypeChecked + react-hooks + jsx-a11y-x, a ban on HTML/eval sinks, and an import-purity rule for `src/core`. Prettier.
+- Vitest (jsdom + fake-indexeddb), Playwright on the installed Chrome, and vite-plugin-pwa (injectManifest, prompt-to-update).
+- A CSP meta tag added only to production builds, and a performance-budget script.
+- All checks were green before any feature work (commit `42d48ad`).
+- `npm audit --omit=dev`: 0 vulnerabilities. Dev-only: 5 moderate advisories (minimatch ReDoS via eslint-plugin-jsx-a11y-x / glob). These are build-time tools only and do not ship. `npm audit signatures`: all verified.
+
+## Phase 6 — Core implementation (in progress → see below)
+
+Built so far:
+- **Engine.**
+  - Region model (24 regions) and the 168-exercise library.
+  - Split matrix, weekly fractional-set targets, and a deficit-driven allocator with time budget and per-session limits.
+  - Swap-safe *guaranteed* coverage, prescription derived from the chosen exercise, double progression with plate-true rounding, block position from completed sessions, and the "Aaj ghar pe" session re-pick.
+  - Explanations generated from rule ids.
+- **Stats.** PRs (Epley ≤ 10 reps; the first log is a baseline; only earlier sessions count), weekly streak with paused weeks, region volume and heat, moving average.
+- **Copy.** Rotation with savage and gender filters; the brand-safety test.
+- **DB.** Dexie schema v1 with strict durability; one transaction per set; resume after reload; "sirf aaj" vs "hamesha" swaps; a hardened backup import (size cap, pollution-stripping reviver, bidi stripping, strict valibot schemas, all-or-nothing replace).
+- **Design system and components.** Tokens, base, Button, Choice/Toggle/Segmented/Stepper, Sheet (native `<dialog>`), Keypad, Ring, Toast, TabBar, Layout.
+- **Screens.** Onboarding, PlanReady, Why, Plan (+ alternatives sheet), Home (+ skip-excuse and at-home sheets), Workout (set dock, rest dock, effort, edit, swap, PR celebration), Summary, Progress, ExerciseDetail, More (modules, settings, health, data), Blocked.
+- **Art (parallel subagents).**
+  - The original SVG muscle map is done and committed.
+  - The parametric exercise-demo rig is in progress.
+
+Engine fixes found by running real profiles (before tests were written):
+1. Gym beginners got pull-up negatives as the main lat lift. Loadable exercises now rank higher at the gym.
+2. Back squat was followed by front squat on the same day. A second slot for the same region on one day is now an accessory.
+3. 30-minute strength sessions had only 2 exercises. Only the first main lift is "heavy" in short sessions, and rests are capped for ≤ 30 min.
+4. A 15-year-old's session grew to 11 exercises. There is now an exercise cap per session by experience and session length.
+5. Set 2 of a first-ever session showed as a "PR" because it was heavier than set 1. PRs now only count against earlier sessions, and each exercise is celebrated once per session.
+
