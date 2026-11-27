@@ -46,6 +46,10 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': ['error', ...bannedSyntax],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
   {

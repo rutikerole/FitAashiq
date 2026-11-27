@@ -1,0 +1,125 @@
+// IndexedDB schema (ADR-003). Every Dexie version that has an upgrader must be kept forever.
+// PRs, streaks, targets and muscle-map volume are derived from these rows, never stored.
+import { Dexie, type EntityTable } from 'dexie'
+import type { Moment } from '../core/copy/types.ts'
+import type { PlannedExercise } from '../core/engine/session.ts'
+import type {
+  DayKind,
+  Effort,
+  EquipmentBase,
+  Plan,
+  Profile,
+  SetLog,
+  Target,
+} from '../core/types.ts'
+import type { Units } from '../core/units.ts'
+
+export type ProfileRow = Profile & { id: 'me' }
+
+export interface SettingsRow {
+  id: 'me'
+  units: Units
+  savage: boolean
+  haptics: boolean
+  sound: boolean
+  motion: 'system' | 'reduced' | 'full'
+  /** Sessions per week that keep the streak; null = the plan's days per week. */
+  streakGoal: number | null
+  activePlanId: string | null
+  lastBackupAt: number | null
+  persistAsked: boolean
+}
+
+export const DEFAULT_SETTINGS: SettingsRow = {
+  id: 'me',
+  units: 'metric',
+  savage: false,
+  haptics: true,
+  sound: false,
+  motion: 'system',
+  streakGoal: null,
+  activePlanId: null,
+  lastBackupAt: null,
+  persistAsked: false,
+}
+
+export type PlanRow = Plan
+
+/** A snapshot of what was planned for this session, so history never changes under the user. */
+export interface SessionItem extends PlannedExercise {
+  target: Target
+  /** Extra sets the user added on the fly. */
+  extraSets: number
+}
+
+export interface SessionRow {
+  id: string
+  planId: string
+  dayId: string
+  dayIndex: number
+  kind: DayKind
+  status: 'active' | 'done' | 'discarded'
+  startedAt: number
+  endedAt: number | null
+  block: number
+  week: number
+  deload: boolean
+  atHome: EquipmentBase | null
+  items: SessionItem[]
+  effort: Record<string, Effort>
+  restEndsAt: number | null
+  restTotalSec: number
+  /** Last time anything happened; a stale active session can be finished or discarded. */
+  lastActivityAt: number
+}
+
+export type SetRow = SetLog
+
+export interface BodyweightRow {
+  /** Local 'YYYY-MM-DD'; one entry per day. */
+  date: string
+  kg: number
+  at: number
+}
+
+export interface CopyStateRow {
+  moment: Moment
+  recent: string[]
+}
+
+export interface WeekFlagRow {
+  /** Local Monday 00:00 of the paused week. */
+  week: number
+  reason: 'sick' | 'injured' | 'travel'
+}
+
+export type AppDB = Dexie & {
+  profile: EntityTable<ProfileRow, 'id'>
+  settings: EntityTable<SettingsRow, 'id'>
+  plans: EntityTable<PlanRow, 'id'>
+  sessions: EntityTable<SessionRow, 'id'>
+  sets: EntityTable<SetRow, 'id'>
+  bodyweights: EntityTable<BodyweightRow, 'date'>
+  copyState: EntityTable<CopyStateRow, 'moment'>
+  weekFlags: EntityTable<WeekFlagRow, 'week'>
+}
+
+export const DB_NAME = 'fitaashiq'
+
+export function openDb(name = DB_NAME): AppDB {
+  // 'strict' durability: a set is on disk before we say it is (Chrome defaults to relaxed).
+  const db = new Dexie(name, { chromeTransactionDurability: 'strict' }) as AppDB
+  db.version(1).stores({
+    profile: 'id',
+    settings: 'id',
+    plans: 'id, createdAt',
+    sessions: 'id, status, startedAt, planId',
+    sets: 'id, sessionId, [exerciseId+doneAt], doneAt',
+    bodyweights: 'date',
+    copyState: 'moment',
+    weekFlags: 'week',
+  })
+  return db
+}
+
+export const db = openDb()

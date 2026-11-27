@@ -1,0 +1,109 @@
+// Export / import of all personal data (ADR-002, ADR-016). Import is the app's only untrusted
+// input, so it is size-capped, parsed with a pollution-stripping reviver, strictly validated,
+// and applied all-or-nothing in one transaction.
+import { db as defaultDb, type AppDB } from './db.ts'
+
+export const BACKUP_FORMAT = 1
+export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
+
+export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
+  const [profile, settings, plans, sessions, sets, bodyweights, weekFlags] = await Promise.all([
+    d.profile.get('me'),
+    d.settings.get('me'),
+    d.plans.toArray(),
+    d.sessions.where('status').equals('done').toArray(),
+    d.sets.toArray(),
+    d.bodyweights.toArray(),
+    d.weekFlags.toArray(),
+  ])
+  const done = new Set(sessions.map((s) => s.id))
+  return {
+    app: 'fitaashiq' as const,
+    format: BACKUP_FORMAT,
+    exportedAt: new Date(now).toISOString(),
+    data: {
+      profile: profile ?? null,
+      settings: settings ?? null,
+      plans,
+      sessions,
+      sets: sets.filter((s) => done.has(s.sessionId)),
+      bodyweights,
+      weekFlags,
+    },
+  }
+}
+
+export function backupFileName(now = Date.now()): string {
+  return `fitaashiq-backup-${new Date(now).toISOString().slice(0, 10)}.json`
+}
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+// C0/C1 controls (except tab/newline) and bidi overrides that can disguise text.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‪-‮⁦-⁩]/g
+
+function reviver(key: string, value: unknown): unknown {
+  if (FORBIDDEN_KEYS.has(key)) return undefined
+  if (typeof value === 'string') return value.normalize('NFC').replace(UNSAFE_CHARS, '').trim()
+  return value
+}
+
+export type ImportResult =
+  | { ok: true; sessions: number; sets: number }
+  | { ok: false; reason: 'too_big' | 'not_json' | 'invalid' | 'future_version'; issues?: string[] }
+
+/** Parses and validates a backup file's text. Never touches the database. */
+export async function parseBackup(text: string, size = text.length) {
+  if (size > MAX_BACKUP_BYTES) return { ok: false as const, reason: 'too_big' as const }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text, reviver)
+  } catch {
+    return { ok: false as const, reason: 'not_json' as const }
+  }
+  if (
+    typeof raw === 'object' &&
+    raw !== null &&
+    'format' in raw &&
+    typeof raw.format === 'number' &&
+    raw.format > BACKUP_FORMAT
+  ) {
+    return { ok: false as const, reason: 'future_version' as const }
+  }
+  const { validateBackup } = await import('./importSchema.ts')
+  const result = validateBackup(raw)
+  if (!result.ok) return { ok: false as const, reason: 'invalid' as const, issues: result.issues }
+  return { ok: true as const, backup: result.backup }
+}
+
+/** Replaces ALL data with the backup, in one transaction: it either fully applies or not at all. */
+export async function importBackup(
+  text: string,
+  d: AppDB = defaultDb,
+  size?: number,
+): Promise<ImportResult> {
+  const parsed = await parseBackup(text, size)
+  if (!parsed.ok) return parsed
+  const { data } = parsed.backup
+  const tables = [
+    d.profile,
+    d.settings,
+    d.plans,
+    d.sessions,
+    d.sets,
+    d.bodyweights,
+    d.weekFlags,
+    d.copyState,
+  ]
+  await d.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()))
+    if (data.profile) await d.profile.put(data.profile)
+    if (data.settings) await d.settings.put(data.settings)
+    await d.plans.bulkPut(data.plans)
+    await d.sessions.bulkPut(data.sessions)
+    await d.sets.bulkPut(data.sets)
+    await d.bodyweights.bulkPut(data.bodyweights)
+    await d.weekFlags.bulkPut(data.weekFlags)
+  })
+  return { ok: true, sessions: data.sessions.length, sets: data.sets.length }
+}
