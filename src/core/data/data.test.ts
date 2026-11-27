@@ -32,6 +32,15 @@ describe('exercise library integrity', () => {
     expect(new Set(e.equipment).size).toBe(e.equipment.length)
   })
 
+  test('every ladder climbs within one region (graduation never changes a slot’s region)', () => {
+    const primary = (id: string) =>
+      Object.entries(EXERCISES.find((e) => e.id === id)?.targets ?? {}).find(
+        ([, w]) => w === 1,
+      )?.[0]
+    for (const e of EXERCISES)
+      if (e.harder) expect(primary(e.harder), `${e.id} → ${e.harder}`).toBe(primary(e.id))
+  })
+
   test('lying-exercise list only names real exercises', () => {
     for (const id of LYING_EXERCISES) expect(ids.has(id)).toBe(true)
   })

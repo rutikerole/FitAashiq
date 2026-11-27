@@ -144,7 +144,7 @@ describe('nextTarget — double progression (RESEARCH §A.13.6)', () => {
       history: [session(null, [20, 20, 20])],
       deload: false,
     })
-    expect(t).toMatchObject({ rule: 'harder_variation', switchTo: 'decline-push-up' })
+    expect(t).toMatchObject({ rule: 'harder_variation', switchTo: 'archer-push-up' })
   })
 
   test('timed holds add 5 seconds', () => {

@@ -115,8 +115,6 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Lower until your chest nears the floor',
     ],
     mistakes: ['Hips sagging under the extra load', 'Feet so high it becomes a pike push-up'],
-    easier: 'push-up',
-    harder: 'archer-push-up',
   },
   {
     id: 'band-low-to-high-fly',
@@ -328,8 +326,8 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Only doing the top half of the rep',
       'Elbows flared out to 90 degrees',
     ],
-    easier: 'incline-push-up',
-    harder: 'decline-push-up',
+    easier: 'wall-push-up',
+    harder: 'archer-push-up',
   },
   {
     id: 'wall-push-up',
@@ -353,7 +351,7 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Bending at the hips instead of staying straight',
       'Standing so close there is no real range',
     ],
-    harder: 'incline-push-up',
+    harder: 'push-up',
   },
   {
     id: 'archer-push-up',
@@ -377,7 +375,7 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Twisting the hips to escape the hard side',
       'Bending the straight arm to share the load',
     ],
-    easier: 'decline-push-up',
+    easier: 'push-up',
   },
   {
     id: 'db-pullover',
@@ -534,8 +532,6 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Use a lower surface as you get stronger',
     ],
     mistakes: ['Using a surface that can slide or tip', 'Poking the head forward to fake depth'],
-    easier: 'wall-push-up',
-    harder: 'push-up',
   },
   {
     id: 'band-high-to-low-fly',
@@ -1550,7 +1546,6 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Relax back into a full hang',
     ],
     mistakes: ['Bending the elbows into a mini pull-up', 'Swinging the legs'],
-    harder: 'pull-up-negative',
   },
 
   // =====================================================================
