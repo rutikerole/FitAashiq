@@ -1,6 +1,7 @@
 // Regression tests for issues found in the adversarial review (OVERNIGHT_LOG, Phase 10).
 import { Dexie } from 'dexie'
 import { afterEach, describe, expect, test } from 'vitest'
+import { EXERCISES } from '../core/data/exercises.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup, migrate } from './backup.ts'
 import { openDb, type AppDB } from './db.ts'
@@ -329,7 +330,9 @@ describe('review regressions', () => {
       ...plan,
       days: plan.days.map((day) => ({
         ...day,
-        slots: day.slots.map((x) => (x.id === slot.id ? { ...x, exerciseId: 'goblet-squat' } : x)),
+        slots: day.slots.map(({ swapped: _flag, ...x }) =>
+          x.id === slot.id ? { ...x, exerciseId: 'goblet-squat' } : x,
+        ),
       })),
     })
     await saveProfileAndPlan({ ...profile, goal: 'recomp' }, d, T0 + HOUR)
@@ -337,4 +340,32 @@ describe('review regressions', () => {
       'goblet-squat',
     )
   })
+
+  test('verification 4: graduations never leave the slot’s region (coverage stays guaranteed)', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: ['bench'] })
+    const { d, plan } = await setup(profile)
+    for (let k = 0; k < 4; k++) {
+      const s = await startSession({ plan, profile, units: 'metric' }, d, T0 + k * 48 * HOUR)
+      for (const item of s.items) {
+        expect(exerciseRegion(item.exerciseId)).toBe(item.region)
+        await logSet(
+          s,
+          item,
+          { kg: null, reps: 40, sec: 90, rir: 3 },
+          'work',
+          d,
+          T0 + k * 48 * HOUR + 1,
+        )
+      }
+      await finishSession(s.id, d, T0 + k * 48 * HOUR + HOUR)
+    }
+    for (const day of (await getActivePlan(d))?.days ?? [])
+      for (const slot of day.slots) expect(exerciseRegion(slot.exerciseId)).toBe(slot.region)
+  })
 })
+
+function exerciseRegion(id: string) {
+  return Object.entries(EXERCISES.find((e) => e.id === id)?.targets ?? {}).find(
+    ([, w]) => w === 1,
+  )?.[0]
+}

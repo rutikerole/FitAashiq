@@ -3,13 +3,7 @@
 import { pickLine, type CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
 import { dayKey, weekKey } from '../core/dates.ts'
-import {
-  candidates,
-  cautionJoints,
-  exclusionReason,
-  exercise,
-  hasExercise,
-} from '../core/engine/candidates.ts'
+import { candidates, cautionJoints, exercise, hasExercise } from '../core/engine/candidates.ts'
 import { contextFrom, equipmentFor } from '../core/engine/context.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
@@ -242,9 +236,11 @@ export async function startSession(
     ? { ...base, base: atHome.base, equipment: equipmentFor(atHome.base, atHome.extras) }
     : base
   const used = new Set(chosen.map((i) => i.exerciseId))
-  const canUse = (id: string) =>
-    hasExercise(id) && !used.has(id) && exclusionReason(exercise(id), ctx) === null
   for (const item of chosen) {
+    // A rung counts only if it is a valid alternative for this very slot (same region and role),
+    // usable with today's kit and not already in the session: coverage stays guaranteed.
+    const slotOptions = new Set(candidates(item.region, item.role, ctx).map((e) => e.id))
+    const canUse = (id: string) => slotOptions.has(id) && !used.has(id)
     const target = await targetFor(
       item.exerciseId,
       item.prescription,
@@ -515,7 +511,11 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
             (i) =>
               i.slotId === sl.id &&
               i.graduatedFrom === sl.exerciseId &&
-              (!profile || exclusionReason(exercise(i.exerciseId), contextFrom(profile)) === null),
+              hasExercise(i.exerciseId) &&
+              profile !== undefined &&
+              candidates(sl.region, sl.role, contextFrom(profile)).some(
+                (e) => e.id === i.exerciseId,
+              ),
           )
           return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
         }),

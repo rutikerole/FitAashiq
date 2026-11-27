@@ -283,6 +283,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
           role: s.role,
           sets: s.sets,
           exerciseId: pick.id,
+          swapped: false,
         }
       }),
     }
