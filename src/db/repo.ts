@@ -3,7 +3,7 @@
 import { pickLine, type CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
 import { dayKey, weekStart } from '../core/dates.ts'
-import { exercise } from '../core/engine/candidates.ts'
+import { cautionJoints, exercise } from '../core/engine/candidates.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
@@ -331,7 +331,10 @@ export async function swapInSession(
   const item = session.items.find((i) => i.slotId === slotId)
   if (!item) throw new Error('Slot not in session')
   const e = exercise(exerciseId)
+  const profile = await getProfile(d)
+  const caution = profile ? cautionJoints(e, new Set(profile.injuries)).length > 0 : false
   const prescription = prescribe(e, item.role, item.prescription.sets, {
+    caution,
     goal: plan.goal,
     experience: plan.experience,
     modes: plan.modes,

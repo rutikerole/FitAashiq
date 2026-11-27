@@ -1,5 +1,5 @@
 import { EXERCISES } from '../data/exercises.ts'
-import { LYING_EXERCISES } from '../data/positions.ts'
+import { FALL_OR_INVERTED, LYING_EXERCISES } from '../data/positions.ts'
 import type { ExerciseDef, JointId, RegionId, SlotRole } from '../types.ts'
 import type { EngineContext } from './context.ts'
 
@@ -27,7 +27,13 @@ export function exclusionReason(
 ): 'equipment' | 'injury' | 'level' | 'pregnancy' | null {
   if (!e.equipment.every((k) => ctx.equipment.has(k))) return 'equipment'
   for (const j of ctx.injuries) if (e.stress[j] === 2) return 'injury'
-  if (ctx.modes.pregnancy && (LYING_EXERCISES.has(e.id) || e.pattern === 'core_flexion'))
+  if (
+    ctx.modes.pregnancy &&
+    (LYING_EXERCISES.has(e.id) ||
+      FALL_OR_INVERTED.has(e.id) ||
+      e.pattern === 'core_flexion' ||
+      e.stress.lower_back === 2)
+  )
     return 'pregnancy'
   if (e.level > ctx.maxLevel) return 'level'
   return null
@@ -77,6 +83,13 @@ export function score(e: ExerciseDef, role: SlotRole, ctx: EngineContext): numbe
   } else if (base === 'home') {
     if (e.load === 'weight') s += 1 // loadable beats bodyweight when dumbbells exist
   }
+
+  // Strength goal: main lifts that live in low rep ranges (deadlift, back squat) come first.
+  if (goal === 'strength' && role === 'main' && e.repRange[0] <= 5) s += 1
+  // High-skill bodyweight moves are something you progress into, not a default.
+  if (e.load === 'reps' && e.level === 3 && experience !== 'advanced') s -= 2
+  // Seniors: no loaded spinal flexion by default (bone density unknown).
+  if (modes.senior && e.pattern === 'core_flexion') s -= 2
 
   // Experienced lifters shouldn't default to the easiest rung of a bodyweight ladder.
   if (experience !== 'beginner' && e.load === 'reps' && e.harder !== undefined && e.level === 1)

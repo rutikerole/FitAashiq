@@ -54,7 +54,9 @@ function assertInvariants(plan: Plan, profile: Profile) {
       const first = candidates(slot.region, slot.role, ctx)[0]
       if (!first) throw new Error('slot without options')
       const type = exerciseType(first, slot.role)
-      minutes += slotOverhead(type) + slot.sets * setMinutes(type, ctx.goal, ctx.minutes)
+      minutes +=
+        slotOverhead(type, ctx.minutes) +
+        slot.sets * setMinutes(type, ctx.goal, ctx.minutes, first.unilateral)
     }
     for (const { slots, sets } of perRegion.values()) {
       expect(slots).toBeLessThanOrEqual(LIMITS.maxSlotsPerRegionPerDay)

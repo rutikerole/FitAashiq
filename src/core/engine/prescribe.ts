@@ -51,7 +51,7 @@ const TABLE: Record<
     heavy: { reps: [3, 6], rest: 210 },
     compound: { reps: [6, 10], rest: 150 },
     isolation: { reps: null, rest: 90 },
-    bodyweight: { reps: null, rest: 120 },
+    bodyweight: { reps: null, rest: 90 },
     timed: { reps: null, rest: 60 },
   },
   general: {
@@ -71,6 +71,8 @@ export interface PrescribeInput {
   week: number
   deload: boolean
   sessionMinutes: number
+  /** The exercise loads a joint the user reported as injured: never heavy, never close to failure. */
+  caution?: boolean
 }
 
 export function prescribe(
@@ -79,11 +81,15 @@ export function prescribe(
   sets: number,
   input: PrescribeInput,
 ): Prescription {
-  const { goal, experience, modes, week, deload, sessionMinutes } = input
-  const type = exerciseType(e, role)
+  const { goal, experience, modes, week, deload, sessionMinutes, caution = false } = input
+  let type = exerciseType(e, role)
+  if (caution && type === 'heavy') type = 'compound'
   const row = TABLE[goalClass(goal)][type]
   let [lo, hi] = row.reps ?? e.repRange
-  let restSec = restSeconds(type, goal, sessionMinutes)
+  // Pull-ups and dips in a main slot are rested like the compounds they are.
+  const restType =
+    type === 'bodyweight' && e.mechanic === 'compound' && role !== 'accessory' ? 'compound' : type
+  let restSec = restSeconds(restType, goal, sessionMinutes)
 
   // RIR ramps across the block; isolation may go one closer to failure late in the block.
   const ramp = RIR_BY_WEEK[experience]
@@ -93,22 +99,20 @@ export function prescribe(
   if (goal === 'strength' && type === 'heavy') rir = Math.max(rir, 2)
   if (goal === 'general') rir = Math.max(rir, 2)
 
-  if (type !== 'timed') {
-    // Safety floors (RESEARCH §A.13.9): youth, seniors and conservative mode never grind.
-    if (modes.youth) {
-      rir = Math.max(rir, 2)
-      lo = Math.max(lo, experience === 'beginner' ? 10 : 8)
-    }
-    if (modes.older && type !== 'isolation') rir = Math.max(rir, 2)
-    if (modes.senior) {
-      lo = Math.max(lo, 8)
-      restSec = Math.max(Math.min(restSec, 120), 90)
-    }
-    if (modes.conservative) {
-      rir = Math.max(rir, 3)
-      lo = Math.max(lo, 8)
-    }
+  // Safety (RESEARCH §A.13.9): youth, seniors, conservative mode and injured joints never grind.
+  if (modes.youth) rir = Math.max(rir, 2)
+  if (modes.older && type !== 'isolation') rir = Math.max(rir, 2)
+  if (modes.conservative || caution) rir = Math.max(rir, 3)
+  if (modes.senior) restSec = Math.max(Math.min(restSec, 120), 90)
+  if (e.load === 'weight') {
+    // Rep floors cap relative load. They only make sense when there is a load to lighten; for
+    // bodyweight moves a floor would force near-failure eccentrics instead.
+    if (modes.youth) lo = Math.max(lo, experience === 'beginner' ? 10 : 8)
+    if (modes.senior || modes.conservative || caution) lo = Math.max(lo, 8)
     if (hi < lo + 2) hi = lo + (type === 'heavy' ? 4 : 6)
+  } else if (e.load === 'reps') {
+    hi = Math.min(hi, 30)
+    lo = Math.min(lo, hi)
   }
 
   if (deload) {
@@ -127,8 +131,13 @@ export function prescribe(
  * Minutes one working set costs: its prescribed rest plus ~35–45 s of work and setup
  * (RESEARCH §A.13.8). Uses the same rest table as the prescription, so the two never disagree.
  */
-export function setMinutes(type: ExerciseType, goal: Goal, sessionMinutes: number): number {
-  const work = type === 'heavy' ? 0.75 : type === 'compound' ? 0.6 : 0.5
+export function setMinutes(
+  type: ExerciseType,
+  goal: Goal,
+  sessionMinutes: number,
+  unilateral = false,
+): number {
+  const work = (type === 'heavy' ? 0.75 : type === 'compound' ? 0.6 : 0.5) * (unilateral ? 1.8 : 1)
   return restSeconds(type, goal, sessionMinutes) / 60 + work
 }
 
@@ -144,13 +153,17 @@ const REST_CAP_SHORT: Record<ExerciseType, number> = {
 export function restSeconds(type: ExerciseType, goal: Goal, sessionMinutes: number): number {
   const rest = TABLE[goalClass(goal)][type].rest
   if (sessionMinutes <= 30) return Math.min(rest, REST_CAP_SHORT[type])
-  if (sessionMinutes <= 45) return Math.min(rest, type === 'heavy' ? 180 : rest)
+  if (sessionMinutes <= 45)
+    return Math.min(rest, type === 'heavy' ? 150 : type === 'compound' ? 105 : rest)
   return rest
 }
 
-/** Specific warm-up for the first lift of its kind; the transition to the next exercise. */
-export function slotOverhead(type: ExerciseType): number {
-  const warmup = type === 'heavy' ? 3 : type === 'compound' ? 1.5 : 0
+/**
+ * Specific warm-up plus the walk to the next station. Short sessions only ramp the heavy lift;
+ * later compounds are already warm (RESEARCH §A.12).
+ */
+export function slotOverhead(type: ExerciseType, sessionMinutes = 60): number {
+  const warmup = type === 'heavy' ? 3 : type === 'compound' && sessionMinutes > 45 ? 1.5 : 0
   return warmup + 0.75
 }
 

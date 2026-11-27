@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
-import { exercise } from '../../../core/engine/candidates.ts'
+import { cautionJoints, exercise } from '../../../core/engine/candidates.ts'
 import { contextFrom } from '../../../core/engine/context.ts'
 import { SPLIT_LABEL } from '../../../core/engine/explain.ts'
 import { prescribe } from '../../../core/engine/prescribe.ts'
@@ -93,6 +93,7 @@ export function PlanScreen() {
                 week: pos.week,
                 deload: pos.deload,
                 sessionMinutes: plan.sessionMinutes,
+                caution: cautionJoints(e, ctx.injuries).length > 0,
               })
               return (
                 <li key={slot.id}>

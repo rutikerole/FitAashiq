@@ -28,6 +28,17 @@ import { groupSets, regionTargets } from './volume.ts'
 
 export const ENGINE_VERSION = 1
 
+/** Fallbacks when a main region has no valid exercise for this person. */
+const SIBLING: Partial<Record<RegionId, RegionId[]>> = {
+  chest_upper: ['chest_mid'],
+  chest_mid: ['chest_upper'],
+  lats: ['upper_back'],
+  upper_back: ['lats'],
+  delt_front: ['chest_mid', 'chest_upper'],
+  hamstrings_hip: ['glute_max', 'hamstrings_knee'],
+  quads: ['glute_max'],
+}
+
 /** Per-slot and per-session limits that stop the allocator from stacking one region. */
 export const LIMITS = {
   minSets: 2,
@@ -53,6 +64,7 @@ interface WorkSlot {
   options: ExerciseDef[]
   g: Coverage
   type: ExerciseType
+  uni: boolean
   menuIndex: number
 }
 
@@ -88,7 +100,10 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
 
   const minutesOf = (day: WorkDay) =>
     day.slots.reduce(
-      (sum, s) => sum + slotOverhead(s.type) + s.sets * setMinutes(s.type, ctx.goal, ctx.minutes),
+      (sum, s) =>
+        sum +
+        slotOverhead(s.type, ctx.minutes) +
+        s.sets * setMinutes(s.type, ctx.goal, ctx.minutes, s.uni),
       0,
     )
 
@@ -121,7 +136,9 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     if (!first) return false
     if (existing.length > 0 && list.length < 2) return false // same day needs a different exercise
     const type = exerciseType(first, finalRole)
-    const cost = slotOverhead(type) + sets * setMinutes(type, ctx.goal, ctx.minutes)
+    const cost =
+      slotOverhead(type, ctx.minutes) +
+      sets * setMinutes(type, ctx.goal, ctx.minutes, first.unilateral)
     if (minutesOf(day) + cost > capacity) return false
     day.slots.push({
       region: r,
@@ -130,6 +147,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
       options: list,
       g: guaranteed(list),
       type,
+      uni: first.unilateral,
       menuIndex,
     })
     return true
@@ -145,11 +163,16 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     for (const item of DAY_MENUS[day.kind]) {
       if (item.role !== 'main') continue
       const role: SlotRole = roomy || mains === 0 ? 'main' : 'secondary'
-      if (
-        openSlot(i, item.region, startSets, role) ||
-        openSlot(i, item.region, LIMITS.minSets, role)
-      )
-        mains += 1
+      // If nothing trains this region with the user's kit, train its sibling instead, so a
+      // bodyweight day never loses its push or its pull (e.g. no lat option → rows).
+      const regions = [item.region, ...(SIBLING[item.region] ?? [])]
+      for (const r of regions) {
+        if (openSlot(i, r, startSets, role) || openSlot(i, r, LIMITS.minSets, role)) {
+          mains += 1
+          break
+        }
+        if (options(r, 'accessory').length > 0) break // region exists but did not fit: no fallback
+      }
     }
   })
 
@@ -183,7 +206,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     for (const { s, d } of existing) {
       if (s.sets >= maxSets(s)) continue
       if (directOnDay(d, r) + 1 > LIMITS.maxDirectSetsPerRegionPerDay) continue
-      if (minutesOf(d) + setMinutes(s.type, ctx.goal, ctx.minutes) > capacity) continue
+      if (minutesOf(d) + setMinutes(s.type, ctx.goal, ctx.minutes, s.uni) > capacity) continue
       s.sets += 1
       return true
     }
@@ -239,7 +262,12 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
         const best = s.options[0] ? score(s.options[0], s.role, ctx) : 0
         const pick =
           s.options.find(
-            (e) => !usedToday.has(e.id) && !week.has(e.id) && score(e, s.role, ctx) >= best - 1,
+            (e) =>
+              !usedToday.has(e.id) &&
+              !week.has(e.id) &&
+              score(e, s.role, ctx) >= best - 1 &&
+              e.level <= (s.options[0]?.level ?? 3) &&
+              maxStress(e) <= maxStress(s.options[0]),
           ) ??
           s.options.find((e) => !usedToday.has(e.id)) ??
           s.options[0]
@@ -277,6 +305,10 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     reasons: reasonsFor(profile, ctx, split, days, capacity),
     warnings: warningsFor(ctx, targets, finalCov, hostDays),
   }
+}
+
+function maxStress(e: ExerciseDef | undefined): number {
+  return e ? Math.max(0, ...Object.values(e.stress)) : 0
 }
 
 function coverageOf(days: readonly WorkDay[]): Coverage {

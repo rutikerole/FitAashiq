@@ -8,7 +8,7 @@ import type {
   RegionId,
   SlotRole,
 } from '../types.ts'
-import { candidates, exclusionReason, exercise, hasExercise } from './candidates.ts'
+import { candidates, cautionJoints, exclusionReason, exercise, hasExercise } from './candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from './context.ts'
 import { prescribe } from './prescribe.ts'
 
@@ -126,6 +126,7 @@ export function sessionPlan(
         week: opts.week,
         deload: opts.deload,
         sessionMinutes: plan.sessionMinutes,
+        caution: cautionJoints(pick, ctx.injuries).length > 0,
       }),
     })
   }

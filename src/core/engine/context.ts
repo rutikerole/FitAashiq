@@ -94,12 +94,14 @@ export function contextFrom(profile: Profile): EngineContext {
 }
 
 /** Whether the profile may get a plan at all right now (ADR-010). */
-export function planBlocker(
-  profile: Profile,
-): 'too_young' | 'locked' | 'pregnancy_clearance' | null {
+export type Blocker = 'too_young' | 'locked' | 'pregnancy_clearance' | 'unwell'
+
+export function planBlocker(profile: Profile): Blocker | null {
   if (profile.age < MIN_AGE) return 'too_young'
   const cleared = profile.health.clearedAt !== null
   if (profile.health.locked && !cleared) return 'locked'
   if (profile.health.pregnant && !cleared) return 'pregnancy_clearance'
+  // Acute illness or recent surgery: no training plan until the user says they are better.
+  if (profile.health.unwell) return 'unwell'
   return null
 }

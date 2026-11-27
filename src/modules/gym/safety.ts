@@ -16,6 +16,8 @@ export const SAFETY = {
     'We will steer your plan away from exercises that load this area heavily and mark the ones to take carefully. We cannot assess injuries, though. If the pain is sharp, getting worse, keeps you awake, or comes with swelling, numbness or weakness, see a doctor or physiotherapist first. During any exercise, pain means stop: try an easier option or skip it.',
   youth:
     'Because you are under 18, a few things work differently. Please let a parent or guardian know you are using FitAashiq, and learn your lifts with a coach or PE teacher watching if you can. Your plan focuses on technique and steady progress — no max-weight tests and no training to failure. Everything stays on this phone.',
+  unwell:
+    'Training while you have a fever or infection, or while recovering from surgery, slows recovery and can be risky. Rest now; your plan will be waiting. If you had surgery, ask your doctor when you can start strength training again. Tap the button below when you feel well.',
   painRule:
     'Pain check: 0–2 out of 10 is fine. 3–5, keep the weight the same or lighter. 6 or more, stop and swap to another exercise. See a professional if pain keeps rising week to week.',
 } as const
