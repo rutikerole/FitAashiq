@@ -452,3 +452,17 @@ describe('verification 10', () => {
     await d.delete()
   })
 })
+
+describe('verification 10b', () => {
+  test('changing experience restarts the level-up count (no double level-up)', async () => {
+    const d = openDb(`v10b-${String(Date.now())}`)
+    const profile = makeProfile()
+    await saveProfileAndPlan(profile, d, T0)
+    const first = await d.profile.get('me')
+    await saveProfileAndPlan({ ...profile, weightKg: 81 }, d, T0 + HOUR) // same level: unchanged
+    expect((await d.profile.get('me'))?.levelSince).toBe(first?.levelSince)
+    await saveProfileAndPlan({ ...profile, experience: 'intermediate' }, d, T0 + 2 * HOUR) // level up
+    expect((await d.profile.get('me'))?.levelSince).toBe(T0 + 2 * HOUR)
+    await d.delete()
+  })
+})

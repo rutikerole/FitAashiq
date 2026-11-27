@@ -20,7 +20,8 @@ import { useStats } from '../hooks.ts'
 import { rxLabel } from '../labels.ts'
 import styles from './Plan.module.css'
 
-const LEVEL_UP_AFTER = 36 // ~3 months of consistent training at 3 sessions a week
+/** Sessions at the current level before a level-up is offered (RESEARCH §A: <6 mo, 6 mo–2 y). */
+const LEVEL_UP_AFTER = { beginner: 36, intermediate: 200 } as const // ~3 months; ~2 years
 
 export function PlanScreen() {
   const { plan, profile, active } = useApp()
@@ -33,7 +34,8 @@ export function PlanScreen() {
   const pos = blockPosition(plan, stats?.planDone ?? 0)
   const canLevelUp =
     profile.experience !== 'advanced' &&
-    (stats?.done.length ?? 0) >= LEVEL_UP_AFTER &&
+    (stats?.done.filter((x) => x.startedAt >= (profile.levelSince ?? profile.createdAt)).length ??
+      0) >= LEVEL_UP_AFTER[profile.experience] &&
     !plan.modes.conservative &&
     active === undefined
 

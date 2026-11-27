@@ -120,8 +120,13 @@ export async function saveProfileAndPlan(
       }),
     })),
   }
+  // A new experience level restarts the level-up count (no double level-up from old sessions).
+  const levelSince =
+    oldProfile && oldProfile.experience === profile.experience
+      ? (oldProfile.levelSince ?? oldProfile.createdAt)
+      : now
   await d.transaction('rw', [d.profile, d.plans, d.settings], async () => {
-    await d.profile.put({ ...profile, id: 'me' })
+    await d.profile.put({ ...profile, levelSince, id: 'me' })
     await d.plans.put(plan)
     const s = await getSettings(d)
     await d.settings.put({

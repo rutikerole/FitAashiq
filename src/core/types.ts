@@ -149,6 +149,8 @@ export interface Profile {
   injuries: JointId[]
   health: HealthFlags
   createdAt: number
+  /** When the current experience level began (level-up progress counts from here). */
+  levelSince?: number
 }
 
 // ---------- Plan ----------

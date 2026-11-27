@@ -92,6 +92,7 @@ export const profileSchema = v.strictObject({
   injuries: v.pipe(v.array(v.picklist(JOINTS)), v.maxLength(8)),
   health,
   createdAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  levelSince: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 })
 
 const settingsSchema = v.strictObject({
