@@ -226,7 +226,6 @@ export async function startSession(
   const used = new Set(chosen.map((i) => i.exerciseId))
   const canUse = (id: string) =>
     hasExercise(id) && !used.has(id) && exclusionReason(exercise(id), ctx) === null
-  const graduations: { slotId: string; exerciseId: string }[] = []
   for (const item of chosen) {
     const target = await targetFor(
       item.exerciseId,
@@ -251,16 +250,14 @@ export async function startSession(
         caution: cautionJoints(e, ctx.injuries).length > 0,
       })
       used.add(next)
-      graduations.push({ slotId: item.slotId, exerciseId: next })
       // The new rung starts at the bottom of its own range; its ladder is checked the same way.
-      const first = await targetFor(next, prescription, plan, units, pos.deload, d, canUse)
+      // The new rung starts from its own history; it never climbs a second rung the same day.
+      const first = await targetFor(next, prescription, plan, units, pos.deload, d, () => false)
       items.push({
         ...item,
         exerciseId: next,
         prescription,
-        target: first.switchTo
-          ? { ...first, switchTo: undefined, rule: 'calibrate', params: {} }
-          : first,
+        target: first,
         extraSets: 0,
         graduatedFrom: item.exerciseId,
       })
@@ -289,25 +286,10 @@ export async function startSession(
     lastActivityAt: now,
   }
   // Check-and-add in one transaction: two taps or two tabs can never create two workouts.
-  const stored = await d.transaction('rw', [d.sessions, d.plans], async () => {
+  const stored = await d.transaction('rw', [d.sessions], async () => {
     const existing = await d.sessions.where('status').equals('active').first()
     if (existing) return existing
     await d.sessions.add(session)
-    if (!atHome && graduations.length > 0) {
-      // A graduation is permanent: the plan slot moves up the ladder too.
-      const current = await d.plans.get(plan.id)
-      if (current)
-        await d.plans.put({
-          ...current,
-          days: current.days.map((day) => ({
-            ...day,
-            slots: day.slots.map((sl) => {
-              const g = graduations.find((x) => x.slotId === sl.id)
-              return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
-            }),
-          })),
-        })
-    }
     return session
   })
   return stored
@@ -471,6 +453,7 @@ export async function swapInSession(
     units,
     history,
     deload: session.deload,
+    canUse: () => false, // a manual swap never auto-promotes mid-workout
   })
   // Modify the stored row, not the caller's snapshot, so a +Set made a moment ago survives.
   await d.sessions
@@ -478,13 +461,42 @@ export async function swapInSession(
     .equals(session.id)
     .modify((row) => {
       row.items = row.items.map((i) =>
-        i.slotId === slotId ? { ...i, exerciseId, prescription, target, extraSets: 0 } : i,
+        i.slotId === slotId
+          ? { ...i, exerciseId, prescription, target, extraSets: 0, graduatedFrom: undefined }
+          : i,
       )
     })
 }
 
 export async function finishSession(sessionId: string, d: AppDB = defaultDb, now = Date.now()) {
-  await d.sessions.update(sessionId, { status: 'done', endedAt: now, restEndsAt: null })
+  await d.transaction('rw', [d.sessions, d.sets, d.plans], async () => {
+    const session = await d.sessions.get(sessionId)
+    if (!session) return
+    await d.sessions.update(sessionId, { status: 'done', endedAt: now, restEndsAt: null })
+    // A ladder graduation becomes permanent only once the harder exercise was actually trained:
+    // discarding undoes nothing, and an at-home session only updates the slot it came from.
+    const sets = await d.sets.where('sessionId').equals(sessionId).toArray()
+    const trained = session.items.filter(
+      (i) =>
+        i.graduatedFrom !== undefined &&
+        sets.some(
+          (x) => x.kind === 'work' && x.slotId === i.slotId && x.exerciseId === i.exerciseId,
+        ),
+    )
+    if (trained.length === 0) return
+    const plan = await d.plans.get(session.planId)
+    if (!plan) return
+    await d.plans.put({
+      ...plan,
+      days: plan.days.map((day) => ({
+        ...day,
+        slots: day.slots.map((sl) => {
+          const g = trained.find((i) => i.slotId === sl.id && i.graduatedFrom === sl.exerciseId)
+          return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
+        }),
+      })),
+    })
+  })
 }
 
 export async function discardSession(sessionId: string, d: AppDB = defaultDb) {

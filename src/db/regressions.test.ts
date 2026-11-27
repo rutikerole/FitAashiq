@@ -265,4 +265,35 @@ describe('review regressions', () => {
     )
     expect(plan.id).not.toBe(rebuilt?.id)
   })
+
+  test('verification 2: graduation is saved only when the harder move was trained', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: [] })
+    const { d, plan } = await setup(profile)
+    const s1 = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const squat = s1.items.find((i) => i.exerciseId === 'bodyweight-squat')
+    if (!squat) throw new Error(`no squat in ${s1.items.map((i) => i.exerciseId).join(',')}`)
+    for (let i = 0; i < squat.prescription.sets; i++)
+      await logSet(s1, squat, { kg: null, reps: 40, sec: null, rir: 3 }, 'work', d, T0 + i)
+    await finishSession(s1.id, d, T0 + HOUR)
+
+    // Graduates at start, but discarding must not change the plan.
+    const s2 = await startSession({ plan, profile, units: 'metric' }, d, T0 + 48 * HOUR)
+    const grad = s2.items.find((i) => i.slotId === squat.slotId)
+    expect(grad?.graduatedFrom).toBe('bodyweight-squat')
+    expect(grad?.target.rule).not.toBe('harder_variation')
+    const { discardSession } = await import('./repo.ts')
+    await discardSession(s2.id, d)
+    expect(
+      (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === squat.slotId)?.exerciseId,
+    ).toBe('bodyweight-squat')
+
+    // Trained and finished: now the plan moves up the ladder.
+    const s3 = await startSession({ plan, profile, units: 'metric' }, d, T0 + 96 * HOUR)
+    const g3 = s3.items.find((i) => i.slotId === squat.slotId)
+    if (!g3) throw new Error('no slot')
+    await logSet(s3, g3, { kg: null, reps: 10, sec: null, rir: 2 }, 'work', d, T0 + 96 * HOUR)
+    await finishSession(s3.id, d, T0 + 97 * HOUR)
+    const slot = (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === squat.slotId)
+    expect(slot).toMatchObject({ exerciseId: g3.exerciseId, swapped: true })
+  })
 })

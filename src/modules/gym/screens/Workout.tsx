@@ -464,7 +464,7 @@ export function Workout({ session }: { session: SessionRow }) {
         })}
       </main>
 
-      <div className={styles.dock}>
+      <div className={`${styles.dock} ${resting ? styles.dockResting : ''}`}>
         {resting ? (
           <RestPanel
             remaining={remaining}

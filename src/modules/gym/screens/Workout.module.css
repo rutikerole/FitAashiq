@@ -364,9 +364,9 @@
 
 /* Short phones: keep the list visible while resting by trimming the dock's extras. */
 @media (max-height: 700px) {
-  .restLine,
-  .plates,
-  .panelHead {
+  .dockResting .restLine,
+  .dockResting .plates,
+  .dockResting .panelHead {
     display: none;
   }
   .restPanel {
