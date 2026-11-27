@@ -103,7 +103,8 @@ describe('generatePlan — exhaustive matrix', () => {
               makeProfile({ experience, goal, daysPerWeek, sessionMinutes, equipment, extras }),
             )
 
-  test(`${cases.length} profiles satisfy every invariant`, () => {
+  // Exhaustive: slow under coverage instrumentation, so it gets an explicit budget.
+  test(`${String(cases.length)} profiles satisfy every invariant`, { timeout: 120_000 }, () => {
     for (const p of cases) assertInvariants(gen(p), p)
   })
 
@@ -153,7 +154,7 @@ const arbProfile = fc
   )
 
 describe('generatePlan — properties over random people', () => {
-  test('invariants hold for any age, kit, injuries and health flags', () => {
+  test('invariants hold for any age, kit, injuries and health flags', { timeout: 120_000 }, () => {
     fc.assert(
       fc.property(arbProfile, (p) => {
         assertInvariants(gen(p), p)
@@ -162,34 +163,38 @@ describe('generatePlan — properties over random people', () => {
     )
   })
 
-  test('swap-safety: ANY choice of alternatives keeps guaranteed coverage', () => {
-    fc.assert(
-      fc.property(arbProfile, fc.infiniteStream(fc.nat()), (p, picks) => {
-        const plan = gen(p)
-        const ctx = contextFrom(p)
-        const floor = guaranteedCoverage(plan, ctx)
-        const it = picks[Symbol.iterator]()
-        const swapped: Plan = {
-          ...plan,
-          days: plan.days.map((d) => ({
-            ...d,
-            slots: d.slots.map((s) => {
-              const opts = candidates(s.region, s.role, ctx)
-              const pick = opts[(it.next().value as number) % opts.length]
-              return { ...s, exerciseId: pick?.id ?? s.exerciseId }
-            }),
-          })),
-        }
-        const actual = actualCoverage(swapped)
-        for (const [r, v] of Object.entries(floor)) {
-          expect(actual[r as RegionId] ?? 0).toBeGreaterThanOrEqual(v - 1e-9)
-        }
-      }),
-      { numRuns: 300 },
-    )
-  })
+  test(
+    'swap-safety: ANY choice of alternatives keeps guaranteed coverage',
+    { timeout: 120_000 },
+    () => {
+      fc.assert(
+        fc.property(arbProfile, fc.infiniteStream(fc.nat()), (p, picks) => {
+          const plan = gen(p)
+          const ctx = contextFrom(p)
+          const floor = guaranteedCoverage(plan, ctx)
+          const it = picks[Symbol.iterator]()
+          const swapped: Plan = {
+            ...plan,
+            days: plan.days.map((d) => ({
+              ...d,
+              slots: d.slots.map((s) => {
+                const opts = candidates(s.region, s.role, ctx)
+                const pick = opts[(it.next().value as number) % opts.length]
+                return { ...s, exerciseId: pick?.id ?? s.exerciseId }
+              }),
+            })),
+          }
+          const actual = actualCoverage(swapped)
+          for (const [r, v] of Object.entries(floor)) {
+            expect(actual[r as RegionId] ?? 0).toBeGreaterThanOrEqual(v - 1e-9)
+          }
+        }),
+        { numRuns: 300 },
+      )
+    },
+  )
 
-  test('safety modes cap difficulty and days', () => {
+  test('safety modes cap difficulty and days', { timeout: 120_000 }, () => {
     fc.assert(
       fc.property(arbProfile, (p) => {
         const plan = gen(p)
