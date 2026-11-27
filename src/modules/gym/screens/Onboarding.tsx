@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
@@ -229,7 +229,17 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
       </div>
 
       <div className={styles.body} key={step}>
-        <StepBody step={step} d={d} set={set} />
+        <StepBody
+          step={step}
+          d={d}
+          set={set}
+          advance={() => {
+            // One tap answers: single-choice steps move on by themselves.
+            setTimeout(() => {
+              go(1)
+            }, 180)
+          }}
+        />
       </div>
 
       <div className={styles.dock}>
@@ -326,16 +336,34 @@ function Question({
   hint?: string
   children: ReactNode
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // Each step is a new "page": move focus so screen readers announce the question.
+    heading.current?.focus()
+    document.title = `${title} · FitAashiq`
+  }, [title])
   return (
     <>
-      <h1 className={styles.q}>{title}</h1>
+      <h1 className={styles.q} ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
       {hint ? <p className={styles.hint}>{hint}</p> : null}
       <div className={styles.answer}>{children}</div>
     </>
   )
 }
 
-function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Draft>) => void }) {
+function StepBody({
+  step,
+  d,
+  set,
+  advance,
+}: {
+  step: Step
+  d: Draft
+  set: (p: Partial<Draft>) => void
+  advance: () => void
+}) {
   const stepLine = useCopyLine(
     step === 'goal' || step === 'days' ? 'onboarding_step' : null,
     {},
@@ -428,6 +456,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.sex}
             onChange={(sex) => {
               set({ sex })
+              advance()
             }}
             options={[
               { value: 'male', label: 'Male' },
@@ -539,6 +568,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.experience}
             onChange={(experience) => {
               set({ experience })
+              advance()
             }}
             options={[
               { value: 'beginner', label: 'Naya pyaar', sub: 'Never trained, or under 6 months' },
@@ -562,6 +592,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.goal}
             onChange={(goal) => {
               set({ goal })
+              advance()
             }}
             options={[
               { value: 'muscle', label: 'Build muscle', sub: 'Size and shape' },
@@ -585,6 +616,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.days}
             onChange={(days) => {
               set({ days })
+              advance()
             }}
             options={[1, 2, 3, 4, 5, 6].map((n) => ({
               value: n,
@@ -604,6 +636,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.minutes}
             onChange={(minutes) => {
               set({ minutes })
+              advance()
             }}
             options={([30, 45, 60, 75, 90] as const).map((n) => ({
               value: n,
@@ -621,6 +654,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.equipment}
             onChange={(equipment) => {
               set({ equipment })
+              if (equipment === 'gym') advance()
             }}
             options={[
               { value: 'gym', label: 'Full gym', sub: 'Barbells, machines, cables' },
@@ -664,6 +698,7 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
             value={d.hurt}
             onChange={(hurt) => {
               set({ hurt })
+              if (hurt === 'no') advance()
             }}
             options={[
               { value: 'no', label: 'Nahi, sab theek' },
@@ -704,17 +739,6 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
           title="Ek quick health check"
           hint="Tick anything that applies to you. Only the outcome is stored, never your answers."
         >
-          <Button
-            variant={d.noneApply ? 'primary' : 'secondary'}
-            size="lg"
-            block
-            aria-pressed={d.noneApply}
-            onClick={() => {
-              set({ noneApply: !d.noneApply, answers: {} })
-            }}
-          >
-            {d.noneApply ? <Icon name="check" /> : null} None of these apply to me
-          </Button>
           <ul className={styles.checks}>
             {SCREEN.map((q) => (
               <li key={q.id}>
@@ -728,6 +752,17 @@ function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Dra
               </li>
             ))}
           </ul>
+          <Button
+            variant={d.noneApply ? 'primary' : 'secondary'}
+            size="lg"
+            block
+            aria-pressed={d.noneApply}
+            onClick={() => {
+              set({ noneApply: !d.noneApply, answers: {} })
+            }}
+          >
+            {d.noneApply ? <Icon name="check" /> : null} None of these apply to me
+          </Button>
           {anyYes ? (
             <div className={styles.notice} role="status">
               <p>{locked ? SAFETY.locked : d.answers.q9 ? SAFETY.pregnancy : SAFETY.healthYes}</p>

@@ -20,6 +20,8 @@ export interface Stats {
 /** Streak, weekly muscle volume and plan position, live from the database. */
 export function useStats(): Stats | undefined {
   const { plan, settings } = useApp()
+  // Re-run at least every minute so a phone left open overnight rolls into the new week.
+  const minute = Math.floor(useNow(60_000) / 60_000)
   return useLiveQuery(async () => {
     const now = Date.now()
     const [done, flags, weekSets] = await Promise.all([
@@ -42,7 +44,7 @@ export function useStats(): Stats | undefined {
       planDone: plan ? done.filter((s) => s.planId === plan.id).length : 0,
       done,
     }
-  }, [plan?.id, plan?.targets, settings.streakGoal])
+  }, [plan?.id, plan?.targets, settings.streakGoal, minute])
 }
 
 /** Re-renders every `ms` while `active` (timers, elapsed time). */

@@ -3,7 +3,9 @@
 // and applied all-or-nothing in one transaction.
 import { db as defaultDb, type AppDB } from './db.ts'
 
-export const BACKUP_FORMAT = 1
+import { weekKey } from '../core/dates.ts'
+
+export const BACKUP_FORMAT = 2
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
 
 export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
@@ -71,9 +73,40 @@ export async function parseBackup(text: string, size = text.length) {
     return { ok: false as const, reason: 'future_version' as const }
   }
   const { validateBackup } = await import('./importSchema.ts')
-  const result = validateBackup(raw)
+  const result = validateBackup(migrate(raw))
   if (!result.ok) return { ok: false as const, reason: 'invalid' as const, issues: result.issues }
   return { ok: true as const, backup: result.backup }
+}
+
+/**
+ * Old backup formats are upgraded before validation (pure, like the DB migrations).
+ * v1 → v2: paused weeks were timestamps, now local 'YYYY-MM-DD' keys.
+ */
+export function migrate(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !('format' in raw) || raw.format !== 1) return raw
+  if (!('data' in raw) || typeof raw.data !== 'object' || raw.data === null) return raw
+  const data = raw.data as Record<string, unknown>
+  const flags = Array.isArray(data.weekFlags) ? (data.weekFlags as unknown[]) : []
+  return {
+    ...raw,
+    format: 2,
+    data: {
+      ...data,
+      weekFlags: flags.map((f) =>
+        typeof f === 'object' && f !== null && 'week' in f && typeof f.week === 'number'
+          ? { ...f, week: weekKey(f.week) }
+          : f,
+      ),
+    },
+  }
+}
+
+/** Checks an export against the import schema, so a backup the app can't restore is never saved. */
+export async function exportChecked(d: AppDB = defaultDb, now = Date.now()) {
+  const data = await exportData(d, now)
+  const { validateBackup } = await import('./importSchema.ts')
+  const result = validateBackup(JSON.parse(JSON.stringify(data)))
+  return result.ok ? { ok: true as const, data } : { ok: false as const, issues: result.issues }
 }
 
 /** Replaces ALL data with the backup, in one transaction: it either fully applies or not at all. */

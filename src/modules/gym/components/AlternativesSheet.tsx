@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { region as regionInfo } from '../../../core/data/regions.ts'
-import { candidates, cautionJoints } from '../../../core/engine/candidates.ts'
+import {
+  candidates,
+  cautionJoints,
+  exercise,
+  hasExercise,
+} from '../../../core/engine/candidates.ts'
 import type { EngineContext } from '../../../core/engine/context.ts'
 import type { RegionId, SlotRole } from '../../../core/types.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -22,6 +27,7 @@ export function AlternativesSheet({
   role,
   ctx,
   currentId,
+  exclude = [],
   scopes,
   onPick,
 }: {
@@ -31,12 +37,14 @@ export function AlternativesSheet({
   role: SlotRole
   ctx: EngineContext
   currentId: string
+  /** Exercises already used elsewhere in this session (never offered twice). */
+  exclude?: readonly string[]
   scopes: readonly SwapScope[]
   onPick: (exerciseId: string, scope: SwapScope) => void
 }) {
   const [chosen, setChosen] = useState<string | null>(null)
   const info = regionInfo(region)
-  const options = candidates(region, role, ctx)
+  const options = candidates(region, role, ctx).filter((e) => !exclude.includes(e.id))
   const close = () => {
     setChosen(null)
     onClose()
@@ -49,28 +57,40 @@ export function AlternativesSheet({
         </p>
         {chosen ? (
           <div className={styles.stack}>
+            <p className={styles.optionName}>
+              {exerciseName(currentId)} → {exerciseName(chosen)}
+            </p>
             <p className={styles.label}>Swap for how long?</p>
-            <div className={styles.row}>
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={() => {
-                  onPick(chosen, 'today')
-                  close()
-                }}
-              >
-                Sirf aaj
-              </Button>
-              <Button
-                size="lg"
-                onClick={() => {
-                  onPick(chosen, 'always')
-                  close()
-                }}
-              >
-                Hamesha
-              </Button>
-            </div>
+            <Button
+              size="lg"
+              block
+              onClick={() => {
+                onPick(chosen, 'today')
+                close()
+              }}
+            >
+              Sirf aaj
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              onClick={() => {
+                onPick(chosen, 'always')
+                close()
+              }}
+            >
+              Hamesha (plan mein bhi badlo)
+            </Button>
+            <Button
+              variant="ghost"
+              block
+              onClick={() => {
+                setChosen(null)
+              }}
+            >
+              Back to options
+            </Button>
           </div>
         ) : (
           <ul className={styles.list}>
@@ -120,4 +140,8 @@ export function AlternativesSheet({
       </div>
     </Sheet>
   )
+}
+
+function exerciseName(id: string): string {
+  return hasExercise(id) ? exercise(id).name : id
 }

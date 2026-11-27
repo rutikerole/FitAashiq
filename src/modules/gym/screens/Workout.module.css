@@ -31,7 +31,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--gutter) 380px;
+  padding: var(--space-4) var(--gutter) 460px;
 }
 .card {
   border-radius: var(--radius-lg);
@@ -209,55 +209,61 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.steppers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-.steppers > * {
-  grid-template-columns: 40px 1fr 40px;
-}
-.stepperOne {
-  display: grid;
-}
 .plates {
   text-align: center;
   color: var(--text-3);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
+.restPanel {
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-hair);
+}
+.restLine {
+  font-family: var(--font-love);
+  font-style: italic;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+  color: var(--text-display);
+}
 .restRow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
+  gap: var(--space-2);
+}
+.restText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
 }
 .adjust {
-  width: var(--tap-primary);
-  height: var(--tap-primary);
+  width: var(--tap);
+  height: var(--tap);
   border-radius: 50%;
   background: var(--surface-3);
   font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 .adjust:active {
   transform: scale(0.94);
 }
+.skip {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  font-weight: var(--fw-semibold);
+}
 .ring {
-  position: relative;
-  width: 112px;
-  height: 112px;
+  flex: none;
+  width: 56px;
+  height: 56px;
 }
 .ringOver {
   animation: beat 1.4s var(--ease-standard) infinite;
-}
-.ringText {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
 }
 .clock {
   font-family: var(--font-display);
@@ -300,6 +306,13 @@
 .effortBtn:active {
   background: var(--accent);
   color: var(--text-on-accent);
+}
+.discardLink {
+  min-height: var(--tap);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .finishText {
   text-align: center;

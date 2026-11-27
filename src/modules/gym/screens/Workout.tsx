@@ -101,13 +101,14 @@ export function Workout({ session }: { session: SessionRow }) {
     | { kind: 'finish' }
   >(null)
   const [effortSlot, setEffortSlot] = useState<string | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [celebration, setCelebration] = useState<null | {
     value: string
     delta: string | null
     name: string
     line: string | null
   }>(null)
-  const [restTotal, setRestTotal] = useState(90_000)
+  const [restTotalState, setRestTotal] = useState<number | null>(null)
   const prCount = useRef(0)
   const celebrated = useRef(new Set<string>())
   const busy = useRef(false)
@@ -128,13 +129,27 @@ export function Workout({ session }: { session: SessionRow }) {
     }
   }, [remaining, session.restEndsAt])
 
-  const work = (slotId: string) =>
-    sets.filter((s) => s.slotId === slotId && s.kind === 'work').sort((a, b) => a.order - b.order)
+  // Sets belong to the slot AND the exercise: after a mid-exercise swap, earlier sets stay with
+  // the exercise they were done on (never relabelled, never used to prefill the new one).
+  const work = (item: SessionItem) =>
+    sets
+      .filter(
+        (s) => s.slotId === item.slotId && s.exerciseId === item.exerciseId && s.kind === 'work',
+      )
+      .sort((a, b) => a.order - b.order)
+  const bySlot = (slotId: string) => session.items.find((i) => i.slotId === slotId)
   const planned = (item: SessionItem) => Math.max(1, item.prescription.sets + item.extraSets)
-  const firstOpen = session.items.find((i) => work(i.slotId).length < planned(i))
+  const firstOpen = session.items.find((i) => work(i).length < planned(i))
   const current =
-    session.items.find((i) => i.slotId === focus && work(i.slotId).length < planned(i)) ?? firstOpen
+    session.items.find((i) => i.slotId === focus && work(i).length < planned(i)) ?? firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
+  // After a reload the ring's full length comes from the prescription, not a 90 s guess.
+  const lastItem =
+    sets.length > 0
+      ? bySlot(sets.reduce((a, b) => (b.doneAt > a.doneAt ? b : a)).slotId)
+      : undefined
+  const restTotal = restTotalState ?? (lastItem ?? current)?.prescription.restSec ?? 90
+  const restTotalMs = restTotalState ?? restTotal * 1000
 
   // The header map lights up as you train: this session's sets against a per-session share.
   const lastSet = sets.reduce<SetLog | undefined>(
@@ -160,7 +175,7 @@ export function Workout({ session }: { session: SessionRow }) {
       ? {
           ...contextFrom(profile),
           base: session.atHome,
-          equipment: equipmentFor(session.atHome, profile.extras),
+          equipment: equipmentFor(session.atHome, session.atHomeExtras ?? profile.extras),
         }
       : contextFrom(profile)
     : null
@@ -168,7 +183,9 @@ export function Workout({ session }: { session: SessionRow }) {
   const valuesFor = useCallback(
     (item: SessionItem): Values => {
       const done = sets
-        .filter((s) => s.slotId === item.slotId && s.kind === 'work')
+        .filter(
+          (s) => s.slotId === item.slotId && s.exerciseId === item.exerciseId && s.kind === 'work',
+        )
         .sort((a, b) => a.order - b.order)
       const lastSet = done[done.length - 1]
       const e = exercise(item.exerciseId)
@@ -200,13 +217,11 @@ export function Workout({ session }: { session: SessionRow }) {
             }
       const { pr } = await logSet(session, current, values, 'work')
       haptic(pr && !celebrated.current.has(e.id) ? 'pr' : 'success')
-      const doneNow = work(current.slotId).length + 1
+      const doneNow = work(current).length + 1
       const lastOfExercise = doneNow >= planned(current)
       const sessionDone =
         lastOfExercise &&
-        session.items.every(
-          (i) => i.slotId === current.slotId || work(i.slotId).length >= planned(i),
-        )
+        session.items.every((i) => i.slotId === current.slotId || work(i).length >= planned(i))
       setDraft((d) => {
         const { [current.slotId]: _drop, ...rest } = d
         return rest
@@ -230,6 +245,16 @@ export function Workout({ session }: { session: SessionRow }) {
     } finally {
       busy.current = false
     }
+  }
+
+  function saveEffort(eff: Effort) {
+    if (!effortSlot) return
+    void setEffort(session.id, effortSlot, eff)
+    // Also record RIR on the exercise's last set, so progression can use it.
+    const effortItem = bySlot(effortSlot)
+    const last = effortItem ? work(effortItem).pop() : undefined
+    if (last) void updateSet(last.id, { rir: EFFORT_RIR[eff] })
+    setEffortSlot(null)
   }
 
   async function celebrate(pr: PR, e: ExerciseDef) {
@@ -285,7 +310,7 @@ export function Workout({ session }: { session: SessionRow }) {
         <LoveLine text={startLine} />
         {session.items.map((item, idx) => {
           const e = exercise(item.exerciseId)
-          const done = work(item.slotId)
+          const done = work(item)
           const total = planned(item)
           const isCurrent = current?.slotId === item.slotId
           const v = valuesFor(item)
@@ -297,7 +322,7 @@ export function Workout({ session }: { session: SessionRow }) {
             (v.kg ?? 0) >= 20 &&
             v.kg !== null &&
             (item.prescription.type === 'heavy' || item.prescription.type === 'compound')
-              ? warmups(v.kg, item.prescription.type, units, e.equipment.includes('barbell'), step)
+              ? warmups(v.kg, item.prescription.type, units, standardBar(e), step)
               : []
           return (
             <section
@@ -324,12 +349,50 @@ export function Workout({ session }: { session: SessionRow }) {
                   onClick={() => {
                     setSheet({ kind: 'why', slotId: item.slotId })
                   }}
-                  aria-label={`Why this target for ${e.name}`}
+                  aria-label={`Kyun? Why this target for ${e.name}`}
                 >
                   Kyun?
                 </button>
+                <button
+                  type="button"
+                  className={styles.why}
+                  onClick={() => {
+                    setSheet({ kind: 'swap', slotId: item.slotId })
+                  }}
+                  aria-label={`Swap ${e.name}`}
+                >
+                  <Icon name="swap" size={18} />
+                </button>
               </div>
-              <p className={styles.rx}>{rxLabel({ ...item.prescription, sets: total })}</p>
+              <p className={styles.rx}>
+                {rxLabel({ ...item.prescription, sets: total })}
+                {e.unilateral ? ' · per side' : ''}
+              </p>
+              {item.graduatedFrom ? (
+                <p className={styles.warm}>
+                  Promotion! You graduated from {exercise(item.graduatedFrom).name}.
+                </p>
+              ) : null}
+              {sets.some(
+                (x) =>
+                  x.slotId === item.slotId && x.exerciseId !== item.exerciseId && x.kind === 'work',
+              ) ? (
+                <p className={styles.warm}>
+                  Earlier today:{' '}
+                  {[
+                    ...new Set(
+                      sets
+                        .filter((x) => x.slotId === item.slotId && x.exerciseId !== item.exerciseId)
+                        .map((x) => x.exerciseId),
+                    ),
+                  ]
+                    .map(
+                      (id) =>
+                        `${exercise(id).name} (${String(sets.filter((x) => x.slotId === item.slotId && x.exerciseId === id && x.kind === 'work').length)})`,
+                    )
+                    .join(', ')}
+                </p>
+              ) : null}
               {warm.length > 0 ? (
                 <p className={styles.warm}>
                   Warm-up:{' '}
@@ -355,8 +418,8 @@ export function Workout({ session }: { session: SessionRow }) {
                         }}
                         aria-label={
                           s
-                            ? `Set ${String(i + 1)} done: ${label}. Tap to edit`
-                            : `Set ${String(i + 1)}: ${label}`
+                            ? `${label}: set ${String(i + 1)} done, tap to edit`
+                            : `${label}: set ${String(i + 1)}`
                         }
                       >
                         <span className={styles.setNo}>
@@ -403,39 +466,31 @@ export function Workout({ session }: { session: SessionRow }) {
         {resting ? (
           <RestPanel
             remaining={remaining}
-            total={restTotal}
+            total={restTotalMs}
             line={restLine}
-            next={
-              current
-                ? `${exercise(current.exerciseId).name} · set ${String(work(current.slotId).length + 1)}`
-                : null
-            }
             effortFor={
               effortSlot && !session.effort[effortSlot]
-                ? exercise(session.items.find((i) => i.slotId === effortSlot)?.exerciseId ?? '')
-                    .name
+                ? exercise(bySlot(effortSlot)?.exerciseId ?? '').name
                 : null
             }
             onEffort={(eff) => {
-              if (!effortSlot) return
-              void setEffort(session.id, effortSlot, eff)
-              // Also record RIR on the exercise's last set, so progression can use it.
-              const last = work(effortSlot).pop()
-              if (last) void updateSet(last.id, { rir: EFFORT_RIR[eff] })
-              setEffortSlot(null)
+              saveEffort(eff)
             }}
             onAdjust={(sec) => {
               if (session.restEndsAt === null) return
-              setRestTotal((t) => Math.max(5000, t + sec * 1000))
-              void setRest(session.id, Math.max(Date.now(), session.restEndsAt + sec * 1000), sec)
+              const ends = Math.max(Date.now(), session.restEndsAt + sec * 1000)
+              const applied = Math.round((ends - session.restEndsAt) / 1000)
+              setRestTotal(Math.max(5000, restTotalMs + applied * 1000))
+              void setRest(session.id, ends, applied)
             }}
             onSkip={() => void setRest(session.id, null)}
           />
-        ) : current ? (
+        ) : null}
+        {current ? (
           <SetPanel
             item={current}
             values={valuesFor(current)}
-            setNo={work(current.slotId).length + 1}
+            setNo={work(current).length + 1}
             total={planned(current)}
             units={units}
             onChange={(v) => {
@@ -446,7 +501,16 @@ export function Workout({ session }: { session: SessionRow }) {
           />
         ) : (
           <div className={styles.finishPanel}>
-            <p className={styles.finishText}>Sab sets ho gaye. Ab date khatam karte hain?</p>
+            {effortSlot && !session.effort[effortSlot] && !resting ? (
+              <EffortAsk
+                name={exercise(bySlot(effortSlot)?.exerciseId ?? '').name}
+                onEffort={(eff) => {
+                  saveEffort(eff)
+                }}
+              />
+            ) : (
+              <p className={styles.finishText}>Sab sets ho gaye. Ab date khatam karte hain?</p>
+            )}
             <Button
               size="hero"
               block
@@ -458,6 +522,9 @@ export function Workout({ session }: { session: SessionRow }) {
             </Button>
           </div>
         )}
+        <p className="visually-hidden" aria-live="polite">
+          {resting && remaining <= 0 ? 'Rest khatam. Next set.' : ''}
+        </p>
       </div>
 
       {current ? (
@@ -525,6 +592,9 @@ export function Workout({ session }: { session: SessionRow }) {
           role={infoItem.role}
           ctx={ctx}
           currentId={infoItem.exerciseId}
+          exclude={session.items
+            .filter((i) => i.slotId !== infoItem.slotId)
+            .map((i) => i.exerciseId)}
           scopes={['today', 'always']}
           onPick={(id, scope) => {
             setDraft((d) => {
@@ -532,7 +602,7 @@ export function Workout({ session }: { session: SessionRow }) {
               return rest
             })
             void swapInSession(session, plan, infoItem.slotId, id, units).then(async () => {
-              if (scope === 'always') await setSlotExercise(plan.id, infoItem.slotId, id)
+              if (scope === 'always') await setSlotExercise(session.planId, infoItem.slotId, id)
               toast(
                 scope === 'always'
                   ? `Hamesha ke liye: ${exercise(id).name}`
@@ -573,14 +643,15 @@ export function Workout({ session }: { session: SessionRow }) {
         open={sheet?.kind === 'finish'}
         onClose={() => {
           setSheet(null)
+          setConfirmDiscard(false)
         }}
         title={loggedCount > 0 ? 'Aaj ki date poori?' : 'Workout discard karein?'}
       >
         <div className={styles.sheetStack}>
           <p className={styles.whyText}>
             {loggedCount > 0
-              ? `${String(loggedCount)} sets save ho jayenge.${firstOpen ? ' Unfinished sets are simply skipped — no penalty.' : ''}`
-              : 'No sets logged yet, so there is nothing to save.'}
+              ? `${String(loggedCount)} ${loggedCount === 1 ? 'set' : 'sets'} save ho jayenge.${firstOpen ? ' Baaki sets skip, koi penalty nahi.' : ''}`
+              : 'Abhi tak koi set log nahi hua, save karne ko kuch nahi hai.'}
           </p>
           {loggedCount > 0 ? (
             <Button
@@ -597,26 +668,41 @@ export function Workout({ session }: { session: SessionRow }) {
             </Button>
           ) : null}
           <Button
-            variant={loggedCount > 0 ? 'danger' : 'primary'}
+            variant={loggedCount > 0 ? 'secondary' : 'primary'}
             size="lg"
-            block
-            onClick={() => {
-              void discardSession(session.id).then(() => {
-                navigate('/', { replace: true })
-              })
-            }}
-          >
-            {loggedCount > 0 ? 'Discard everything' : 'Haan, discard'}
-          </Button>
-          <Button
-            variant="ghost"
             block
             onClick={() => {
               setSheet(null)
             }}
           >
-            Abhi nahi
+            {loggedCount > 0 ? 'Abhi nahi, continue' : 'Abhi nahi'}
           </Button>
+          {confirmDiscard || loggedCount === 0 ? (
+            <Button
+              variant="danger"
+              block
+              onClick={() => {
+                void discardSession(session.id).then(() => {
+                  navigate('/', { replace: true })
+                })
+              }}
+            >
+              <Icon name="trash" size={18} />
+              {loggedCount > 0
+                ? `Haan, ${String(loggedCount)} ${loggedCount === 1 ? 'set' : 'sets'} delete karo`
+                : 'Haan, discard'}
+            </Button>
+          ) : (
+            <button
+              type="button"
+              className={styles.discardLink}
+              onClick={() => {
+                setConfirmDiscard(true)
+              }}
+            >
+              Discard this workout…
+            </button>
+          )}
         </div>
       </Sheet>
 
@@ -643,6 +729,8 @@ function setText(s: SetLog, e: ExerciseDef, units: Units): string {
   return `${String(toDisplayWeight(s.kg ?? 0, units))} × ${String(s.reps ?? 0)}`
 }
 
+const LIMIT = { kgMetric: 1000, kgImperial: 2200, reps: 200, sec: 3600 }
+
 function SetPanel({
   item,
   values,
@@ -665,46 +753,50 @@ function SetPanel({
   const e = exercise(item.exerciseId)
   const step = loadStep(e, units)
   const unit = units === 'metric' ? 'kg' : 'lb'
-  const plates =
-    e.equipment.includes('barbell') && values.kg !== null ? platesPerSide(values.kg, units) : null
+  const plates = standardBar(e) && values.kg !== null ? platesPerSide(values.kg, units) : null
   const showKg = e.load === 'weight' || (e.load === 'time' && values.kg !== null)
+  const maxKg = fromDisplayWeight(units === 'metric' ? LIMIT.kgMetric : LIMIT.kgImperial, units)
+  const maxValue = e.load === 'time' ? LIMIT.sec : LIMIT.reps
+  const missingKg = e.load === 'weight' && (values.kg === null || values.kg <= 0)
   return (
     <div className={styles.setPanel}>
       <p className={styles.panelHead}>
         <span className={styles.panelName}>{e.name}</span>
         <span className="num">
           Set {setNo} of {total}
+          {e.unilateral ? ' · per side' : ''}
         </span>
       </p>
-      <div className={showKg ? styles.steppers : styles.stepperOne}>
-        {showKg ? (
-          <Stepper
-            label="Weight"
-            display={values.kg === null ? '—' : String(toDisplayWeight(values.kg, units))}
-            unit={unit}
-            onStep={(dir) => {
-              onChange({ ...values, kg: Math.max(0, (values.kg ?? 0) + dir * step) })
-            }}
-            onEdit={() => {
-              onPad('kg')
-            }}
-          />
-        ) : null}
+      {showKg ? (
         <Stepper
-          label={e.load === 'time' ? 'Seconds' : 'Reps'}
-          display={String(Math.round(values.value))}
-          unit={e.load === 'time' ? 'sec' : 'reps'}
+          label="Weight"
+          display={values.kg === null ? '—' : String(toDisplayWeight(values.kg, units))}
+          unit={unit}
           onStep={(dir) => {
-            onChange({
-              ...values,
-              value: Math.max(0, values.value + dir * (e.load === 'time' ? 5 : 1)),
-            })
+            onChange({ ...values, kg: Math.min(maxKg, Math.max(0, (values.kg ?? 0) + dir * step)) })
           }}
           onEdit={() => {
-            onPad('value')
+            onPad('kg')
           }}
         />
-      </div>
+      ) : null}
+      <Stepper
+        label={e.load === 'time' ? 'Seconds' : 'Reps'}
+        display={String(Math.round(values.value))}
+        unit={e.load === 'time' ? 'sec' : 'reps'}
+        onStep={(dir) => {
+          onChange({
+            ...values,
+            value: Math.min(
+              maxValue,
+              Math.max(0, values.value + dir * (e.load === 'time' ? 5 : 1)),
+            ),
+          })
+        }}
+        onEdit={() => {
+          onPad('value')
+        }}
+      />
       {plates ? (
         <p className={styles.plates}>
           {plates.length === 0 ? 'Empty bar' : `Per side: ${plates.join(' + ')}`}
@@ -712,23 +804,53 @@ function SetPanel({
       ) : item.target.rule === 'calibrate' && e.load !== 'reps' ? (
         <p className={styles.plates}>Pehli baar: start light, we calibrate from here.</p>
       ) : null}
-      <Button
-        size="hero"
-        block
-        onClick={onDone}
-        disabled={showKg && e.load === 'weight' && values.kg === null}
-      >
+      <Button size="hero" block onClick={onDone} disabled={missingKg || values.value <= 0}>
         <Icon name="check" /> Set done
       </Button>
     </div>
   )
 }
 
+/** Plate maths and bar-weight warm-up floors only apply to a standard Olympic bar. */
+function standardBar(e: ExerciseDef): boolean {
+  return e.equipment.includes('barbell') && !NON_STANDARD_BAR.has(e.id)
+}
+const NON_STANDARD_BAR = new Set([
+  'landmine-press',
+  'inverted-row',
+  'ez-skull-crusher',
+  'barbell-curl',
+  'reverse-barbell-curl',
+  'wide-grip-upright-row',
+])
+
+function EffortAsk({ name, onEffort }: { name: string; onEffort: (e: Effort) => void }) {
+  return (
+    <div className={styles.effort}>
+      <p className={styles.effortQ}>{name} kaisa laga?</p>
+      <div className={styles.effortRow} role="group" aria-label={`How hard was ${name}`}>
+        {EFFORTS.map((x) => (
+          <button
+            key={x.value}
+            type="button"
+            className={styles.effortBtn}
+            onClick={() => {
+              onEffort(x.value)
+            }}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Compact rest bar: sits above the set panel, so the next set can be adjusted while resting. */
 function RestPanel({
   remaining,
   total,
   line,
-  next,
   effortFor,
   onEffort,
   onAdjust,
@@ -737,7 +859,6 @@ function RestPanel({
   remaining: number
   total: number
   line: string | null
-  next: string | null
   effortFor: string | null
   onEffort: (e: Effort) => void
   onAdjust: (sec: number) => void
@@ -747,67 +868,55 @@ function RestPanel({
   return (
     <div className={styles.restPanel}>
       {effortFor ? (
-        <div className={styles.effort}>
-          <p className={styles.effortQ}>{effortFor} kaisa laga?</p>
-          <div className={styles.effortRow} role="group" aria-label="How hard was it">
-            {EFFORTS.map((x) => (
-              <button
-                key={x.value}
-                type="button"
-                className={styles.effortBtn}
-                onClick={() => {
-                  onEffort(x.value)
-                }}
-              >
-                {x.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <LoveLine text={line} />
-      )}
+        <EffortAsk name={effortFor} onEffort={onEffort} />
+      ) : line ? (
+        <p className={styles.restLine}>{line}</p>
+      ) : null}
       <div className={styles.restRow}>
+        <div className={`${styles.ring} ${over ? styles.ringOver : ''}`}>
+          <Ring
+            value={over ? 1 : remaining / total}
+            size={56}
+            stroke={5}
+            color={over ? 'var(--gold)' : 'var(--accent)'}
+          />
+        </div>
+        <div className={styles.restText} role="timer" aria-live="off">
+          <span className={`${styles.clock} num`}>
+            {over ? '+' : ''}
+            {formatClock(Math.abs(remaining))}
+          </span>
+          <span className={styles.ringLabel}>{over ? 'Chalo, next set!' : 'Rest'}</span>
+        </div>
         <button
           type="button"
           className={styles.adjust}
           onClick={() => {
             onAdjust(-15)
           }}
-          aria-label="Rest 15 seconds less"
+          aria-label="−15: rest 15 seconds less"
         >
           −15
         </button>
-        <div className={`${styles.ring} ${over ? styles.ringOver : ''}`}>
-          <Ring
-            value={over ? 1 : remaining / total}
-            size={112}
-            stroke={7}
-            color={over ? 'var(--gold)' : 'var(--accent)'}
-          />
-          <div className={styles.ringText} role="timer" aria-live="off">
-            <span className={`${styles.clock} num`}>
-              {over ? '+' : ''}
-              {formatClock(Math.abs(remaining))}
-            </span>
-            <span className={styles.ringLabel}>{over ? 'Chalo!' : 'Rest'}</span>
-          </div>
-        </div>
         <button
           type="button"
           className={styles.adjust}
           onClick={() => {
             onAdjust(15)
           }}
-          aria-label="Rest 15 seconds more"
+          aria-label="+15: rest 15 seconds more"
         >
           +15
         </button>
+        <button
+          type="button"
+          className={styles.skip}
+          onClick={onSkip}
+          aria-label="Skip: end rest now"
+        >
+          Skip
+        </button>
       </div>
-      {next ? <p className={styles.next}>Next: {next}</p> : null}
-      <Button size="lg" variant={over ? 'primary' : 'secondary'} block onClick={onSkip}>
-        {over ? 'Next set' : 'Rest skip karo'}
-      </Button>
     </div>
   )
 }
@@ -839,7 +948,12 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
           display={String(value)}
           unit={e.load === 'time' ? 'sec' : 'reps'}
           onStep={(dir) => {
-            setValue(Math.max(0, value + dir))
+            setValue(
+              Math.min(
+                e.load === 'time' ? 3600 : 200,
+                Math.max(0, value + dir * (e.load === 'time' ? 5 : 1)),
+              ),
+            )
           }}
           onEdit={() => {
             setPad('value')

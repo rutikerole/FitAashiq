@@ -122,7 +122,7 @@
   border: 1px solid var(--line-hair);
 }
 .segment {
-  min-height: 40px;
+  min-height: var(--tap-min);
   border-radius: var(--radius-pill);
   color: var(--text-2);
   font-weight: var(--fw-medium);

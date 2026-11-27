@@ -24,6 +24,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         >
           Reload
         </button>
+        <button
+          type="button"
+          className={styles.ghost}
+          onClick={() => {
+            // Escape hatch to Settings → Export / Delete, even if the home screen keeps failing.
+            window.location.hash = '/more'
+            this.setState({ failed: false })
+          }}
+        >
+          Go to settings & data
+        </button>
       </main>
     )
   }

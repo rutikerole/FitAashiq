@@ -30,8 +30,13 @@ export function match(pattern: string, path: string): Record<string, string> | n
   const params: Record<string, string> = {}
   for (const [i, seg] of p.entries()) {
     const actual = a[i] ?? ''
-    if (seg.startsWith(':')) params[seg.slice(1)] = decodeURIComponent(actual)
-    else if (seg !== actual) return null
+    if (seg.startsWith(':')) {
+      try {
+        params[seg.slice(1)] = decodeURIComponent(actual)
+      } catch {
+        return null // malformed link: treat as no match instead of crashing the app
+      }
+    } else if (seg !== actual) return null
   }
   return params
 }

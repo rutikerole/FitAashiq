@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyPicker } from '../../../app/useCopy.ts'
-import { backupFileName, exportData, importBackup, MAX_BACKUP_BYTES } from '../../../db/backup.ts'
+import {
+  backupFileName,
+  exportChecked,
+  importBackup,
+  MAX_BACKUP_BYTES,
+} from '../../../db/backup.ts'
 import { deleteAllData, saveProfileAndPlan, updateSettings } from '../../../db/repo.ts'
 import { MODULES } from '../../registry.ts'
 import { downloadText, isPersisted, requestPersistence } from '../../../platform/storage.ts'
@@ -16,7 +21,7 @@ import { SAFETY } from '../safety.ts'
 import styles from './More.module.css'
 
 export function More() {
-  const { settings, profile, plan } = useApp()
+  const { settings, profile, plan, active } = useApp()
   const toast = useToast()
   const pick = useCopyPicker()
   const file = useRef<HTMLInputElement>(null)
@@ -31,8 +36,13 @@ export function More() {
     profile !== undefined && profile.health.clearanceAdvised && profile.health.clearedAt === null
 
   async function doExport() {
-    const data = await exportData()
-    downloadText(backupFileName(), JSON.stringify(data))
+    const checked = await exportChecked()
+    if (!checked.ok) {
+      // Never hand over a backup that this app could not restore.
+      toast('Backup check failed, so nothing was saved. Please report this.', 'plain')
+      return
+    }
+    downloadText(backupFileName(), JSON.stringify(checked.data))
     await updateSettings({ lastBackupAt: Date.now() })
     toast('Backup saved. It contains health info: keep it private.', 'plain')
   }
@@ -141,6 +151,7 @@ export function More() {
               <Button
                 variant="secondary"
                 block
+                disabled={active !== undefined}
                 onClick={() => {
                   void saveProfileAndPlan({
                     ...profile,
@@ -157,12 +168,14 @@ export function More() {
           <Button
             variant="secondary"
             block
+            disabled={active !== undefined}
             onClick={() => {
               navigate('/onboarding')
             }}
           >
             Update my details & health check
           </Button>
+          {active ? <p className={styles.fine}>Finish your current workout first.</p> : null}
           <p className={styles.fine}>{SAFETY.notMedicalFull}</p>
         </Card>
       </Section>

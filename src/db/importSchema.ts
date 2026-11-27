@@ -2,8 +2,11 @@
 // range, every string a length cap, every enum an exact list. Loaded lazily (import flow only).
 import * as v from 'valibot'
 import { REGION_IDS } from '../core/data/regions.ts'
+import { hasExercise } from '../core/engine/candidates.ts'
 
 const id = v.pipe(v.string(), v.maxLength(64), v.regex(/^[A-Za-z0-9_-]+$/))
+/** Must name an exercise this version of the app knows, or screens would have nothing to show. */
+const exerciseId = v.pipe(id, v.check(hasExercise, 'Unknown exercise'))
 const ts = v.pipe(
   v.number(),
   v.integer(),
@@ -136,7 +139,7 @@ const slot = v.strictObject({
   region: regionId,
   role: v.picklist(ROLES),
   sets: int(1, 10),
-  exerciseId: id,
+  exerciseId,
 })
 
 const planSchema = v.strictObject({
@@ -176,7 +179,10 @@ const planSchema = v.strictObject({
 const prescription = v.strictObject({
   type: v.picklist(TYPES),
   sets: int(1, 10),
-  range: v.tuple([int(0, 600), int(0, 600)]),
+  range: v.pipe(
+    v.tuple([int(0, 600), int(0, 600)]),
+    v.check(([lo, hi]) => lo <= hi, 'Range must be low to high'),
+  ),
   rir: int(0, 10),
   restSec: int(0, 900),
 })
@@ -185,7 +191,7 @@ const target = v.strictObject({
   kg,
   value: num(0, 1000),
   rule: v.picklist(RULES),
-  switchTo: v.optional(id),
+  switchTo: v.optional(exerciseId),
   params,
 })
 
@@ -195,23 +201,25 @@ const sessionSchema = v.strictObject({
   dayId: text(16),
   dayIndex: int(0, 6),
   kind: v.picklist(DAY_KINDS),
-  status: v.picklist(['active', 'done', 'discarded']),
+  status: v.literal('done'), // backups only ever contain finished workouts
   startedAt: ts,
   endedAt: v.nullable(ts),
   block: int(0, 10000),
   week: int(0, 20),
   deload: v.boolean(),
   atHome: v.nullable(v.picklist(['gym', 'home', 'bodyweight'])),
+  atHomeExtras: v.optional(v.pipe(v.array(v.picklist(EQUIPMENT)), v.maxLength(10))),
   items: v.pipe(
     v.array(
       v.strictObject({
         slotId: text(80),
         region: regionId,
         role: v.picklist(ROLES),
-        exerciseId: id,
+        exerciseId,
         prescription,
         target,
         extraSets: int(-10, 10),
+        graduatedFrom: v.optional(exerciseId),
       }),
     ),
     v.maxLength(20),
@@ -225,7 +233,7 @@ const sessionSchema = v.strictObject({
 const setSchema = v.strictObject({
   id,
   sessionId: id,
-  exerciseId: id,
+  exerciseId,
   slotId: text(80),
   order: int(0, 200),
   kind: v.picklist(['warmup', 'work']),
@@ -243,13 +251,13 @@ const bodyweightSchema = v.strictObject({
 })
 
 const weekFlagSchema = v.strictObject({
-  week: ts,
+  week: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/)),
   reason: v.picklist(['sick', 'injured', 'travel']),
 })
 
 export const backupSchema = v.strictObject({
   app: v.literal('fitaashiq'),
-  format: v.literal(1),
+  format: v.literal(2),
   exportedAt: text(40),
   data: v.strictObject({
     profile: v.nullable(profileSchema),
@@ -264,11 +272,29 @@ export const backupSchema = v.strictObject({
 
 export type Backup = v.InferOutput<typeof backupSchema>
 
+/** Cross-row checks a per-field schema can't express. */
+function consistent(b: Backup): string[] {
+  const issues: string[] = []
+  const planIds = new Set(b.data.plans.map((p) => p.id))
+  const active = b.data.settings?.activePlanId
+  if (active && !planIds.has(active)) issues.push('settings.activePlanId: no such plan')
+  const sessionIds = new Set(b.data.sessions.map((s) => s.id))
+  if (b.data.sets.some((s) => !sessionIds.has(s.sessionId)))
+    issues.push('sets: refers to a missing workout')
+  if (sessionIds.size !== b.data.sessions.length) issues.push('sessions: duplicate ids')
+  if (new Set(b.data.sets.map((s) => s.id)).size !== b.data.sets.length)
+    issues.push('sets: duplicate ids')
+  return issues
+}
+
 export function validateBackup(
   input: unknown,
 ): { ok: true; backup: Backup } | { ok: false; issues: string[] } {
   const result = v.safeParse(backupSchema, input)
-  if (result.success) return { ok: true, backup: result.output }
+  if (result.success) {
+    const issues = consistent(result.output)
+    return issues.length === 0 ? { ok: true, backup: result.output } : { ok: false, issues }
+  }
   return {
     ok: false,
     issues: result.issues.slice(0, 5).map((i) => `${v.getDotPath(i) ?? '(root)'}: ${i.message}`),

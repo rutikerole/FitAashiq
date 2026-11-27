@@ -953,18 +953,6 @@ export const COPY: readonly CopyLine[] = [
   { id: 'sore-04', m: 'excuse_sore', t: 'Halki walk se soreness kam lagti hai. 20 min?' },
   { id: 'sore-05', m: 'excuse_sore', t: 'Jo hissa sore nahi hai, aaj uski baari.' },
   { id: 'sore-06', m: 'excuse_sore', t: 'Aaj stretching day. Body ko pyaar do, dhakka nahi.' },
-  {
-    id: 'sore-07',
-    m: 'excuse_sore',
-    t: 'Thoda sa sore aur poori chhutti? Rishta itna nazuk nahi.',
-    savage: true,
-  },
-  {
-    id: 'sore-08',
-    m: 'excuse_sore',
-    t: 'Soreness ka certificate dikha ke chhutti? Light session toh banta hai.',
-    savage: true,
-  },
 
   // ---------- excuse_weather ----------
   {

@@ -23,7 +23,7 @@ import styles from './Plan.module.css'
 const LEVEL_UP_AFTER = 36 // ~3 months of consistent training at 3 sessions a week
 
 export function PlanScreen() {
-  const { plan, profile } = useApp()
+  const { plan, profile, active } = useApp()
   const stats = useStats()
   const toast = useToast()
   const [editing, setEditing] = useState<Slot | null>(null)
@@ -34,7 +34,8 @@ export function PlanScreen() {
   const canLevelUp =
     profile.experience !== 'advanced' &&
     (stats?.planDone ?? 0) >= LEVEL_UP_AFTER &&
-    !plan.modes.conservative
+    !plan.modes.conservative &&
+    active === undefined
 
   return (
     <Screen label="Your plan">
@@ -158,6 +159,7 @@ export function PlanScreen() {
         <Button
           variant="ghost"
           block
+          disabled={active !== undefined}
           onClick={() => {
             navigate('/onboarding')
           }}

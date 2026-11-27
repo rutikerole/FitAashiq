@@ -1,0 +1,222 @@
+// Regression tests for issues found in the adversarial review (OVERNIGHT_LOG, Phase 10).
+import { Dexie } from 'dexie'
+import { afterEach, describe, expect, test } from 'vitest'
+import { makeProfile } from '../core/test/fixtures.ts'
+import { exportChecked, exportData, importBackup, migrate } from './backup.ts'
+import { openDb, type AppDB } from './db.ts'
+import {
+  addExtraSet,
+  exerciseHistory,
+  finishSession,
+  getActivePlan,
+  getActiveSession,
+  logSet,
+  pauseWeek,
+  saveProfileAndPlan,
+  setRest,
+  setSlotExercise,
+  startSession,
+  swapInSession,
+} from './repo.ts'
+
+let n = 0
+const dbs: AppDB[] = []
+const fresh = () => {
+  const d = openDb(`reg-${String(++n)}-${String(Date.now())}`)
+  dbs.push(d)
+  return d
+}
+afterEach(async () => {
+  await Promise.all(dbs.splice(0).map((d) => d.delete()))
+})
+const T0 = Date.UTC(2026, 10, 2, 12)
+const HOUR = 3_600_000
+
+async function setup(profile = makeProfile({ daysPerWeek: 1 })) {
+  const d = fresh()
+  await saveProfileAndPlan(profile, d, T0)
+  const plan = await getActivePlan(d)
+  if (!plan) throw new Error('no plan')
+  return { d, plan, profile }
+}
+
+describe('review regressions', () => {
+  test('exports always restore: extreme +Set / −15 taps are clamped and checked', async () => {
+    const { d, plan, profile } = await setup()
+    const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const item = s.items[0]
+    if (!item) throw new Error('no item')
+    for (let i = 0; i < 15; i++) await addExtraSet(s.id, item.slotId, 1, d)
+    for (let i = 0; i < 12; i++) await setRest(s.id, null, -15, d)
+    await logSet(s, item, { kg: 60, reps: 8, sec: null, rir: 2 }, 'work', d, T0)
+    await finishSession(s.id, d, T0 + HOUR)
+    const checked = await exportChecked(d, T0)
+    expect(checked.ok).toBe(true)
+    const target = fresh()
+    expect((await importBackup(JSON.stringify(await exportData(d, T0)), target)).ok).toBe(true)
+  })
+
+  test('only one active workout can exist (double tap / second tab)', async () => {
+    const { d, plan, profile } = await setup()
+    const a = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const b = await startSession({ plan, profile, units: 'metric' }, d, T0 + 1)
+    expect(b.id).toBe(a.id)
+    expect(await d.sessions.where('status').equals('active').count()).toBe(1)
+  })
+
+  test('a swap keeps earlier sets with their own exercise; order is per exercise', async () => {
+    const { d, plan, profile } = await setup()
+    const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const item = s.items[0]
+    if (!item) throw new Error('no item')
+    await logSet(s, item, { kg: 100, reps: 8, sec: null, rir: 2 }, 'work', d, T0)
+    await swapInSession(s, plan, item.slotId, 'goblet-squat', 'metric', d)
+    const after = await getActiveSession(d)
+    const swapped = after?.items.find((i) => i.slotId === item.slotId)
+    if (!after || !swapped) throw new Error('no session')
+    const { set } = await logSet(
+      after,
+      swapped,
+      { kg: 20, reps: 10, sec: null, rir: 2 },
+      'work',
+      d,
+      T0 + 1,
+    )
+    expect(set.exerciseId).toBe('goblet-squat')
+    expect(set.order).toBe(0)
+    const all = await d.sets.where('sessionId').equals(s.id).toArray()
+    expect(all.map((x) => x.exerciseId).sort()).toEqual([item.exerciseId, 'goblet-squat'].sort())
+  })
+
+  test('deload sessions never become the next block’s baseline', async () => {
+    const { d, plan, profile } = await setup()
+    const s1 = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const item = s1.items[0]
+    if (!item) throw new Error('no item')
+    await logSet(s1, item, { kg: 100, reps: 8, sec: null, rir: 2 }, 'work', d, T0)
+    await finishSession(s1.id, d, T0 + HOUR)
+    await d.sessions.add({ ...s1, id: 'deload-1', deload: true, startedAt: T0 + 48 * HOUR })
+    await d.sets.add({
+      id: 'dl-set',
+      sessionId: 'deload-1',
+      exerciseId: item.exerciseId,
+      slotId: item.slotId,
+      order: 0,
+      kind: 'work',
+      kg: 90,
+      reps: 6,
+      sec: null,
+      rir: 4,
+      doneAt: T0 + 48 * HOUR,
+    })
+    const history = await exerciseHistory(item.exerciseId, 2, d)
+    expect(history).toHaveLength(1)
+    expect(history[0]?.sets[0]?.kg).toBe(100)
+  })
+
+  test('bodyweight graduates to the harder variation in the next session', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: ['bench'] })
+    const { d, plan } = await setup(profile)
+    const s1 = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const pushSlot = s1.items.find((i) => i.exerciseId === 'push-up')
+    if (!pushSlot) throw new Error(`no push-up in ${s1.items.map((i) => i.exerciseId).join(',')}`)
+    for (let i = 0; i < pushSlot.prescription.sets; i++)
+      await logSet(s1, pushSlot, { kg: null, reps: 20, sec: null, rir: 2 }, 'work', d, T0 + i)
+    await finishSession(s1.id, d, T0 + HOUR)
+    const s2 = await startSession({ plan, profile, units: 'metric' }, d, T0 + 48 * HOUR)
+    const next = s2.items.find((i) => i.slotId === pushSlot.slotId)
+    const harderAlreadyToday = s2.items.some(
+      (i) => i.slotId !== pushSlot.slotId && i.exerciseId === 'decline-push-up',
+    )
+    if (harderAlreadyToday) {
+      // Never the same exercise twice in one session: extend reps instead.
+      expect(next?.target.rule).toBe('rep_ceiling')
+    } else {
+      expect(next?.exerciseId).toBe('decline-push-up')
+      expect(next?.graduatedFrom).toBe('push-up')
+    }
+  })
+
+  test('without the kit to graduate, the rep range extends instead (never a lower target)', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: [] })
+    const { d, plan } = await setup(profile)
+    const s1 = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const pushSlot = s1.items.find((i) => i.exerciseId === 'push-up')
+    if (!pushSlot) throw new Error('no push-up')
+    for (let i = 0; i < pushSlot.prescription.sets; i++)
+      await logSet(s1, pushSlot, { kg: null, reps: 20, sec: null, rir: 2 }, 'work', d, T0 + i)
+    await finishSession(s1.id, d, T0 + HOUR)
+    const s2 = await startSession({ plan, profile, units: 'metric' }, d, T0 + 48 * HOUR)
+    const next = s2.items.find((i) => i.slotId === pushSlot.slotId)
+    expect(next?.exerciseId).toBe('push-up')
+    expect(next?.target.rule).toBe('rep_ceiling')
+    expect(next?.target.value).toBeGreaterThan(pushSlot.prescription.range[1])
+  })
+
+  test('rebuilding the plan keeps "hamesha" swaps', async () => {
+    const { d, plan, profile } = await setup(makeProfile({ daysPerWeek: 3 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('no slot')
+    await setSlotExercise(plan.id, slot.id, 'goblet-squat', d)
+    await saveProfileAndPlan({ ...profile, goal: 'strength' }, d, T0 + HOUR)
+    const rebuilt = await getActivePlan(d)
+    expect(rebuilt?.id).not.toBe(plan.id)
+    expect(rebuilt?.days[0]?.slots.find((x) => x.id === slot.id)?.exerciseId).toBe('goblet-squat')
+  })
+
+  test('backups naming unknown exercises are rejected (no crash-on-launch)', async () => {
+    const { d } = await setup()
+    const data = await exportData(d, T0)
+    const bad = {
+      ...data,
+      data: {
+        ...data.data,
+        plans: data.data.plans.map((p) => ({
+          ...p,
+          days: p.days.map((day) => ({
+            ...day,
+            slots: day.slots.map((x) => ({ ...x, exerciseId: 'no-such-lift' })),
+          })),
+        })),
+      },
+    }
+    expect(await importBackup(JSON.stringify(bad), fresh())).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+    })
+  })
+
+  test('format-1 backups (timestamp week flags) are migrated, not rejected', () => {
+    const v1 = {
+      app: 'fitaashiq',
+      format: 1,
+      data: { weekFlags: [{ week: new Date(2026, 10, 2).getTime(), reason: 'travel' }] },
+    }
+    expect(migrate(v1)).toMatchObject({
+      format: 2,
+      data: { weekFlags: [{ week: '2026-11-02', reason: 'travel' }] },
+    })
+  })
+
+  test('DB v1 → v2 upgrade converts paused-week timestamps to date keys', async () => {
+    const name = `mig-${String(Date.now())}`
+    const v1 = new Dexie(name)
+    v1.version(1).stores({
+      profile: 'id',
+      settings: 'id',
+      plans: 'id, createdAt',
+      sessions: 'id, status, startedAt, planId',
+      sets: 'id, sessionId, [exerciseId+doneAt], doneAt',
+      bodyweights: 'date',
+      copyState: 'moment',
+      weekFlags: 'week',
+    })
+    await v1.table('weekFlags').add({ week: new Date(2026, 10, 9).getTime(), reason: 'sick' })
+    v1.close()
+    const v2 = openDb(name)
+    dbs.push(v2)
+    expect(await v2.weekFlags.toArray()).toEqual([{ week: '2026-11-09', reason: 'sick' }])
+    await pauseWeek('travel', v2, new Date(2026, 10, 18).getTime())
+    expect((await v2.weekFlags.toArray()).map((f) => f.week)).toContain('2026-11-16')
+  })
+})

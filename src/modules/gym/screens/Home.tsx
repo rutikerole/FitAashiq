@@ -7,7 +7,8 @@ import { exercise } from '../../../core/engine/candidates.ts'
 import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
-import { discardSession, startSession } from '../../../db/repo.ts'
+import { discardSession, finishSession, startSession } from '../../../db/repo.ts'
+import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { haptic } from '../../../platform/haptics.ts'
 import { unlockAudio } from '../../../platform/sound.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -18,7 +19,7 @@ import { AtHomeSheet } from '../components/AtHomeSheet.tsx'
 import { BodyweightCard } from '../components/BodyweightCard.tsx'
 import { SkipSheet } from '../components/SkipSheet.tsx'
 import { StreakBadge } from '../components/StreakBadge.tsx'
-import { useStats, type Stats } from '../hooks.ts'
+import { useNow, useStats, type Stats } from '../hooks.ts'
 import styles from './Home.module.css'
 
 /** Which copy moment fits the user's situation right now (ADR-009 / RESEARCH §C.5). */
@@ -43,7 +44,8 @@ function moodFor(
 export function Home() {
   const { profile, plan, settings, active } = useApp()
   const stats = useStats()
-  const [sheet, setSheet] = useState<null | 'skip' | 'home'>(null)
+  const now = useNow(60_000)
+  const [sheet, setSheet] = useState<null | 'skip' | 'home' | 'discard'>(null)
   const [busy, setBusy] = useState(false)
   if (!plan || !profile) return null
 
@@ -92,7 +94,10 @@ export function Home() {
           <h2 className={styles.dayName}>{DAY_NAMES[active.kind]}</h2>
           <p className={styles.meta}>
             Started{' '}
-            {new Date(active.startedAt).toLocaleTimeString('en-IN', {
+            {new Date(active.startedAt).toLocaleString('en-IN', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
               hour: 'numeric',
               minute: '2-digit',
             })}
@@ -107,8 +112,23 @@ export function Home() {
           >
             Resume karo
           </Button>
-          <Button variant="ghost" block onClick={() => void discardSession(active.id)}>
-            Discard this workout
+          {now - active.lastActivityAt > 6 * 3_600_000 ? (
+            <Button
+              variant="secondary"
+              block
+              onClick={() => void finishSession(active.id, undefined, active.lastActivityAt)}
+            >
+              Purana hai: finish it as it was
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            block
+            onClick={() => {
+              setSheet('discard')
+            }}
+          >
+            Discard this workout…
           </Button>
         </Card>
       ) : day ? (
@@ -195,6 +215,36 @@ export function Home() {
           void start({ atHome })
         }}
       />
+      <Sheet
+        open={sheet === 'discard' && active !== undefined}
+        onClose={() => {
+          setSheet(null)
+        }}
+        title="Workout discard karein?"
+      >
+        <p className={styles.meta}>
+          Every set logged in this workout will be deleted. This cannot be undone.
+        </p>
+        <div className={styles.row}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSheet(null)
+            }}
+          >
+            Rehne do
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (active) void discardSession(active.id)
+              setSheet(null)
+            }}
+          >
+            Haan, discard
+          </Button>
+        </div>
+      </Sheet>
       <SkipSheet
         open={sheet === 'skip'}
         onClose={() => {

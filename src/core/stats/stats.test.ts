@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
-import { addDays, weekStart } from '../dates.ts'
+import { addDays, weekKey } from '../dates.ts'
 import { detectPR, e1rm } from './pr.ts'
 import { streak } from './streak.ts'
 import { heat, regionSets } from './volume.ts'
@@ -68,7 +68,7 @@ describe('weekly streak (ADR-009)', () => {
     const paused = streak({
       sessions,
       goal: 2,
-      paused: new Set([weekStart(at(1, 0))]),
+      paused: new Set([weekKey(at(1, 0))]),
       now: at(3, 0),
     })
     expect(paused.current).toBe(2)

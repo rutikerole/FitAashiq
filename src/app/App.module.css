@@ -18,3 +18,7 @@
   background: var(--surface-3);
   border: 1px solid var(--line-soft);
 }
+
+main h1:focus {
+  outline: none;
+}

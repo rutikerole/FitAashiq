@@ -1,12 +1,12 @@
-import { addDays, daysBetween, weekStart } from '../dates.ts'
+import { addDays, daysBetween, weekKey, weekStart } from '../dates.ts'
 
 export interface StreakInput {
   /** Start times of completed sessions. */
   sessions: readonly number[]
   /** Sessions per week that count as "kept". */
   goal: number
-  /** Week-start timestamps (local Monday 00:00) the user paused: they neither break nor extend. */
-  paused: ReadonlySet<number>
+  /** Paused weeks as local-Monday keys ('YYYY-MM-DD'): they neither break nor extend. */
+  paused: ReadonlySet<string>
   now: number
 }
 
@@ -40,7 +40,7 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
   let run = 0
   let w = weekStart(addDays(thisWeek, -1))
   while (w >= first) {
-    if (paused.has(w)) {
+    if (paused.has(weekKey(w))) {
       w = weekStart(addDays(w, -1))
       continue
     }
@@ -54,7 +54,7 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
   let best = 0
   let streakRun = 0
   for (let cur = first; cur <= thisWeek; cur = weekStart(addDays(cur, 7))) {
-    if (paused.has(cur)) continue
+    if (paused.has(weekKey(cur))) continue
     if ((perWeek.get(cur) ?? 0) >= goal) {
       streakRun += 1
       best = Math.max(best, streakRun)
@@ -64,7 +64,7 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
   const lastWeek = weekStart(addDays(thisWeek, -1))
   const brokeLastWeek =
     sessions.some((t) => weekStart(t) < lastWeek) &&
-    !paused.has(lastWeek) &&
+    !paused.has(weekKey(lastWeek)) &&
     (perWeek.get(lastWeek) ?? 0) < goal
 
   const latest = sessions.length > 0 ? Math.max(...sessions) : null

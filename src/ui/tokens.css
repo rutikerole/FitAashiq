@@ -77,11 +77,11 @@
 
   /* Muscle-map heat ramp (OKLab-interpolated, monotonic lightness, colour-blind safe) */
   --heat-0: #1b1b1e;
-  --heat-1: #49282f;
-  --heat-2: #74313e;
-  --heat-3: #a2374e;
-  --heat-4: #d23c5f;
-  --heat-5: #ff3d6e;
+  --heat-1: #3e2027;
+  --heat-2: #702a3c;
+  --heat-3: #a83252;
+  --heat-4: #e23a66;
+  --heat-5: #ff7a9a;
 
   /* Lines */
   --line-hair: rgb(255 255 255 / 0.08);

@@ -7,12 +7,14 @@ import type {
   DayKind,
   Effort,
   EquipmentBase,
+  EquipmentId,
   Plan,
   Profile,
   SetLog,
   Target,
 } from '../core/types.ts'
 import type { Units } from '../core/units.ts'
+import { weekKey } from '../core/dates.ts'
 
 export type ProfileRow = Profile & { id: 'me' }
 
@@ -50,6 +52,8 @@ export interface SessionItem extends PlannedExercise {
   target: Target
   /** Extra sets the user added on the fly. */
   extraSets: number
+  /** Set when the user graduated to this exercise from an easier variation today. */
+  graduatedFrom?: string
 }
 
 export interface SessionRow {
@@ -65,6 +69,8 @@ export interface SessionRow {
   week: number
   deload: boolean
   atHome: EquipmentBase | null
+  /** Extra kit chosen for an "aaj ghar pe" session. */
+  atHomeExtras?: EquipmentId[]
   items: SessionItem[]
   effort: Record<string, Effort>
   restEndsAt: number | null
@@ -88,8 +94,8 @@ export interface CopyStateRow {
 }
 
 export interface WeekFlagRow {
-  /** Local Monday 00:00 of the paused week. */
-  week: number
+  /** Local Monday of the paused week as 'YYYY-MM-DD' (stable across time-zone changes). */
+  week: string
   reason: 'sick' | 'injured' | 'travel'
 }
 
@@ -119,6 +125,18 @@ export function openDb(name = DB_NAME): AppDB {
     copyState: 'moment',
     weekFlags: 'week',
   })
+  // v2: paused weeks are keyed by local date ('YYYY-MM-DD') instead of a timestamp, so a pause
+  // made in one time zone still matches after travelling. Old rows are converted in place.
+  db.version(2)
+    .stores({ weekFlags: 'week' })
+    .upgrade(async (tx) => {
+      const table = tx.table<{ week: number | string; reason: WeekFlagRow['reason'] }>('weekFlags')
+      const rows = await table.toArray()
+      await table.clear()
+      await table.bulkAdd(
+        rows.map((r) => ({ ...r, week: typeof r.week === 'number' ? weekKey(r.week) : r.week })),
+      )
+    })
   return db
 }
 

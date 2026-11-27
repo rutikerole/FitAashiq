@@ -17,30 +17,52 @@ import styles from './App.module.css'
 import { match, navigate, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
+/**
+ * After an app update the old chunks are gone; a tab still running the old code reloads once
+ * instead of showing the error screen.
+ */
+async function retryOnce<M>(load: Promise<M>): Promise<M> {
+  try {
+    return await load
+  } catch (err) {
+    if (!sessionStorage.getItem('fa-reloaded')) {
+      sessionStorage.setItem('fa-reloaded', '1')
+      window.location.reload()
+    }
+    throw err
+  }
+}
+
 const Onboarding = lazy(() =>
-  import('../modules/gym/screens/Onboarding.tsx').then((m) => ({ default: m.Onboarding })),
+  retryOnce(import('../modules/gym/screens/Onboarding.tsx')).then((m) => ({
+    default: m.Onboarding,
+  })),
 )
 const PlanReady = lazy(() =>
-  import('../modules/gym/screens/PlanReady.tsx').then((m) => ({ default: m.PlanReady })),
+  retryOnce(import('../modules/gym/screens/PlanReady.tsx')).then((m) => ({ default: m.PlanReady })),
 )
-const Why = lazy(() => import('../modules/gym/screens/Why.tsx').then((m) => ({ default: m.Why })))
+const Why = lazy(() =>
+  retryOnce(import('../modules/gym/screens/Why.tsx')).then((m) => ({ default: m.Why })),
+)
 const Summary = lazy(() =>
-  import('../modules/gym/screens/Summary.tsx').then((m) => ({ default: m.Summary })),
+  retryOnce(import('../modules/gym/screens/Summary.tsx')).then((m) => ({ default: m.Summary })),
 )
 const Progress = lazy(() =>
-  import('../modules/gym/screens/Progress.tsx').then((m) => ({ default: m.Progress })),
+  retryOnce(import('../modules/gym/screens/Progress.tsx')).then((m) => ({ default: m.Progress })),
 )
 const ExerciseDetail = lazy(() =>
-  import('../modules/gym/screens/ExerciseDetail.tsx').then((m) => ({ default: m.ExerciseDetail })),
+  retryOnce(import('../modules/gym/screens/ExerciseDetail.tsx')).then((m) => ({
+    default: m.ExerciseDetail,
+  })),
 )
 const PlanScreen = lazy(() =>
-  import('../modules/gym/screens/Plan.tsx').then((m) => ({ default: m.PlanScreen })),
+  retryOnce(import('../modules/gym/screens/Plan.tsx')).then((m) => ({ default: m.PlanScreen })),
 )
 const Workout = lazy(() =>
-  import('../modules/gym/screens/Workout.tsx').then((m) => ({ default: m.Workout })),
+  retryOnce(import('../modules/gym/screens/Workout.tsx')).then((m) => ({ default: m.Workout })),
 )
 const More = lazy(() =>
-  import('../modules/gym/screens/More.tsx').then((m) => ({ default: m.More })),
+  retryOnce(import('../modules/gym/screens/More.tsx')).then((m) => ({ default: m.More })),
 )
 
 export function App() {
@@ -84,10 +106,36 @@ export function App() {
   )
 }
 
+const TITLES: [string, string][] = [
+  ['/workout', 'Workout'],
+  ['/summary', 'Summary'],
+  ['/plan/why', 'Why this plan'],
+  ['/plan/ready', 'Your plan'],
+  ['/plan', 'Plan'],
+  ['/progress', 'Progress'],
+  ['/more', 'More'],
+  ['/onboarding', 'Your details'],
+]
+
 function Routes() {
   const path = usePath()
   const { profile, plan, active } = useApp()
   const update = useUpdate()
+  useEffect(() => {
+    // Every route is a new page for assistive tech: name it and move focus to its heading.
+    const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
+    document.title = `${name} · FitAashiq`
+    const t = setTimeout(() => {
+      const h1 = document.querySelector<HTMLElement>('main h1, h1')
+      if (h1) {
+        h1.tabIndex = -1
+        h1.focus({ preventScroll: true })
+      }
+    }, 50)
+    return () => {
+      clearTimeout(t)
+    }
+  }, [path])
 
   if (!profile || !plan)
     return (

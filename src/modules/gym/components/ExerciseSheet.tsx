@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { cautionJoints } from '../../../core/engine/candidates.ts'
 import type { ExerciseDef, JointId, RegionId } from '../../../core/types.ts'
@@ -26,11 +27,21 @@ export function ExerciseSheet({
   onSwap?: () => void
 }) {
   const caution = cautionJoints(e, injuries)
+  const [playing, setPlaying] = useState(true)
   return (
     <Sheet open={open} onClose={onClose} title={e.name}>
       <div className={styles.stack}>
         <div className={styles.demo}>
-          <ExerciseDemo exercise={e} size={220} />
+          <ExerciseDemo exercise={e} size={220} playing={playing} />
+          <button
+            type="button"
+            className={styles.badge}
+            onClick={() => {
+              setPlaying((p) => !p)
+            }}
+          >
+            {playing ? 'Pause demo' : 'Play demo'}
+          </button>
         </div>
         <p className={styles.note}>
           {regionInfo(region).label} ·{' '}

@@ -21,12 +21,17 @@ export function PRCelebration({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
+    // Native modal: focus is trapped, the page behind is inert, focus returns afterwards.
+    const el = dialog.current
+    if (el && typeof el.showModal === 'function' && !el.open) el.showModal()
     button.current?.focus()
     const timer = setTimeout(onDone, 5200)
     return () => {
       clearTimeout(timer)
+      if (el?.open && typeof el.close === 'function') el.close()
     }
   }, [onDone])
 
@@ -38,11 +43,14 @@ export function PRCelebration({
   }, [])
 
   return (
-    <div
+    <dialog
+      ref={dialog}
       className={styles.overlay}
-      role="dialog"
-      aria-modal="true"
       aria-label="New personal record"
+      onCancel={(e) => {
+        e.preventDefault()
+        onDone()
+      }}
     >
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
       <div className={styles.bloom} aria-hidden="true" />
@@ -56,7 +64,7 @@ export function PRCelebration({
           Aage badho
         </button>
       </div>
-    </div>
+    </dialog>
   )
 }
 

@@ -6,7 +6,14 @@ import { eligible, pickLine, render, windowSize, type CopyContext } from './pick
 import type { Moment } from './types.ts'
 
 const MOMENTS = [...new Set(COPY.map((l) => l.m))]
-const KIND_MOMENTS: Moment[] = ['onboarding_injury', 'excuse_sick', 'excuse_injured', 'deload']
+// Soreness can be an early injury: no savage pushing-through there either (UX review).
+const KIND_MOMENTS: Moment[] = [
+  'onboarding_injury',
+  'excuse_sick',
+  'excuse_injured',
+  'excuse_sore',
+  'deload',
+]
 const ctx: CopyContext = { savage: false, sex: 'unspecified', name: '' }
 
 // Brand-safety guard (ADR-020): no body-shaming, slurs or markup can ever ship in the copy bank.

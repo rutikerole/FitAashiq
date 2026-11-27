@@ -2,8 +2,15 @@
 // transaction, so a crash, reload or OS kill loses at most what was being typed.
 import { pickLine, type CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
-import { dayKey, weekStart } from '../core/dates.ts'
-import { cautionJoints, exercise } from '../core/engine/candidates.ts'
+import { dayKey, weekKey } from '../core/dates.ts'
+import {
+  candidates,
+  cautionJoints,
+  exclusionReason,
+  exercise,
+  hasExercise,
+} from '../core/engine/candidates.ts'
+import { contextFrom, equipmentFor } from '../core/engine/context.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
@@ -49,7 +56,26 @@ export async function saveProfileAndPlan(
   d: AppDB = defaultDb,
   now = Date.now(),
 ): Promise<Plan> {
-  const plan = generatePlan(profile, { id: newId(), now })
+  const fresh = generatePlan(profile, { id: newId(), now })
+  // Keep the user's "hamesha" swaps where the new plan has the same slot and the choice is still
+  // a valid alternative for them (e.g. after a level-up or a health update).
+  const previous = await getActivePlan(d)
+  const ctx = contextFrom(profile)
+  const kept = new Map(
+    previous?.days.flatMap((day) => day.slots.map((sl) => [sl.id, sl.exerciseId] as const)),
+  )
+  const plan: Plan = {
+    ...fresh,
+    days: fresh.days.map((day) => ({
+      ...day,
+      slots: day.slots.map((sl) => {
+        const old = kept.get(sl.id)
+        const valid =
+          old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old)
+        return valid ? { ...sl, exerciseId: old } : sl
+      }),
+    })),
+  }
   await d.transaction('rw', [d.profile, d.plans, d.settings], async () => {
     await d.profile.put({ ...profile, id: 'me' })
     await d.plans.put(plan)
@@ -127,7 +153,8 @@ export async function exerciseHistory(
   const out: ExerciseSession[] = []
   for (const [i, id] of order.entries()) {
     const session = sessions[i]
-    if (session?.status !== 'done') continue
+    // Deload weeks are deliberately light: they must not become the next block's baseline.
+    if (session?.status !== 'done' || session.deload) continue
     const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
     const slotId = logged[0]?.slotId ?? ''
     out.push({ at: session.startedAt, sets: logged, effort: session.effort[slotId] ?? null })
@@ -172,6 +199,8 @@ export async function startSession(
   now = Date.now(),
 ): Promise<SessionRow> {
   const { plan, profile, units, atHome, quick = false } = opts
+  const running = await getActiveSession(d)
+  if (running) return running // never two active workouts (double tap, second tab)
   const done = await doneCount(plan.id, d)
   const pos = blockPosition(plan, done)
   const day = plan.days[pos.dayIndex]
@@ -188,17 +217,55 @@ export async function startSession(
         prescription: { ...i.prescription, sets: Math.min(2, i.prescription.sets) },
       }))
     : planned.items
+  const base = contextFrom(profile)
+  const ctx = atHome
+    ? { ...base, base: atHome.base, equipment: equipmentFor(atHome.base, atHome.extras) }
+    : base
+  const used = new Set(chosen.map((i) => i.exerciseId))
   for (const item of chosen) {
-    const history = await exerciseHistory(item.exerciseId, 2, d)
-    const target = nextTarget({
-      exercise: exercise(item.exerciseId),
-      prescription: item.prescription,
-      experience: plan.experience,
-      units,
-      history,
-      deload: pos.deload,
-    })
-    items.push({ ...item, target, extraSets: 0 })
+    const target = await targetFor(item.exerciseId, item.prescription, plan, units, pos.deload, d)
+    // Graduated on a bodyweight ladder: train the harder variation from today.
+    const next = target.switchTo
+    if (
+      next &&
+      hasExercise(next) &&
+      !used.has(next) &&
+      exclusionReason(exercise(next), ctx) === null
+    ) {
+      const e = exercise(next)
+      const prescription = prescribe(e, item.role, item.prescription.sets, {
+        goal: plan.goal,
+        experience: plan.experience,
+        modes: plan.modes,
+        week: pos.week,
+        deload: pos.deload,
+        sessionMinutes: plan.sessionMinutes,
+        caution: cautionJoints(e, ctx.injuries).length > 0,
+      })
+      used.add(next)
+      const nextTarget_ = await targetFor(next, prescription, plan, units, pos.deload, d)
+      items.push({
+        ...item,
+        exerciseId: next,
+        prescription,
+        target: nextTarget_,
+        extraSets: 0,
+        graduatedFrom: item.exerciseId,
+      })
+      continue
+    }
+    // Can't graduate here (e.g. no bench for a feet-elevated push-up): keep this exercise and
+    // extend its rep range instead of borrowing the harder variation's rep target.
+    const fallback = next
+      ? {
+          ...target,
+          switchTo: undefined,
+          rule: 'rep_ceiling' as const,
+          value: Math.min(item.prescription.range[1] + 3, 40),
+          params: {},
+        }
+      : target
+    items.push({ ...item, target: fallback, extraSets: 0 })
   }
   const session: SessionRow = {
     id: newId(),
@@ -213,6 +280,7 @@ export async function startSession(
     week: pos.week,
     deload: pos.deload,
     atHome: atHome?.base ?? null,
+    atHomeExtras: atHome?.extras ?? [],
     items,
     effort: {},
     restEndsAt: null,
@@ -221,6 +289,24 @@ export async function startSession(
   }
   await d.sessions.add(session)
   return session
+}
+
+async function targetFor(
+  exerciseId: string,
+  prescription: SessionItem['prescription'],
+  plan: Plan,
+  units: Units,
+  deload: boolean,
+  d: AppDB,
+) {
+  return nextTarget({
+    exercise: exercise(exerciseId),
+    prescription,
+    experience: plan.experience,
+    units,
+    history: await exerciseHistory(exerciseId, 2, d),
+    deload,
+  })
 }
 
 export async function getActiveSession(d: AppDB = defaultDb): Promise<SessionRow | undefined> {
@@ -245,7 +331,10 @@ export async function logSet(
 ): Promise<{ set: SetLog; pr: PR | null }> {
   return d.transaction('rw', [d.sets, d.sessions], async () => {
     const existing = await d.sets.where('sessionId').equals(session.id).toArray()
-    const order = existing.filter((s) => s.slotId === item.slotId).length
+    const mine = existing.filter(
+      (s) => s.slotId === item.slotId && s.exerciseId === item.exerciseId,
+    )
+    const order = mine.reduce((max, s) => Math.max(max, s.order + 1), 0)
     const prior = kind === 'work' ? await priorWorkSets(item.exerciseId, session.id, d) : []
     const pr = kind === 'work' ? detectPR(values, exercise(item.exerciseId).load, prior) : null
     const set: SetLog = {
@@ -283,7 +372,7 @@ export async function setRest(
     .equals(sessionId)
     .modify((s) => {
       s.restEndsAt = endsAt
-      s.restTotalSec += addSec
+      s.restTotalSec = Math.min(86_400, Math.max(0, s.restTotalSec + addSec))
     })
 }
 
@@ -301,6 +390,8 @@ export async function setEffort(
     })
 }
 
+export const MAX_EXTRA_SETS = 10
+
 export async function addExtraSet(
   sessionId: string,
   slotId: string,
@@ -313,7 +404,13 @@ export async function addExtraSet(
     .modify((s) => {
       s.items = s.items.map((i) =>
         i.slotId === slotId
-          ? { ...i, extraSets: Math.max(-i.prescription.sets + 1, i.extraSets + delta) }
+          ? {
+              ...i,
+              extraSets: Math.min(
+                MAX_EXTRA_SETS,
+                Math.max(-i.prescription.sets + 1, i.extraSets + delta),
+              ),
+            }
           : i,
       )
     })
@@ -351,11 +448,15 @@ export async function swapInSession(
     history,
     deload: session.deload,
   })
-  await d.sessions.update(session.id, {
-    items: session.items.map((i) =>
-      i.slotId === slotId ? { ...i, exerciseId, prescription, target } : i,
-    ),
-  })
+  // Modify the stored row, not the caller's snapshot, so a +Set made a moment ago survives.
+  await d.sessions
+    .where('id')
+    .equals(session.id)
+    .modify((row) => {
+      row.items = row.items.map((i) =>
+        i.slotId === slotId ? { ...i, exerciseId, prescription, target, extraSets: 0 } : i,
+      )
+    })
 }
 
 export async function finishSession(sessionId: string, d: AppDB = defaultDb, now = Date.now()) {
@@ -379,7 +480,7 @@ export async function pauseWeek(
   d: AppDB = defaultDb,
   now = Date.now(),
 ) {
-  await d.weekFlags.put({ week: weekStart(now), reason })
+  await d.weekFlags.put({ week: weekKey(now), reason })
 }
 
 export async function nextCopy(

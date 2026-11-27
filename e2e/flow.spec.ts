@@ -34,8 +34,8 @@ test('first run: onboarding → plan → why → swap → workout → summary �
   await expect(page.getByText('Set 1 of')).toBeVisible()
   await page.getByRole('button', { name: /Set done/ }).click()
   await expect(page.getByRole('timer')).toBeVisible()
-  await page.getByRole('button', { name: 'Rest 15 seconds more' }).click()
-  await page.getByRole('button', { name: 'Rest skip karo' }).click()
+  await page.getByRole('button', { name: /^\+15/ }).click()
+  await page.getByRole('button', { name: 'Skip: end rest now' }).click()
   await expect(page.getByText('Set 2 of')).toBeVisible()
   await page.getByRole('button', { name: 'Increase Reps' }).click()
   await page.getByRole('button', { name: /Set done/ }).click()
@@ -43,12 +43,12 @@ test('first run: onboarding → plan → why → swap → workout → summary �
 
   // Crash-safety: a reload mid-workout lands straight back in it, both sets intact…
   await page.reload()
-  await expect(page.getByRole('button', { name: /Set 2 done/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /set 2 done/ })).toBeVisible()
   // …and from Home the running workout is offered for resume.
   await page.goto('/#/')
   await expect(page.getByText('Workout chal raha hai')).toBeVisible()
   await page.getByRole('button', { name: 'Resume karo' }).click()
-  await expect(page.getByRole('button', { name: /Set 2 done/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /set 2 done/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   await page.getByRole('button', { name: 'Haan, finish karo' }).click()

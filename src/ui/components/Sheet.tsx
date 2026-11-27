@@ -58,7 +58,6 @@ export function Sheet({
     >
       {open ? (
         <>
-          <div className={styles.grip} aria-hidden="true" />
           <div className={styles.head}>
             <h2 id={titleId} className={styles.title}>
               {title}
