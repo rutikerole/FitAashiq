@@ -1,4 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { db } from '../../../db/db.ts'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
@@ -45,6 +47,10 @@ export function Home() {
   const { profile, plan, settings, active } = useApp()
   const stats = useStats()
   const now = useNow(60_000)
+  const activeSets = useLiveQuery(
+    () => (active ? db.sets.where('sessionId').equals(active.id).count() : 0),
+    [active?.id],
+  )
   const [sheet, setSheet] = useState<null | 'skip' | 'home' | 'discard'>(null)
   const [busy, setBusy] = useState(false)
   if (!plan || !profile) return null
@@ -112,7 +118,7 @@ export function Home() {
           >
             Resume karo
           </Button>
-          {now - active.lastActivityAt > 6 * 3_600_000 ? (
+          {now - active.lastActivityAt > 6 * 3_600_000 && (activeSets ?? 0) > 0 ? (
             <Button
               variant="secondary"
               block

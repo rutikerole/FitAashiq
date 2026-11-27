@@ -22,18 +22,26 @@ export function PRCelebration({
   const canvas = useRef<HTMLCanvasElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  // The parent re-renders every 250 ms during rest; keep the latest callback without
+  // re-running the open/close effect (which would reopen the dialog and reset its timer).
+  const done = useRef(onDone)
+  useEffect(() => {
+    done.current = onDone
+  }, [onDone])
 
   useEffect(() => {
     // Native modal: focus is trapped, the page behind is inert, focus returns afterwards.
     const el = dialog.current
     if (el && typeof el.showModal === 'function' && !el.open) el.showModal()
     button.current?.focus()
-    const timer = setTimeout(onDone, 5200)
+    const timer = setTimeout(() => {
+      done.current()
+    }, 5200)
     return () => {
       clearTimeout(timer)
       if (el?.open && typeof el.close === 'function') el.close()
     }
-  }, [onDone])
+  }, [])
 
   useEffect(() => {
     const el = canvas.current

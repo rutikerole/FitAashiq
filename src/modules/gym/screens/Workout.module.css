@@ -361,3 +361,22 @@
 :root[data-motion='reduced'] .ringOver {
   animation: none;
 }
+
+/* Short phones: keep the list visible while resting by trimming the dock's extras. */
+@media (max-height: 700px) {
+  .restLine,
+  .plates,
+  .panelHead {
+    display: none;
+  }
+  .restPanel {
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .setPanel {
+    gap: var(--space-2);
+  }
+  .list {
+    padding-bottom: 380px;
+  }
+}

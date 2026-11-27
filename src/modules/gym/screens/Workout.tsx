@@ -230,6 +230,8 @@ export function Workout({ session }: { session: SessionRow }) {
         const ms = current.prescription.restSec * 1000
         setRestTotal(ms)
         await setRest(session.id, Date.now() + ms, current.prescription.restSec)
+      } else {
+        await setRest(session.id, null) // last set: no rest timer chiming over the finish panel
       }
       if (lastOfExercise) {
         setEffortSlot(current.slotId)
@@ -673,6 +675,7 @@ export function Workout({ session }: { session: SessionRow }) {
             block
             onClick={() => {
               setSheet(null)
+              setConfirmDiscard(false)
             }}
           >
             {loggedCount > 0 ? 'Abhi nahi, continue' : 'Abhi nahi'}

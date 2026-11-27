@@ -172,6 +172,8 @@ export interface Slot {
   role: SlotRole
   sets: number
   exerciseId: string
+  /** The user chose this exercise ("hamesha" swap or a ladder graduation): keep it on rebuilds. */
+  swapped?: boolean
 }
 
 export interface PlanDay {

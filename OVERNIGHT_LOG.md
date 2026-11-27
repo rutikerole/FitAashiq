@@ -131,7 +131,7 @@ Seven agents ran in parallel (science, exercise library, competitor UX, design a
 - All checks were green before any feature work (commit `42d48ad`).
 - `npm audit --omit=dev`: 0 vulnerabilities. Dev-only: 5 moderate advisories (minimatch ReDoS via eslint-plugin-jsx-a11y-x / glob). These are build-time tools only and do not ship. `npm audit signatures`: all verified.
 
-## Phase 6 — Core implementation (in progress → see below)
+## Phase 6 — Core implementation (done)
 
 Built so far:
 
@@ -156,3 +156,47 @@ Engine fixes found by running real profiles (before tests were written):
 3. 30-minute strength sessions had only 2 exercises. Only the first main lift is "heavy" in short sessions, and rests are capped for ≤ 30 min.
 4. A 15-year-old's session grew to 11 exercises. There is now an exercise cap per session by experience and session length.
 5. Set 2 of a first-ever session showed as a "PR" because it was heavier than set 1. PRs now only count against earlier sessions, and each exercise is celebrated once per session.
+
+- **Exercise demos (subagent).** A parametric figure rig with key poses for all 31 movement patterns animates all 168 exercises (210 rig tests). It is lazy-loaded so it stays out of the initial bundle.
+
+## Phase 7 — Edges (done)
+
+Handled and tested:
+
+- **Age and health gates.** Under-13s are stopped and nothing is stored (E2E-verified). Youth mode, 50+ and 65+ modes. Chest pain or fainting locks the plan until clearance. Pregnancy requires clearance and then runs a pregnancy-safe mode. "Unwell or recovering from surgery" blocks the plan until the user taps "I'm better" (fixed after review).
+- **Low frequency, short sessions.** 1–2 days per week, and 30-minute sessions with tighter rests and a warm-up only on the heavy lift.
+- **Limited kit.** Bodyweight-only without a bar: honest "no exercise with your kit" warnings and the ₹300-band hint; main regions fall back to a sibling region, so no day loses its push or pull.
+- **Injuries.** Stress-2 exercises are hidden. Caution lifts are never "heavy" (8+ reps, RIR ≥ 3).
+- **Crash safety.** A reload mid-workout lands back in the workout (E2E). Double-tapping Start, or a second tab, can't create two workouts. A stale workout can be finished as it was.
+- **Offline.** Reload offline keeps the app and its data (E2E).
+- **Migrations.** DB v1 → v2 is tested with a real upgrade, and backups have a format-1 → 2 migration.
+- **Imports.** Malformed, oversized, future-format, polluted, unknown-exercise and dangling-reference files are rejected, leaving existing data untouched.
+
+## Phase 8–9 — Test and verify end to end (done)
+
+- **515 unit and integration tests** in 15 files. Engine coverage is ≥ 90% statements and lines (gated). They include an exhaustive matrix of 2,250 profiles, fast-check properties (invariants, determinism, **swap-safety**, rotation never repeats), brand-safety checks on the copy bank, DB integration tests against real Dexie, and component tests.
+- **4 Playwright E2E specs on the production build** (service worker, CSP), run on installed Chrome. The full first-run flow includes a swap, a workout, a reload mid-workout, the summary, progress and **offline reload**. There are also an under-13 block test and a bodyweight user with the skip-excuse flow. Every spec asserts **zero CSP violations, zero cross-origin requests and zero page errors**.
+- **Screenshots of 16 key screens** in `docs/screens/`, captured by `e2e/screens.spec.ts` driving the real UI, including a real PR in the 4th workout. I reviewed every screenshot by eye.
+- **Performance budget:** initial JS 155.7 KB gzip of 160, CSS 7.2 of 20, fonts 96.7 KB in 2 files, precache 808 KB of 1.5 MB.
+
+## Phase 10 — Adversarial review (done; 3 fresh reviewers)
+
+| Reviewer                                   | Findings                | Outcome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bugs & security                            | 19 (1 critical, 3 high) | All fixed except the PLAUSIBLE clickjacking note, which is mitigated with `public/_headers` (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) for whenever the app is hosted. Fixes include self-validating exports, clamps, one active workout, sets keyed by slot and exercise, deloads excluded from history, a graduation switch, swaps preserved across rebuilds, catalogue and cross-row import checks, week keys (DB v2), a safe router decode, lazy-chunk retry and an error-screen escape hatch.                                                                                            |
+| UX & accessibility (with axe on 17 states) | 22                      | All fixed apart from the deferred items below. Fixes include an always-visible set panel with a compact rest bar (1 tap per set), stacked full-size steppers, two-step discard, effort asked for the last exercise, a swap button on every card with "Sirf aaj" as the default, auto-advancing onboarding (about 12 taps), focus and title on every route and step, a live "Rest khatam" announcement, a native-dialog PR overlay, demo pause, 44 px segments and a wider heat ramp. Copy: removed the "sach-sach batana" implication and the savage soreness lines (soreness can be an early injury). |
+| Exercise science                           | 24                      | All safety items fixed. Fixes include the unwell blocker, rep floors only for loaded lifts, pregnancy exclusions (prone, inverted, fall risk, `lower_back:2`), ankle/neck/back/hip stress flags, good morning moved to level 3, deadlift as the strength hinge, caution prescriptions, short-session time model, unilateral timing, pull-ups rested as compounds, sibling fallback, variety that never raises risk, and an honest frequency text.                                                                                                                                                      |
+
+### Deferred (documented, not silently skipped)
+
+These are real improvements that didn't fit tonight; none is a safety issue.
+
+1. **Supersets** (antagonist pairing) to pack more volume into 30–45-minute sessions. They would remove most "time is tight" warnings for 1–2 days a week.
+2. **Volume progression across blocks.** Weekly sets currently stay at the evidence-based _start_ value; the `max` column is there for a +1–2 sets per block rule.
+3. **Strength-goal specificity.** Bench and squat run heavy once a week; a heavy day plus a volume day would be better.
+4. **Senior extras.** Power cues ("up fast, down slow") and one balance or carry slot.
+5. **A separate postpartum flag.** Currently it is treated like pregnancy, which is conservative.
+6. **Equipment-specific load steps.** For example 5 kg machine stacks or 2 kg dumbbell racks (a gym-profile setting).
+7. **Background rest-timer alert.** An offline PWA cannot schedule notifications. The app keeps the screen on and announces the end in the foreground. A Capacitor wrapper can add native notifications (ADR-012).
+8. **Trusted Types.** The policy is drafted but not enforced; it needs an enforcement E2E run with the service-worker registration path (ADR-016).
+9. **Drag-to-close sheets.** The misleading grip was removed instead.

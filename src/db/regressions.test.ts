@@ -219,4 +219,50 @@ describe('review regressions', () => {
     await pauseWeek('travel', v2, new Date(2026, 10, 18).getTime())
     expect((await v2.weekFlags.toArray()).map((f) => f.week)).toContain('2026-11-16')
   })
+
+  test('verification: two pauses for one week in different time zones upgrade cleanly', async () => {
+    const name = `mig2-${String(Date.now())}`
+    const v1 = new Dexie(name)
+    v1.version(1).stores({
+      profile: 'id',
+      settings: 'id',
+      plans: 'id, createdAt',
+      sessions: 'id, status, startedAt, planId',
+      sets: 'id, sessionId, [exerciseId+doneAt], doneAt',
+      bodyweights: 'date',
+      copyState: 'moment',
+      weekFlags: 'week',
+    })
+    const monday = new Date(2026, 10, 9).getTime()
+    await v1.table('weekFlags').bulkAdd([
+      { week: monday, reason: 'travel' },
+      { week: monday + 5 * HOUR, reason: 'travel' },
+    ])
+    v1.close()
+    const v2 = openDb(name)
+    dbs.push(v2)
+    expect(await v2.weekFlags.toArray()).toEqual([{ week: '2026-11-09', reason: 'travel' }])
+  })
+
+  test('verification: concurrent starts still produce exactly one active workout', async () => {
+    const { d, plan, profile } = await setup()
+    const [a, b] = await Promise.all([
+      startSession({ plan, profile, units: 'metric' }, d, T0),
+      startSession({ plan, profile, units: 'metric' }, d, T0),
+    ])
+    expect(a.id).toBe(b.id)
+    expect(await d.sessions.where('status').equals('active').count()).toBe(1)
+  })
+
+  test('verification: rebuilding re-picks non-swapped slots for the new situation', async () => {
+    const { d, plan, profile } = await setup(makeProfile({ daysPerWeek: 3 }))
+    await saveProfileAndPlan({ ...profile, injuries: ['shoulder'] }, d, T0 + HOUR)
+    const rebuilt = await getActivePlan(d)
+    const { generatePlan } = await import('../core/engine/generate.ts')
+    const freshPlan = generatePlan({ ...profile, injuries: ['shoulder'] }, { id: 'x', now: 0 })
+    expect(rebuilt?.days.map((x) => x.slots.map((sl) => sl.exerciseId))).toEqual(
+      freshPlan.days.map((x) => x.slots.map((sl) => sl.exerciseId)),
+    )
+    expect(plan.id).not.toBe(rebuilt?.id)
+  })
 })

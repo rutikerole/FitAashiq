@@ -23,7 +23,9 @@ import { match, navigate, usePath } from './router.ts'
  */
 async function retryOnce<M>(load: Promise<M>): Promise<M> {
   try {
-    return await load
+    const mod = await load
+    sessionStorage.removeItem('fa-reloaded')
+    return mod
   } catch (err) {
     if (!sessionStorage.getItem('fa-reloaded')) {
       sessionStorage.setItem('fa-reloaded', '1')
@@ -125,15 +127,18 @@ function Routes() {
     // Every route is a new page for assistive tech: name it and move focus to its heading.
     const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
     document.title = `${name} · FitAashiq`
-    const t = setTimeout(() => {
+    // Lazy screens may still be loading: retry briefly until their heading exists.
+    let tries = 0
+    const t = setInterval(() => {
       const h1 = document.querySelector<HTMLElement>('main h1, h1')
+      if (h1 || ++tries > 30) clearInterval(t)
       if (h1) {
         h1.tabIndex = -1
         h1.focus({ preventScroll: true })
       }
-    }, 50)
+    }, 100)
     return () => {
-      clearTimeout(t)
+      clearInterval(t)
     }
   }, [path])
 

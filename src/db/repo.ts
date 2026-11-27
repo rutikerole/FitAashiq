@@ -62,7 +62,9 @@ export async function saveProfileAndPlan(
   const previous = await getActivePlan(d)
   const ctx = contextFrom(profile)
   const kept = new Map(
-    previous?.days.flatMap((day) => day.slots.map((sl) => [sl.id, sl.exerciseId] as const)),
+    previous?.days.flatMap((day) =>
+      day.slots.filter((sl) => sl.swapped === true).map((sl) => [sl.id, sl.exerciseId] as const),
+    ),
   )
   const plan: Plan = {
     ...fresh,
@@ -72,7 +74,7 @@ export async function saveProfileAndPlan(
         const old = kept.get(sl.id)
         const valid =
           old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old)
-        return valid ? { ...sl, exerciseId: old } : sl
+        return valid ? { ...sl, exerciseId: old, swapped: true } : sl
       }),
     })),
   }
@@ -108,7 +110,7 @@ export async function setSlotExercise(
     if (!plan) throw new Error('Plan not found')
     const days = plan.days.map((day) => ({
       ...day,
-      slots: day.slots.map((s) => (s.id === slotId ? { ...s, exerciseId } : s)),
+      slots: day.slots.map((s) => (s.id === slotId ? { ...s, exerciseId, swapped: true } : s)),
     }))
     await d.plans.put({ ...plan, days })
   })
@@ -222,16 +224,22 @@ export async function startSession(
     ? { ...base, base: atHome.base, equipment: equipmentFor(atHome.base, atHome.extras) }
     : base
   const used = new Set(chosen.map((i) => i.exerciseId))
+  const canUse = (id: string) =>
+    hasExercise(id) && !used.has(id) && exclusionReason(exercise(id), ctx) === null
+  const graduations: { slotId: string; exerciseId: string }[] = []
   for (const item of chosen) {
-    const target = await targetFor(item.exerciseId, item.prescription, plan, units, pos.deload, d)
-    // Graduated on a bodyweight ladder: train the harder variation from today.
+    const target = await targetFor(
+      item.exerciseId,
+      item.prescription,
+      plan,
+      units,
+      pos.deload,
+      d,
+      canUse,
+    )
+    // Graduated on a bodyweight ladder: train the harder variation from today (and from now on).
     const next = target.switchTo
-    if (
-      next &&
-      hasExercise(next) &&
-      !used.has(next) &&
-      exclusionReason(exercise(next), ctx) === null
-    ) {
+    if (next && canUse(next)) {
       const e = exercise(next)
       const prescription = prescribe(e, item.role, item.prescription.sets, {
         goal: plan.goal,
@@ -243,29 +251,22 @@ export async function startSession(
         caution: cautionJoints(e, ctx.injuries).length > 0,
       })
       used.add(next)
-      const nextTarget_ = await targetFor(next, prescription, plan, units, pos.deload, d)
+      graduations.push({ slotId: item.slotId, exerciseId: next })
+      // The new rung starts at the bottom of its own range; its ladder is checked the same way.
+      const first = await targetFor(next, prescription, plan, units, pos.deload, d, canUse)
       items.push({
         ...item,
         exerciseId: next,
         prescription,
-        target: nextTarget_,
+        target: first.switchTo
+          ? { ...first, switchTo: undefined, rule: 'calibrate', params: {} }
+          : first,
         extraSets: 0,
         graduatedFrom: item.exerciseId,
       })
       continue
     }
-    // Can't graduate here (e.g. no bench for a feet-elevated push-up): keep this exercise and
-    // extend its rep range instead of borrowing the harder variation's rep target.
-    const fallback = next
-      ? {
-          ...target,
-          switchTo: undefined,
-          rule: 'rep_ceiling' as const,
-          value: Math.min(item.prescription.range[1] + 3, 40),
-          params: {},
-        }
-      : target
-    items.push({ ...item, target: fallback, extraSets: 0 })
+    items.push({ ...item, target, extraSets: 0 })
   }
   const session: SessionRow = {
     id: newId(),
@@ -287,8 +288,29 @@ export async function startSession(
     restTotalSec: 0,
     lastActivityAt: now,
   }
-  await d.sessions.add(session)
-  return session
+  // Check-and-add in one transaction: two taps or two tabs can never create two workouts.
+  const stored = await d.transaction('rw', [d.sessions, d.plans], async () => {
+    const existing = await d.sessions.where('status').equals('active').first()
+    if (existing) return existing
+    await d.sessions.add(session)
+    if (!atHome && graduations.length > 0) {
+      // A graduation is permanent: the plan slot moves up the ladder too.
+      const current = await d.plans.get(plan.id)
+      if (current)
+        await d.plans.put({
+          ...current,
+          days: current.days.map((day) => ({
+            ...day,
+            slots: day.slots.map((sl) => {
+              const g = graduations.find((x) => x.slotId === sl.id)
+              return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
+            }),
+          })),
+        })
+    }
+    return session
+  })
+  return stored
 }
 
 async function targetFor(
@@ -298,6 +320,7 @@ async function targetFor(
   units: Units,
   deload: boolean,
   d: AppDB,
+  canUse?: (id: string) => boolean,
 ) {
   return nextTarget({
     exercise: exercise(exerciseId),
@@ -306,6 +329,7 @@ async function targetFor(
     units,
     history: await exerciseHistory(exerciseId, 2, d),
     deload,
+    canUse,
   })
 }
 

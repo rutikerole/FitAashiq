@@ -133,7 +133,8 @@ export function openDb(name = DB_NAME): AppDB {
       const table = tx.table<{ week: number | string; reason: WeekFlagRow['reason'] }>('weekFlags')
       const rows = await table.toArray()
       await table.clear()
-      await table.bulkAdd(
+      // bulkPut: two pauses made in different time zones can map to the same week key.
+      await table.bulkPut(
         rows.map((r) => ({ ...r, week: typeof r.week === 'number' ? weekKey(r.week) : r.week })),
       )
     })

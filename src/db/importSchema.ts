@@ -140,6 +140,7 @@ const slot = v.strictObject({
   role: v.picklist(ROLES),
   sets: int(1, 10),
   exerciseId,
+  swapped: v.optional(v.boolean()),
 })
 
 const planSchema = v.strictObject({

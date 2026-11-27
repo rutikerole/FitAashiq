@@ -125,7 +125,17 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
     setD((prev) => ({ ...prev, ...patch }))
   }
   const index = STEPS.indexOf(step)
+  // Pending auto-advance: cancelled by Back, by a manual "Aage chalo", and on every step change.
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    },
+    [step],
+  )
   const go = (delta: 1 | -1) => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    advanceTimer.current = null
     const next = STEPS[index + delta]
     if (next) {
       haptic('tap')
@@ -235,7 +245,9 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
           set={set}
           advance={() => {
             // One tap answers: single-choice steps move on by themselves.
-            setTimeout(() => {
+            if (advanceTimer.current) clearTimeout(advanceTimer.current)
+            advanceTimer.current = setTimeout(() => {
+              advanceTimer.current = null
               go(1)
             }, 180)
           }}

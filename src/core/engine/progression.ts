@@ -19,6 +19,8 @@ export interface ProgressionInput {
   /** Most recent first. Working sets only. */
   history: readonly ExerciseSession[]
   deload: boolean
+  /** Whether a harder variation can be used today (kit, safety, not already in the session). */
+  canUse?: (exerciseId: string) => boolean
 }
 
 /** Smallest sensible load jump for this exercise, in kg (RESEARCH §A.13.6, ADR-007). */
@@ -55,7 +57,15 @@ const maxOf = (xs: readonly (number | null)[]) => Math.max(0, ...xs.map((x) => x
 
 /** Next session's target for one exercise, with the rule that produced it ("Kyun?"). */
 export function nextTarget(input: ProgressionInput): Target {
-  const { exercise: e, prescription, experience, units, history, deload } = input
+  const {
+    exercise: e,
+    prescription,
+    experience,
+    units,
+    history,
+    deload,
+    canUse = () => true,
+  } = input
   const [lo, hi] = prescription.range
   const mid = Math.round((lo + hi) / 2)
   const last = history[0]
@@ -100,7 +110,7 @@ export function nextTarget(input: ProgressionInput): Target {
       }
       return { kg: next, value: lo, rule: 'add_load', params: { from: lastKg, step } }
     }
-    if (e.harder && hasExercise(e.harder)) {
+    if (e.harder && hasExercise(e.harder) && canUse(e.harder)) {
       const harder = exerciseById(e.harder)
       return {
         kg: null,
@@ -120,7 +130,13 @@ export function nextTarget(input: ProgressionInput): Target {
         params: { from: lastKg, step: 2.5 },
       }
     }
-    return { kg: null, value: Math.min(hi + 3, 40), rule: 'rep_ceiling', params: {} }
+    // No harder rung available: keep climbing reps from where the user actually is.
+    return {
+      kg: null,
+      value: Math.min(Math.max(lowest + 1, hi + 3), 40),
+      rule: 'rep_ceiling',
+      params: {},
+    }
   }
 
   if (atTop(last)) {
