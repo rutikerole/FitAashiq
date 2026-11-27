@@ -1,0 +1,137 @@
+/* Muscle map: stylised anatomy on OLED black. Grooves are true-black strokes (RESEARCH §8). */
+
+.root {
+  display: inline-block;
+  position: relative;
+  line-height: 0;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.sm .svg {
+  height: 56px;
+  width: auto;
+}
+
+.md .svg {
+  height: 220px;
+  width: auto;
+}
+
+.lg {
+  display: block;
+  width: 100%;
+}
+
+.lg .svg {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+}
+
+.body {
+  fill: var(--surface-3);
+}
+
+.muscle {
+  stroke: var(--bg);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill var(--dur-pop) var(--ease-out);
+}
+
+/* At mini-map size the grooves would vanish; thicker cuts keep the regions readable. */
+.sm .muscle {
+  stroke-width: 5;
+}
+
+.s0 {
+  fill: var(--heat-0);
+}
+.s1 {
+  fill: var(--heat-1);
+}
+.s2 {
+  fill: var(--heat-2);
+}
+.s3 {
+  fill: var(--heat-3);
+}
+.s4 {
+  fill: var(--heat-4);
+}
+.s5 {
+  fill: var(--heat-5);
+}
+
+.hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+
+.region {
+  cursor: pointer;
+  outline: none;
+}
+
+.region:focus-visible .muscle {
+  stroke: var(--focus-ring);
+}
+
+@media (hover: hover) {
+  .region:hover .muscle {
+    stroke: var(--line-strong);
+  }
+}
+
+.pulses {
+  pointer-events: none;
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: pulse var(--dur-spring) var(--ease-standard) 1 both;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion='full'])) .pulse {
+    animation: none;
+  }
+}
+
+:global(:root[data-motion='reduced']) .pulse {
+  animation: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
