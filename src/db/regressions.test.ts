@@ -296,4 +296,45 @@ describe('review regressions', () => {
     const slot = (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === squat.slotId)
     expect(slot).toMatchObject({ exerciseId: g3.exerciseId, swapped: true })
   })
+
+  test('verification 3: an at-home graduation never changes the plan', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: [] })
+    const { d, plan } = await setup(profile)
+    const s1 = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const push = s1.items.find((i) => i.exerciseId === 'push-up')
+    if (!push) throw new Error('no push-up')
+    for (let i = 0; i < push.prescription.sets; i++)
+      await logSet(s1, push, { kg: null, reps: 40, sec: null, rir: 3 }, 'work', d, T0 + i)
+    await finishSession(s1.id, d, T0 + HOUR)
+    const s2 = await startSession(
+      { plan, profile, units: 'metric', atHome: { base: 'bodyweight', extras: ['bench'] } },
+      d,
+      T0 + 48 * HOUR,
+    )
+    const g = s2.items.find((i) => i.slotId === push.slotId)
+    if (!g) throw new Error('no slot')
+    await logSet(s2, g, { kg: null, reps: 8, sec: null, rir: 2 }, 'work', d, T0 + 48 * HOUR)
+    await finishSession(s2.id, d, T0 + 49 * HOUR)
+    expect(
+      (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === push.slotId)?.exerciseId,
+    ).toBe('push-up')
+  })
+
+  test('verification 3: unflagged legacy swaps survive a rebuild', async () => {
+    const { d, plan, profile } = await setup(makeProfile({ daysPerWeek: 3 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('no slot')
+    // simulate a plan saved before the `swapped` flag existed
+    await d.plans.put({
+      ...plan,
+      days: plan.days.map((day) => ({
+        ...day,
+        slots: day.slots.map((x) => (x.id === slot.id ? { ...x, exerciseId: 'goblet-squat' } : x)),
+      })),
+    })
+    await saveProfileAndPlan({ ...profile, goal: 'recomp' }, d, T0 + HOUR)
+    expect((await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === slot.id)?.exerciseId).toBe(
+      'goblet-squat',
+    )
+  })
 })

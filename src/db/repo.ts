@@ -61,9 +61,27 @@ export async function saveProfileAndPlan(
   // a valid alternative for them (e.g. after a level-up or a health update).
   const previous = await getActivePlan(d)
   const ctx = contextFrom(profile)
+  // A slot counts as the user's choice if it is flagged, or (plans saved before the flag
+  // existed) if it differs from what the engine would have picked for the old profile.
+  const oldProfile = await getProfile(d)
+  const oldDefaults = new Map(
+    oldProfile && previous
+      ? generatePlan(oldProfile, { id: 'old', now }).days.flatMap((day) =>
+          day.slots.map((sl) => [sl.id, sl.exerciseId] as const),
+        )
+      : [],
+  )
   const kept = new Map(
     previous?.days.flatMap((day) =>
-      day.slots.filter((sl) => sl.swapped === true).map((sl) => [sl.id, sl.exerciseId] as const),
+      day.slots
+        .filter(
+          (sl) =>
+            sl.swapped === true ||
+            (sl.swapped === undefined &&
+              oldDefaults.has(sl.id) &&
+              oldDefaults.get(sl.id) !== sl.exerciseId),
+        )
+        .map((sl) => [sl.id, sl.exerciseId] as const),
     ),
   )
   const plan: Plan = {
@@ -469,7 +487,7 @@ export async function swapInSession(
 }
 
 export async function finishSession(sessionId: string, d: AppDB = defaultDb, now = Date.now()) {
-  await d.transaction('rw', [d.sessions, d.sets, d.plans], async () => {
+  await d.transaction('rw', [d.sessions, d.sets, d.plans, d.profile], async () => {
     const session = await d.sessions.get(sessionId)
     if (!session) return
     await d.sessions.update(sessionId, { status: 'done', endedAt: now, restEndsAt: null })
@@ -483,15 +501,22 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
           (x) => x.kind === 'work' && x.slotId === i.slotId && x.exerciseId === i.exerciseId,
         ),
     )
-    if (trained.length === 0) return
+    // At-home sessions use today's kit, not the user's usual kit: never promote the plan from one.
+    if (trained.length === 0 || session.atHome !== null) return
     const plan = await d.plans.get(session.planId)
     if (!plan) return
+    const profile = await d.profile.get('me')
     await d.plans.put({
       ...plan,
       days: plan.days.map((day) => ({
         ...day,
         slots: day.slots.map((sl) => {
-          const g = trained.find((i) => i.slotId === sl.id && i.graduatedFrom === sl.exerciseId)
+          const g = trained.find(
+            (i) =>
+              i.slotId === sl.id &&
+              i.graduatedFrom === sl.exerciseId &&
+              (!profile || exclusionReason(exercise(i.exerciseId), contextFrom(profile)) === null),
+          )
           return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
         }),
       })),
