@@ -174,6 +174,8 @@ export interface Slot {
   exerciseId: string
   /** The user chose this exercise ("hamesha" swap or a ladder graduation): keep it on rebuilds. */
   swapped?: boolean
+  /** The engine promoted this slot up a bodyweight ladder after the user earned it. */
+  graduated?: boolean
 }
 
 export interface PlanDay {

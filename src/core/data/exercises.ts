@@ -532,6 +532,7 @@ export const EXERCISES: readonly ExerciseDef[] = [
       'Use a lower surface as you get stronger',
     ],
     mistakes: ['Using a surface that can slide or tip', 'Poking the head forward to fake depth'],
+    harder: 'chest-dip',
   },
   {
     id: 'band-high-to-low-fly',
@@ -2474,6 +2475,7 @@ export const EXERCISES: readonly ExerciseDef[] = [
     ],
     mistakes: ['Knees collapsing inward at the bottom', 'Going so fast you lose balance'],
     easier: 'bodyweight-squat',
+    harder: 'bulgarian-split-squat-bw',
   },
   {
     id: 'split-squat',

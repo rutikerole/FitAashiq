@@ -295,7 +295,7 @@ describe('review regressions', () => {
     await logSet(s3, g3, { kg: null, reps: 10, sec: null, rir: 2 }, 'work', d, T0 + 96 * HOUR)
     await finishSession(s3.id, d, T0 + 97 * HOUR)
     const slot = (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === squat.slotId)
-    expect(slot).toMatchObject({ exerciseId: g3.exerciseId, swapped: true })
+    expect(slot).toMatchObject({ exerciseId: g3.exerciseId, graduated: true })
   })
 
   test('verification 3: an at-home graduation never changes the plan', async () => {
@@ -361,6 +361,30 @@ describe('review regressions', () => {
     }
     for (const day of (await getActivePlan(d))?.days ?? [])
       for (const slot of day.slots) expect(exerciseRegion(slot.exerciseId)).toBe(slot.region)
+  })
+
+  test('verification 6: graduations carry over only while the kit is unchanged', async () => {
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: [] })
+    const { d, plan } = await setup(profile)
+    const slot = plan.days[0]?.slots.find((x) => x.exerciseId === 'bodyweight-squat')
+    if (!slot) throw new Error('no squat slot')
+    await d.plans.put({
+      ...plan,
+      days: plan.days.map((day) => ({
+        ...day,
+        slots: day.slots.map((x) =>
+          x.id === slot.id ? { ...x, exerciseId: 'split-squat', graduated: true } : x,
+        ),
+      })),
+    })
+    await saveProfileAndPlan({ ...profile, goal: 'recomp' }, d, T0 + HOUR) // same kit
+    expect((await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === slot.id)?.exerciseId).toBe(
+      'split-squat',
+    )
+    await saveProfileAndPlan({ ...profile, equipment: 'gym' }, d, T0 + 2 * HOUR) // new kit
+    expect(
+      (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === slot.id)?.exerciseId,
+    ).not.toBe('split-squat')
   })
 })
 

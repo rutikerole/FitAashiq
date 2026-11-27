@@ -147,6 +147,27 @@ describe('nextTarget — double progression (RESEARCH §A.13.6)', () => {
     expect(t).toMatchObject({ rule: 'harder_variation', switchTo: 'archer-push-up' })
   })
 
+  test('bodyweight with no harder rung climbs to the cap, then never drops below what was done', () => {
+    const doorframe = exercise('doorframe-row')
+    const base = {
+      exercise: doorframe,
+      prescription: rx([10, 20]),
+      experience: 'beginner' as const,
+      units: 'metric' as const,
+      deload: false,
+      canUse: () => false,
+    }
+    expect(nextTarget({ ...base, history: [session(null, [20, 20, 20])] })).toMatchObject({
+      rule: 'rep_ceiling',
+      value: 23,
+    })
+    expect(nextTarget({ ...base, history: [session(null, [45, 44, 44])] })).toMatchObject({
+      rule: 'rep_ceiling',
+      value: 44,
+      params: { cap: 40 },
+    })
+  })
+
   test('timed holds add 5 seconds', () => {
     const hist: ExerciseSession = {
       at: 0,

@@ -65,17 +65,30 @@ export async function saveProfileAndPlan(
         )
       : [],
   )
+  // Ladder graduations are earned for a given kit: they carry over only if the kit is unchanged.
+  const sameKit =
+    oldProfile !== undefined &&
+    oldProfile.equipment === profile.equipment &&
+    [...oldProfile.extras].sort().join() === [...profile.extras].sort().join()
   const kept = new Map(
     previous?.days.flatMap((day) =>
       day.slots
         .filter(
           (sl) =>
             sl.swapped === true ||
+            (sl.graduated === true && sameKit) ||
             (sl.swapped === undefined &&
+              sl.graduated === undefined &&
               oldDefaults.has(sl.id) &&
               oldDefaults.get(sl.id) !== sl.exerciseId),
         )
-        .map((sl) => [sl.id, sl.exerciseId] as const),
+        .map(
+          (sl) =>
+            [
+              sl.id,
+              { id: sl.exerciseId, graduated: sl.graduated === true && sl.swapped !== true },
+            ] as const,
+        ),
     ),
   )
   const plan: Plan = {
@@ -85,8 +98,11 @@ export async function saveProfileAndPlan(
       slots: day.slots.map((sl) => {
         const old = kept.get(sl.id)
         const valid =
-          old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old)
-        return valid ? { ...sl, exerciseId: old, swapped: true } : sl
+          old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old.id)
+        if (!valid) return sl
+        return old.graduated
+          ? { ...sl, exerciseId: old.id, graduated: true }
+          : { ...sl, exerciseId: old.id, swapped: true }
       }),
     })),
   }
@@ -517,7 +533,7 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
                 (e) => e.id === i.exerciseId,
               ),
           )
-          return g ? { ...sl, exerciseId: g.exerciseId, swapped: true } : sl
+          return g ? { ...sl, exerciseId: g.exerciseId, graduated: true } : sl
         }),
       })),
     })

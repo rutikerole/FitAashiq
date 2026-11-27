@@ -177,6 +177,8 @@ export function explainTarget(t: Target, units: Units, loadLabel: 'reps' | 'sec'
     case 'add_rep':
       return 'Same weight, one more rep on your weakest set. Reps first, then weight.'
     case 'rep_ceiling':
+      if (p.cap)
+        return `You own ${s(p.cap)}+ reps. Make each rep harder now: lower for 3 slow seconds and pause at the bottom, or swap to a tougher variation.`
       return p.next
         ? `The next weight (${w(Number(p.next))}) is a big jump, so earn it with a couple of extra reps first.`
         : 'You own this rep range. Push a few more reps before we make it harder.'

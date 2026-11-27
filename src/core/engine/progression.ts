@@ -5,6 +5,9 @@ import { exercise as exerciseById, hasExercise, primaryRegion } from './candidat
 import { groupOf } from './volume.ts'
 
 /** One past session of an exercise: its working sets and the plain-word effort, if given. */
+/** Bodyweight reps stop climbing here; beyond it, slower tempo or a harder variation. */
+export const REP_CAP = 40
+
 export interface ExerciseSession {
   at: number
   sets: readonly { kg: number | null; reps: number | null; sec: number | null }[]
@@ -131,9 +134,13 @@ export function nextTarget(input: ProgressionInput): Target {
       }
     }
     // No harder rung available: keep climbing reps from where the user actually is.
+    if (lowest >= REP_CAP) {
+      // Maxed out: never a lower target; progress now comes from tempo or a harder swap.
+      return { kg: null, value: lowest, rule: 'rep_ceiling', params: { cap: REP_CAP } }
+    }
     return {
       kg: null,
-      value: Math.min(Math.max(lowest + 1, hi + 3), 40),
+      value: Math.min(Math.max(lowest + 1, hi + 3), REP_CAP),
       rule: 'rep_ceiling',
       params: {},
     }
