@@ -425,3 +425,30 @@ describe('verification 7', () => {
     await d.delete()
   })
 })
+
+describe('verification 10', () => {
+  test('editing details with the same split keeps the block position (no reset to week 1)', async () => {
+    const { blockPosition } = await import('../core/engine/session.ts')
+    const d = openDb(`v10-${String(Date.now())}`)
+    const profile = makeProfile({ daysPerWeek: 1 })
+    await saveProfileAndPlan(profile, d, T0)
+    for (let k = 0; k < 3; k++) {
+      const plan = await getActivePlan(d)
+      if (!plan) throw new Error('no plan')
+      const s = await startSession({ plan, profile, units: 'metric' }, d, T0 + k * 48 * HOUR)
+      const item = s.items[0]
+      if (!item) throw new Error('no item')
+      await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: 2 }, 'work', d, T0 + k * 48 * HOUR)
+      await finishSession(s.id, d, T0 + k * 48 * HOUR + HOUR)
+    }
+    const before = await getActivePlan(d)
+    if (!before) throw new Error('no plan')
+    const posBefore = blockPosition(before, 3)
+    await saveProfileAndPlan({ ...profile, weightKg: 80 }, d, T0 + 200 * HOUR)
+    const after = await getActivePlan(d)
+    if (!after) throw new Error('no plan')
+    expect(after.id).not.toBe(before.id)
+    expect(blockPosition(after, 0)).toMatchObject({ week: posBefore.week, block: posBefore.block })
+    await d.delete()
+  })
+})

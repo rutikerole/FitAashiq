@@ -28,7 +28,8 @@ export interface BlockPosition {
  * Where the user is in their plan, from the number of completed sessions on it (ADR-008).
  * Missing a calendar day never skips a workout or brings a deload early.
  */
-export function blockPosition(plan: Plan, done: number): BlockPosition {
+export function blockPosition(plan: Plan, doneOnThisPlan: number): BlockPosition {
+  const done = doneOnThisPlan + (plan.carriedSessions ?? 0)
   const d = plan.days.length
   const blockLen = d * (plan.loadingWeeks + 1)
   const dayIndex = done % d

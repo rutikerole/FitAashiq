@@ -236,6 +236,8 @@ export interface Plan {
   warnings: Note<WarningId>[]
   /** Completed-session count at which the user started an early deload week, if they did. */
   manualDeloadAt?: number
+  /** Sessions completed on the plan this one replaced (same split): the block continues. */
+  carriedSessions?: number
 }
 
 // ---------- Logging ----------

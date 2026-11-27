@@ -3,7 +3,7 @@
 // and applied all-or-nothing in one transaction.
 import { db as defaultDb, type AppDB } from './db.ts'
 
-import { weekKey } from '../core/dates.ts'
+import { dayKey, weekKey } from '../core/dates.ts'
 
 export const BACKUP_FORMAT = 2
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
@@ -36,7 +36,7 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
 }
 
 export function backupFileName(now = Date.now()): string {
-  return `fitaashiq-backup-${new Date(now).toISOString().slice(0, 10)}.json`
+  return `fitaashiq-backup-${dayKey(now)}.json` // local date, not UTC
 }
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])

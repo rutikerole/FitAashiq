@@ -33,7 +33,7 @@ export function PlanScreen() {
   const pos = blockPosition(plan, stats?.planDone ?? 0)
   const canLevelUp =
     profile.experience !== 'advanced' &&
-    (stats?.planDone ?? 0) >= LEVEL_UP_AFTER &&
+    (stats?.done.length ?? 0) >= LEVEL_UP_AFTER &&
     !plan.modes.conservative &&
     active === undefined
 

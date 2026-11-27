@@ -91,8 +91,22 @@ export async function saveProfileAndPlan(
         ),
     ),
   )
+  // Same split and days: the training block continues instead of restarting at week 1
+  // (editing body weight or confirming clearance shouldn't reset a lifter's block).
+  const sameShape =
+    previous !== undefined &&
+    previous.split === fresh.split &&
+    previous.days.length === fresh.days.length &&
+    previous.loadingWeeks === fresh.loadingWeeks
+  const carried = sameShape
+    ? (previous.carriedSessions ?? 0) + (await doneCount(previous.id, d))
+    : 0
   const plan: Plan = {
     ...fresh,
+    ...(carried > 0 ? { carriedSessions: carried } : {}),
+    ...(sameShape && previous.manualDeloadAt !== undefined
+      ? { manualDeloadAt: previous.manualDeloadAt }
+      : {}),
     days: fresh.days.map((day) => ({
       ...day,
       slots: day.slots.map((sl) => {
@@ -153,7 +167,8 @@ export async function doneCount(planId: string, d: AppDB = defaultDb): Promise<n
 }
 
 export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
-  const count = await doneCount(planId, d)
+  const plan = await d.plans.get(planId)
+  const count = (await doneCount(planId, d)) + (plan?.carriedSessions ?? 0)
   await d.plans.update(planId, { manualDeloadAt: count })
 }
 
