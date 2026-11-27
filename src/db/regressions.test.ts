@@ -393,3 +393,35 @@ function exerciseRegion(id: string) {
     ([, w]) => w === 1,
   )?.[0]
 }
+
+describe('verification 7', () => {
+  test('a graduation on top of a "hamesha" swap still follows the kit rule', async () => {
+    const d = openDb(`v7-${String(Date.now())}`)
+    const profile = makeProfile({ daysPerWeek: 1, equipment: 'bodyweight', extras: [] })
+    await saveProfileAndPlan(profile, d, T0)
+    const plan = await getActivePlan(d)
+    const slot = plan?.days[0]?.slots.find((x) => x.exerciseId === 'bodyweight-squat')
+    if (!plan || !slot) throw new Error('setup')
+    await setSlotExercise(plan.id, slot.id, 'bodyweight-squat', d)
+    const fresh = await getActivePlan(d)
+    if (!fresh) throw new Error('setup')
+    const s1 = await startSession({ plan: fresh, profile, units: 'metric' }, d, T0)
+    const item = s1.items.find((i) => i.slotId === slot.id)
+    if (!item) throw new Error('setup')
+    for (let i = 0; i < item.prescription.sets; i++)
+      await logSet(s1, item, { kg: null, reps: 60, sec: null, rir: 3 }, 'work', d, T0 + i)
+    await finishSession(s1.id, d, T0 + HOUR)
+    const s2 = await startSession({ plan: fresh, profile, units: 'metric' }, d, T0 + 48 * HOUR)
+    const g = s2.items.find((i) => i.slotId === slot.id)
+    if (!g) throw new Error('setup')
+    await logSet(s2, g, { kg: null, reps: 10, sec: null, rir: 2 }, 'work', d, T0 + 48 * HOUR)
+    await finishSession(s2.id, d, T0 + 49 * HOUR)
+    const after = (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === slot.id)
+    expect(after).toMatchObject({ graduated: true, swapped: false })
+    await saveProfileAndPlan({ ...profile, equipment: 'gym' }, d, T0 + 50 * HOUR)
+    expect(
+      (await getActivePlan(d))?.days[0]?.slots.find((x) => x.id === slot.id)?.exerciseId,
+    ).not.toBe(g.exerciseId)
+    await d.delete()
+  })
+})

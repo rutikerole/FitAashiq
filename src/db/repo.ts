@@ -533,7 +533,9 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
                 (e) => e.id === i.exerciseId,
               ),
           )
-          return g ? { ...sl, exerciseId: g.exerciseId, graduated: true } : sl
+          // The graduation replaces whatever was there, including a user swap: it is now a ladder
+          // step (kit-bound), not a permanent personal choice.
+          return g ? { ...sl, exerciseId: g.exerciseId, graduated: true, swapped: false } : sl
         }),
       })),
     })
