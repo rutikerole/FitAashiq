@@ -1,0 +1,82 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: calc(var(--safe-top) + var(--space-10)) var(--gutter) 0;
+}
+.title {
+  font-size: var(--fs-d3);
+  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: rise var(--dur-pop) var(--ease-spring-pop);
+}
+.sub {
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+  animation: rise var(--dur-moderate) var(--ease-emphasized) both;
+}
+.dayName {
+  font-size: var(--fs-xl);
+}
+.list {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.warnings strong {
+  color: var(--gold-soft);
+}
+.note {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.dock {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0 calc(var(--space-4) + var(--safe-bottom));
+  background: linear-gradient(to top, var(--bg) 75%, transparent);
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(16px * var(--motion-distance)));
+  }
+}

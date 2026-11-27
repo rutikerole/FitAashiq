@@ -1,0 +1,116 @@
+import { useState, type ReactNode } from 'react'
+import { haptic } from '../../platform/haptics.ts'
+import { Button } from './Button.tsx'
+import { Icon } from './Icon.tsx'
+import { Sheet } from './Sheet.tsx'
+import styles from './Keypad.module.css'
+
+/**
+ * In-app number pad (ADR-011): the OS keyboard never opens mid-workout, so it can't cover the
+ * screen or switch decimal separators on some Indian OEM keyboards.
+ */
+export function Keypad({
+  open,
+  title,
+  unit,
+  initial,
+  decimals,
+  max,
+  onDone,
+  onClose,
+  extra,
+}: {
+  open: boolean
+  title: string
+  unit: string
+  initial: number | null
+  decimals: boolean
+  max: number
+  onDone: (value: number) => void
+  onClose: () => void
+  extra?: ReactNode
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      {open ? (
+        <Pad
+          unit={unit}
+          initial={initial}
+          decimals={decimals}
+          max={max}
+          onDone={onDone}
+          extra={extra}
+        />
+      ) : null}
+    </Sheet>
+  )
+}
+
+function Pad({
+  unit,
+  initial,
+  decimals,
+  max,
+  onDone,
+  extra,
+}: {
+  unit: string
+  initial: number | null
+  decimals: boolean
+  max: number
+  onDone: (value: number) => void
+  extra?: ReactNode
+}) {
+  const [text, setText] = useState('')
+  const shown = text === '' ? (initial === null ? '0' : String(initial)) : text
+  const press = (k: string) => {
+    haptic('tap')
+    setText((t) => {
+      if (k === '⌫') return t.slice(0, -1)
+      if (k === '.') return !decimals || t.includes('.') ? t : `${t || '0'}.`
+      const next = t === '0' ? k : t + k
+      const [, frac = ''] = next.split('.')
+      if (frac.length > 2 || Number(next) > max) return t
+      return next
+    })
+  }
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', decimals ? '.' : '', '0', '⌫']
+  return (
+    <div>
+      <p className={styles.display} aria-live="polite">
+        <span className={styles.value}>{shown}</span>
+        <span className={styles.unit}>{unit}</span>
+      </p>
+      <div className={styles.grid}>
+        {keys.map((k, i) =>
+          k === '' ? (
+            <span key={i} />
+          ) : (
+            <button
+              key={k}
+              type="button"
+              className={styles.key}
+              aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : k}
+              onClick={() => {
+                press(k)
+              }}
+            >
+              {k === '⌫' ? <Icon name="back" /> : k}
+            </button>
+          ),
+        )}
+      </div>
+      {extra ? <div className={styles.extra}>{extra}</div> : null}
+      <Button
+        className={styles.done}
+        size="lg"
+        block
+        onClick={() => {
+          onDone(Number(shown))
+        }}
+      >
+        Done
+      </Button>
+    </div>
+  )
+}

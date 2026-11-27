@@ -1,0 +1,108 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.note {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.label {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  font-weight: var(--fw-semibold);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-hero);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line-hair);
+  text-align: left;
+}
+.option[aria-current='true'] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.optionName {
+  font-weight: var(--fw-semibold);
+  color: var(--text-display);
+}
+.optionSub {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.badge {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+  color: var(--text-2);
+}
+.badgeWarn {
+  background: var(--gold-tint);
+  color: var(--gold-soft);
+}
+.badgeHome {
+  background: var(--accent-tint);
+  color: var(--accent-soft);
+}
+.thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+.cues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  list-style: disc;
+  color: var(--text-1);
+}
+.cues li::marker {
+  color: var(--accent);
+}
+.mistakes li::marker {
+  color: var(--text-3);
+}
+.demo {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  padding: var(--space-3);
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}

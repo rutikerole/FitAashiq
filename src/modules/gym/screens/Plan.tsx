@@ -1,0 +1,214 @@
+import { useState } from 'react'
+import { useApp } from '../../../app/context.ts'
+import { navigate } from '../../../app/router.ts'
+import { region as regionInfo } from '../../../core/data/regions.ts'
+import { exercise } from '../../../core/engine/candidates.ts'
+import { contextFrom } from '../../../core/engine/context.ts'
+import { SPLIT_LABEL } from '../../../core/engine/explain.ts'
+import { prescribe } from '../../../core/engine/prescribe.ts'
+import { blockPosition } from '../../../core/engine/session.ts'
+import { DAY_NAMES } from '../../../core/engine/split.ts'
+import type { Slot } from '../../../core/types.ts'
+import { saveProfileAndPlan, setSlotExercise, startManualDeload } from '../../../db/repo.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import { Icon } from '../../../ui/components/Icon.tsx'
+import { Card, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
+import { Sheet } from '../../../ui/components/Sheet.tsx'
+import { useToast } from '../../../ui/components/toastContext.ts'
+import { AlternativesSheet } from '../components/AlternativesSheet.tsx'
+import { useStats } from '../hooks.ts'
+import { rxLabel } from '../labels.ts'
+import styles from './Plan.module.css'
+
+const LEVEL_UP_AFTER = 36 // ~3 months of consistent training at 3 sessions a week
+
+export function PlanScreen() {
+  const { plan, profile } = useApp()
+  const stats = useStats()
+  const toast = useToast()
+  const [editing, setEditing] = useState<Slot | null>(null)
+  const [confirmDeload, setConfirmDeload] = useState(false)
+  if (!plan || !profile) return null
+  const ctx = contextFrom(profile)
+  const pos = blockPosition(plan, stats?.planDone ?? 0)
+  const canLevelUp =
+    profile.experience !== 'advanced' &&
+    (stats?.planDone ?? 0) >= LEVEL_UP_AFTER &&
+    !plan.modes.conservative
+
+  return (
+    <Screen label="Your plan">
+      <Header
+        title="Tumhara plan"
+        right={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              navigate('/plan/why')
+            }}
+          >
+            Kyun?
+          </Button>
+        }
+      />
+      <Card>
+        <Kicker>{SPLIT_LABEL[plan.split]}</Kicker>
+        <p className={styles.block}>
+          {pos.deload
+            ? 'Deload week'
+            : `Week ${String(pos.week + 1)} of ${String(plan.loadingWeeks)}`}
+          <span className={styles.blockSub}> · block {pos.block + 1}</span>
+        </p>
+        <ol className={styles.weeks} aria-label="Weeks in this block">
+          {Array.from({ length: plan.loadingWeeks + 1 }, (_, i) => (
+            <li
+              key={i}
+              className={`${styles.week} ${i < pos.week ? styles.weekDone : ''} ${i === pos.week ? styles.weekNow : ''} ${i === plan.loadingWeeks ? styles.weekDeload : ''}`}
+            >
+              <span className="visually-hidden">
+                {i === plan.loadingWeeks ? 'Deload week' : `Week ${String(i + 1)}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className={styles.hint}>
+          Tap any exercise to swap it. Every option trains the same muscle region, so the plan stays
+          balanced.
+        </p>
+      </Card>
+
+      {plan.days.map((day, di) => (
+        <Section
+          key={day.id}
+          title={DAY_NAMES[day.kind]}
+          action={di === pos.dayIndex ? <span className={styles.next}>Next</span> : null}
+        >
+          <ul className={styles.slots}>
+            {day.slots.map((slot) => {
+              const e = exercise(slot.exerciseId)
+              const rx = prescribe(e, slot.role, slot.sets, {
+                goal: plan.goal,
+                experience: plan.experience,
+                modes: plan.modes,
+                week: pos.week,
+                deload: pos.deload,
+                sessionMinutes: plan.sessionMinutes,
+              })
+              return (
+                <li key={slot.id}>
+                  <button
+                    type="button"
+                    className={styles.slot}
+                    onClick={() => {
+                      setEditing(slot)
+                    }}
+                  >
+                    <span className={styles.slotText}>
+                      <span className={styles.region}>{regionInfo(slot.region).label}</span>
+                      <span className={styles.name}>{e.name}</span>
+                      <span className={styles.rx}>{rxLabel(rx)}</span>
+                    </span>
+                    <Icon name="swap" size={20} />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </Section>
+      ))}
+
+      <Section title="Aage ka raasta">
+        <Card>
+          <p className={styles.road}>
+            {profile.experience === 'beginner'
+              ? 'Now: building the base with simple, stable lifts. After about 3 months of consistent training you level up: more volume and, at 4 days, an Upper/Lower split.'
+              : profile.experience === 'intermediate'
+                ? 'Now: more volume, heavier compounds, smarter blocks. After about 2 years of consistency: advanced blocks and Push/Pull/Legs at 5–6 days.'
+                : 'You are at the top of the ladder. Progress now comes block by block: small jumps, honest deloads.'}
+          </p>
+          {canLevelUp ? (
+            <Button
+              variant="gold"
+              block
+              onClick={() => {
+                const experience = profile.experience === 'beginner' ? 'intermediate' : 'advanced'
+                void saveProfileAndPlan({ ...profile, experience }).then(() => {
+                  toast('Level up! Naya plan, wahi pyaar.', 'gold')
+                })
+              }}
+            >
+              Level up my plan
+            </Button>
+          ) : null}
+        </Card>
+      </Section>
+
+      <div className={styles.actions}>
+        <Button
+          variant="secondary"
+          block
+          onClick={() => {
+            setConfirmDeload(true)
+          }}
+          disabled={pos.deload}
+        >
+          Body ko break chahiye: deload now
+        </Button>
+        <Button
+          variant="ghost"
+          block
+          onClick={() => {
+            navigate('/onboarding')
+          }}
+        >
+          Update my details & rebuild plan
+        </Button>
+      </div>
+
+      {editing ? (
+        <AlternativesSheet
+          open
+          onClose={() => {
+            setEditing(null)
+          }}
+          region={editing.region}
+          role={editing.role}
+          ctx={ctx}
+          currentId={editing.exerciseId}
+          scopes={['always']}
+          onPick={(id) => {
+            void setSlotExercise(plan.id, editing.id, id).then(() => {
+              toast(`Swapped to ${exercise(id).name}`, 'plain')
+            })
+          }}
+        />
+      ) : null}
+      <Sheet
+        open={confirmDeload}
+        onClose={() => {
+          setConfirmDeload(false)
+        }}
+        title="Deload now?"
+      >
+        <div className={styles.actions}>
+          <p className={styles.hint}>
+            Your next {plan.days.length} workouts become lighter: half the sets, a bit less weight,
+            easy reps. Then a fresh block starts. Rest week hai, breakup nahi.
+          </p>
+          <Button
+            size="lg"
+            block
+            onClick={() => {
+              void startManualDeload(plan.id).then(() => {
+                setConfirmDeload(false)
+                toast('Deload on. Recover karo, wapas aao stronger.')
+              })
+            }}
+          >
+            Haan, deload karo
+          </Button>
+        </div>
+      </Sheet>
+    </Screen>
+  )
+}

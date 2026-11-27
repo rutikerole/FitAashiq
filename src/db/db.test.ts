@@ -113,6 +113,20 @@ describe('repo — the core loop against a real IndexedDB (fake-indexeddb)', () 
     expect(warm).toBeNull()
   })
 
+  test('sets inside the first-ever session are never PRs, even when they climb', async () => {
+    const d = fresh()
+    await saveProfileAndPlan(makeProfile({ daysPerWeek: 1 }), d, T0)
+    const plan = await getActivePlan(d)
+    if (!plan) throw new Error('no plan')
+    const s = await startSession({ plan, profile: makeProfile(), units: 'metric' }, d, T0)
+    const item = s.items[0]
+    if (!item) throw new Error('no item')
+    const first = await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: 2 }, 'work', d, T0)
+    const second = await logSet(s, item, { kg: 60, reps: 8, sec: null, rir: 2 }, 'work', d, T0 + 1)
+    expect(first.pr).toBeNull()
+    expect(second.pr).toBeNull()
+  })
+
   test('an active session survives a "reload" and can be discarded cleanly', async () => {
     const d = fresh()
     await saveProfileAndPlan(makeProfile(), d, T0)

@@ -1,0 +1,108 @@
+.block {
+  font-family: var(--font-display);
+  font-size: var(--fs-d1);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+}
+.blockSub {
+  color: var(--text-3);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.weeks {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+}
+.week {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-4);
+}
+.weekDone {
+  background: var(--accent);
+}
+.weekNow {
+  background: var(--accent-soft);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.weekDeload {
+  background: repeating-linear-gradient(90deg, var(--surface-4) 0 4px, transparent 4px 7px);
+}
+.weekDeload.weekDone,
+.weekDeload.weekNow {
+  background: var(--gold);
+}
+.hint {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.next {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-on-accent);
+  background: var(--accent);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+}
+.slots {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+  overflow: hidden;
+}
+.slots li + li {
+  border-top: 1px solid var(--line-hair);
+}
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-hero);
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  color: var(--text-3);
+}
+.slot:active {
+  background: var(--surface-2);
+}
+.slotText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.region {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--accent-soft);
+  font-weight: var(--fw-semibold);
+}
+.name {
+  color: var(--text-display);
+  font-weight: var(--fw-semibold);
+}
+.rx {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.road {
+  color: var(--text-1);
+  line-height: 1.5;
+  margin-bottom: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

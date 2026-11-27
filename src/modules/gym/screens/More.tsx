@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from 'react'
+import { useApp } from '../../../app/context.ts'
+import { navigate } from '../../../app/router.ts'
+import { useCopyPicker } from '../../../app/useCopy.ts'
+import { backupFileName, exportData, importBackup, MAX_BACKUP_BYTES } from '../../../db/backup.ts'
+import { deleteAllData, saveProfileAndPlan, updateSettings } from '../../../db/repo.ts'
+import { MODULES } from '../../registry.ts'
+import { downloadText, isPersisted, requestPersistence } from '../../../platform/storage.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import { Choice, Segmented, Toggle } from '../../../ui/components/Controls.tsx'
+import { Icon } from '../../../ui/components/Icon.tsx'
+import { Card, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
+import { Sheet } from '../../../ui/components/Sheet.tsx'
+import { useToast } from '../../../ui/components/toastContext.ts'
+import { SAFETY } from '../safety.ts'
+import styles from './More.module.css'
+
+export function More() {
+  const { settings, profile, plan } = useApp()
+  const toast = useToast()
+  const pick = useCopyPicker()
+  const file = useRef<HTMLInputElement>(null)
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [confirm, setConfirm] = useState<null | 'delete' | { text: string; size: number }>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    void isPersisted().then(setPersisted)
+  }, [])
+  const minor = (profile?.age ?? 18) < 18
+  const needsClearance =
+    profile !== undefined && profile.health.clearanceAdvised && profile.health.clearedAt === null
+
+  async function doExport() {
+    const data = await exportData()
+    downloadText(backupFileName(), JSON.stringify(data))
+    await updateSettings({ lastBackupAt: Date.now() })
+    toast('Backup saved. It contains health info: keep it private.', 'plain')
+  }
+
+  return (
+    <Screen label="More">
+      <Header title="More" />
+
+      <Section title="AawaraAashiq apps">
+        <ul className={styles.modules}>
+          {MODULES.map((m) => (
+            <li key={m.id}>
+              <button
+                type="button"
+                className={`${styles.tile} ${m.status === 'locked' ? styles.locked : ''}`}
+                onClick={() => {
+                  if (m.status === 'active') navigate('/')
+                  else if (m.lockedMoment)
+                    void pick(m.lockedMoment).then((line) => {
+                      if (line) toast(line)
+                    })
+                }}
+              >
+                <Icon name={m.status === 'locked' ? 'lock' : m.icon} />
+                <span className={styles.tileTitle}>{m.title}</span>
+                <span className={styles.tileSub}>
+                  {m.status === 'locked' ? 'Coming soon' : m.tagline}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Settings">
+        <Card className={styles.settings}>
+          <Kicker>Units</Kicker>
+          <Segmented
+            label="Units"
+            value={settings.units}
+            onChange={(units) => void updateSettings({ units })}
+            options={[
+              { value: 'metric', label: 'kg · cm' },
+              { value: 'imperial', label: 'lb · ft' },
+            ]}
+          />
+          <Toggle
+            label="Savage mode"
+            hint={
+              minor
+                ? 'Available from 18. The playful version is still pretty funny.'
+                : 'Bahaanon ki roast thodi tez. Tumhari izzat poori.'
+            }
+            checked={settings.savage && !minor}
+            disabled={minor}
+            onChange={(savage) => void updateSettings({ savage })}
+          />
+          <Toggle
+            label="Vibration"
+            hint="On Android. iPhones don’t allow it for web apps."
+            checked={settings.haptics}
+            onChange={(haptics) => void updateSettings({ haptics })}
+          />
+          <Toggle
+            label="Rest-timer chime"
+            checked={settings.sound}
+            onChange={(sound) => void updateSettings({ sound })}
+          />
+          <Kicker>Motion</Kicker>
+          <Segmented
+            label="Motion"
+            value={settings.motion}
+            onChange={(motion) => void updateSettings({ motion })}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'reduced', label: 'Reduced' },
+              { value: 'full', label: 'Full' },
+            ]}
+          />
+          {plan ? (
+            <>
+              <Kicker>Weekly streak goal</Kicker>
+              <Choice
+                label="Sessions per week for the streak"
+                value={settings.streakGoal ?? plan.daysPerWeek}
+                onChange={(n) =>
+                  void updateSettings({ streakGoal: n === plan.daysPerWeek ? null : n })
+                }
+                options={Array.from({ length: plan.daysPerWeek }, (_, i) => ({
+                  value: i + 1,
+                  label: String(i + 1),
+                }))}
+              />
+            </>
+          ) : null}
+        </Card>
+      </Section>
+
+      <Section title="Health">
+        <Card className={styles.settings}>
+          {needsClearance ? (
+            <>
+              <p className={styles.text}>
+                Your plan is in light-start mode because of your health answers.
+              </p>
+              <Button
+                variant="secondary"
+                block
+                onClick={() => {
+                  void saveProfileAndPlan({
+                    ...profile,
+                    health: { ...profile.health, clearedAt: Date.now() },
+                  }).then(() => {
+                    toast('Noted. Plan updated to normal intensity.', 'plain')
+                  })
+                }}
+              >
+                A doctor has cleared me to exercise
+              </Button>
+            </>
+          ) : null}
+          <Button
+            variant="secondary"
+            block
+            onClick={() => {
+              navigate('/onboarding')
+            }}
+          >
+            Update my details & health check
+          </Button>
+          <p className={styles.fine}>{SAFETY.notMedicalFull}</p>
+        </Card>
+      </Section>
+
+      <Section title="Your data">
+        <Card className={styles.settings}>
+          <p className={styles.text}>{SAFETY.privacy}</p>
+          <p className={styles.fine}>
+            Storage:{' '}
+            {persisted === null
+              ? 'checking…'
+              : persisted
+                ? 'protected from automatic clean-up'
+                : 'the browser may clear it if space runs low'}
+            {settings.lastBackupAt
+              ? ` · last backup ${new Date(settings.lastBackupAt).toLocaleDateString('en-IN')}`
+              : ' · no backup yet'}
+          </p>
+          {persisted === false ? (
+            <Button variant="ghost" onClick={() => void requestPersistence().then(setPersisted)}>
+              Ask the browser to keep my data
+            </Button>
+          ) : null}
+          <div className={styles.row}>
+            <Button variant="secondary" onClick={() => void doExport()}>
+              <Icon name="download" size={18} /> Export
+            </Button>
+            <Button variant="secondary" onClick={() => file.current?.click()}>
+              <Icon name="upload" size={18} /> Import
+            </Button>
+          </div>
+          <input
+            ref={file}
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            aria-label="Choose a FitAashiq backup file"
+            tabIndex={-1}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              if (f.size > MAX_BACKUP_BYTES) {
+                toast('That file is too big to be a FitAashiq backup.', 'plain')
+                return
+              }
+              void f.text().then((text) => {
+                setConfirm({ text, size: f.size })
+              })
+            }}
+          />
+          <Button
+            variant="danger"
+            block
+            onClick={() => {
+              setConfirm('delete')
+            }}
+          >
+            <Icon name="trash" size={18} /> Delete all my data
+          </Button>
+        </Card>
+      </Section>
+
+      <Section title="About">
+        <Card className={styles.settings}>
+          <p className={styles.text}>
+            FitAashiq v1 · made by AawaraAashiq. Fonts: Bricolage Grotesque and Instrument Serif
+            (SIL Open Font License). Every illustration, animation and line of copy is original. No
+            trackers, no ads, no servers.
+          </p>
+        </Card>
+      </Section>
+
+      <Sheet
+        open={confirm === 'delete'}
+        onClose={() => {
+          setConfirm(null)
+        }}
+        title="Delete all data?"
+      >
+        <div className={styles.settings}>
+          <p className={styles.text}>
+            This permanently deletes your profile, plan, workouts and body weight from this phone.
+            It cannot be undone. Export a backup first if you might want it later.
+          </p>
+          <Button
+            variant="danger"
+            size="lg"
+            block
+            disabled={busy}
+            onClick={() => {
+              setBusy(true)
+              void deleteAllData().then(() => {
+                window.location.hash = '/'
+                window.location.reload()
+              })
+            }}
+          >
+            Yes, delete everything
+          </Button>
+          <Button
+            variant="ghost"
+            block
+            onClick={() => {
+              setConfirm(null)
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      </Sheet>
+      <Sheet
+        open={confirm !== null && confirm !== 'delete'}
+        onClose={() => {
+          setConfirm(null)
+        }}
+        title="Replace data with this backup?"
+      >
+        <div className={styles.settings}>
+          <p className={styles.text}>
+            Everything currently on this phone will be replaced by the backup. Export first if
+            unsure.
+          </p>
+          <Button
+            size="lg"
+            block
+            disabled={busy}
+            onClick={() => {
+              if (confirm === null || confirm === 'delete') return
+              setBusy(true)
+              void importBackup(confirm.text, undefined, confirm.size).then((r) => {
+                setBusy(false)
+                setConfirm(null)
+                if (r.ok) toast(`Backup restored: ${String(r.sessions)} workouts.`, 'plain')
+                else
+                  toast(
+                    r.reason === 'future_version'
+                      ? 'This backup is from a newer FitAashiq. Update the app first.'
+                      : 'This is not a valid FitAashiq backup. Nothing was changed.',
+                    'plain',
+                  )
+              })
+            }}
+          >
+            Replace my data
+          </Button>
+          <Button
+            variant="ghost"
+            block
+            onClick={() => {
+              setConfirm(null)
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      </Sheet>
+    </Screen>
+  )
+}

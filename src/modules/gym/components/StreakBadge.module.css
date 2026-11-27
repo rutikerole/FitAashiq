@@ -1,0 +1,57 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+}
+.icon {
+  display: grid;
+  transform-origin: 50% 90%;
+}
+.flame .icon {
+  color: var(--accent);
+  animation: flicker 2.3s var(--ease-standard) infinite;
+}
+.gold {
+  border-color: var(--gold);
+}
+.gold .icon {
+  color: var(--gold);
+  animation: flicker 1.7s var(--ease-standard) infinite;
+}
+.ember .icon {
+  color: var(--text-3);
+}
+.n {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+.unit {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(0.96, 1.06) skewX(-2deg);
+  }
+  70% {
+    transform: scale(1.03, 0.97) skewX(1deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .icon {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .icon {
+  animation: none;
+}

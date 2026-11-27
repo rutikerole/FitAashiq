@@ -1,0 +1,17 @@
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.value {
+  font-family: var(--font-display);
+  font-size: var(--fs-d1);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+}
+.delta {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}

@@ -1,6 +1,20 @@
+import '../ui/tokens.css'
+import '../ui/base.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { registerSW } from 'virtual:pwa-register'
+import { announceUpdate } from '../platform/pwaStore.ts'
 import { App } from './App.tsx'
+
+// Prompt-to-update (ADR-016): a new version waits until the user taps "Update", so a workout
+// is never reloaded mid-set.
+const updateSW = registerSW({
+  onNeedRefresh() {
+    announceUpdate(() => {
+      void updateSW(true)
+    })
+  },
+})
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')

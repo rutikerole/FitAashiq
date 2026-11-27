@@ -1,0 +1,103 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, test } from 'vitest'
+import { AppContext } from '../../../app/context.ts'
+import { db, DEFAULT_SETTINGS } from '../../../db/db.ts'
+import { deleteAllData, getActivePlan, getProfile } from '../../../db/repo.ts'
+import { ToastProvider } from '../../../ui/components/Toast.tsx'
+import { Onboarding } from './Onboarding.tsx'
+
+function renderOnboarding() {
+  return render(
+    <AppContext
+      value={{
+        loaded: true,
+        profile: undefined,
+        settings: DEFAULT_SETTINGS,
+        plan: undefined,
+        active: undefined,
+      }}
+    >
+      <ToastProvider>
+        <Onboarding />
+      </ToastProvider>
+    </AppContext>,
+  )
+}
+
+describe('Onboarding', () => {
+  beforeEach(async () => {
+    await deleteAllData(db)
+  })
+
+  test('a full run creates a profile and an evidence-based plan, storing only health flags', async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    const next = () => screen.getByRole('button', { name: 'Aage chalo' })
+    await user.type(screen.getByRole('textbox', { name: 'Nickname' }), 'Rutu')
+    await user.click(next())
+    await user.click(screen.getByRole('button', { name: 'Increase Age' }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: 'Female' }))
+    await user.click(next())
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: /Steady relationship/ }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: /Get stronger/ }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: '4 days' }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: '75 min' }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: /Home, with dumbbells/ }))
+    await user.click(screen.getByRole('button', { name: 'Pull-up bar' }))
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: 'Haan, hai' }))
+    expect(next()).toHaveProperty('disabled', true) // must say where
+    await user.click(screen.getByRole('button', { name: 'Knee' }))
+    await user.click(next())
+    // Health: one "yes" → conservative plan
+    await user.click(screen.getByRole('switch', { name: /Regular medicine/ }))
+    expect(screen.getByText(/please speak to a doctor/i)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Mera plan banao' }))
+
+    await waitFor(async () => {
+      expect(await getProfile()).toBeDefined()
+    })
+    const profile = await getProfile()
+    expect(profile).toMatchObject({
+      nickname: 'Rutu',
+      age: 26,
+      sex: 'female',
+      experience: 'intermediate',
+      goal: 'strength',
+      daysPerWeek: 4,
+      sessionMinutes: 75,
+      equipment: 'home',
+      injuries: ['knee'],
+    })
+    expect(profile?.extras).toEqual(expect.arrayContaining(['bench', 'pullup_bar']))
+    expect(profile?.health).toMatchObject({
+      clearanceAdvised: true,
+      locked: false,
+      pregnant: false,
+    })
+    expect(Object.keys(profile?.health ?? {})).not.toContain('answers') // flags only, never answers
+    const plan = await getActivePlan()
+    expect(plan?.split).toBe('upper_lower')
+    expect(plan?.modes.conservative).toBe(true)
+  })
+
+  test('under-13s cannot continue and nothing is stored', async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    await user.click(screen.getByRole('button', { name: 'Aage chalo' }))
+    for (let i = 0; i < 13; i++)
+      await user.click(screen.getByRole('button', { name: 'Decrease Age' }))
+    expect(screen.getByText('FitAashiq is for ages 13 and up.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Aage chalo' })).toBeNull()
+    expect(await db.profile.count()).toBe(0)
+  })
+})

@@ -1,0 +1,20 @@
+.splash {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.update {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  width: min(520px, calc(100% - 2 * var(--space-4)));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+}

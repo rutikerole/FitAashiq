@@ -1,0 +1,752 @@
+import { useState, type ReactNode } from 'react'
+import { useApp } from '../../../app/context.ts'
+import { navigate } from '../../../app/router.ts'
+import { useCopyLine } from '../../../app/useCopy.ts'
+import { MIN_AGE } from '../../../core/engine/context.ts'
+import type {
+  EquipmentBase,
+  EquipmentId,
+  Experience,
+  Goal,
+  JointId,
+  Profile,
+  SessionMinutes,
+  Sex,
+} from '../../../core/types.ts'
+import {
+  cmToFeetInches,
+  feetInchesToCm,
+  fromDisplayWeight,
+  toDisplayWeight,
+  type Units,
+} from '../../../core/units.ts'
+import { saveProfileAndPlan, updateSettings } from '../../../db/repo.ts'
+import { haptic } from '../../../platform/haptics.ts'
+import { requestPersistence } from '../../../platform/storage.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import {
+  Choice,
+  MultiChoice,
+  Segmented,
+  Stepper,
+  Toggle,
+} from '../../../ui/components/Controls.tsx'
+import { Icon } from '../../../ui/components/Icon.tsx'
+import { Keypad } from '../../../ui/components/Keypad.tsx'
+import { LoveLine } from '../../../ui/components/Layout.tsx'
+import { SAFETY } from '../safety.ts'
+import styles from './Onboarding.module.css'
+
+/** Original screening questions (RESEARCH §A.11; PAR-Q+ cannot be used in an app). */
+const SCREEN = [
+  { id: 'q1', text: 'A heart condition, or high blood pressure a doctor treats or monitors' },
+  { id: 'q2', text: 'Chest pain, pressure or tightness recently — when active or even at rest' },
+  { id: 'q3', text: 'Fainted, blacked out, or nearly fell from dizziness in the past year' },
+  { id: 'q4', text: 'Unusually breathless with light effort, or waking up short of breath' },
+  {
+    id: 'q5',
+    text: 'Another long-term condition a doctor manages (diabetes, kidney, lung, epilepsy, cancer care…)',
+  },
+  { id: 'q6', text: 'Regular medicine prescribed by a doctor' },
+  { id: 'q7', text: 'A joint, back or muscle problem that heavier exercise might aggravate' },
+  {
+    id: 'q8',
+    text: 'A doctor or physio told you to avoid certain movements or train only supervised',
+  },
+  { id: 'q9', text: 'Pregnant, or gave birth in the last 12 weeks' },
+  { id: 'q10', text: 'Unwell right now (fever, infection) or recovering from surgery' },
+] as const
+type QId = (typeof SCREEN)[number]['id']
+
+const STEPS = [
+  'welcome',
+  'name',
+  'age',
+  'sex',
+  'body',
+  'experience',
+  'goal',
+  'days',
+  'minutes',
+  'equipment',
+  'injuries',
+  'health',
+] as const
+type Step = (typeof STEPS)[number]
+
+interface Draft {
+  nickname: string
+  age: number
+  sex: Sex | null
+  units: Units
+  heightCm: number | null
+  weightKg: number | null
+  experience: Experience | null
+  goal: Goal | null
+  days: number | null
+  minutes: SessionMinutes | null
+  equipment: EquipmentBase | null
+  extras: EquipmentId[]
+  hurt: 'yes' | 'no' | null
+  injuries: JointId[]
+  answers: Partial<Record<QId, boolean>>
+  noneApply: boolean
+  cleared: boolean
+}
+
+function draftFrom(p: Profile | undefined, units: Units): Draft {
+  return {
+    nickname: p?.nickname ?? '',
+    age: p?.age ?? 25,
+    sex: p?.sex ?? null,
+    units,
+    heightCm: p?.heightCm ?? 170,
+    weightKg: p?.weightKg ?? 70,
+    experience: p?.experience ?? null,
+    goal: p?.goal ?? null,
+    days: p?.daysPerWeek ?? null,
+    minutes: p?.sessionMinutes ?? null,
+    equipment: p?.equipment ?? null,
+    extras: p?.extras ?? ['bench'],
+    hurt: p ? (p.injuries.length > 0 ? 'yes' : 'no') : null,
+    injuries: p?.injuries ?? [],
+    answers: {},
+    noneApply: false,
+    cleared: p?.health.clearedAt != null,
+  }
+}
+
+export function Onboarding({ editing = false }: { editing?: boolean }) {
+  const app = useApp()
+  const [d, setD] = useState<Draft>(() => draftFrom(app.profile, app.settings.units))
+  const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
+  const [busy, setBusy] = useState(false)
+  const set = (patch: Partial<Draft>) => {
+    setD((prev) => ({ ...prev, ...patch }))
+  }
+  const index = STEPS.indexOf(step)
+  const go = (delta: 1 | -1) => {
+    const next = STEPS[index + delta]
+    if (next) {
+      haptic('tap')
+      setStep(next)
+      window.scrollTo(0, 0)
+    }
+  }
+
+  const yes = (id: QId) => d.answers[id] === true
+  const anyYes = SCREEN.some((q) => yes(q.id))
+  const locked = yes('q2') || yes('q3')
+
+  async function finish() {
+    if (!d.sex || !d.experience || !d.goal || !d.days || !d.minutes || !d.equipment) return
+    setBusy(true)
+    const now = Date.now()
+    const profile: Profile = {
+      nickname: d.nickname.trim().slice(0, 30),
+      age: d.age,
+      sex: d.sex,
+      heightCm: d.heightCm,
+      weightKg: d.weightKg,
+      experience: d.experience,
+      goal: d.goal,
+      daysPerWeek: d.days,
+      sessionMinutes: d.minutes,
+      equipment: d.equipment,
+      extras: d.equipment === 'gym' ? [] : d.extras,
+      injuries: d.hurt === 'yes' ? d.injuries : [],
+      health: {
+        clearanceAdvised: SCREEN.slice(0, 8).some((q) => yes(q.id)),
+        locked,
+        pregnant: yes('q9'),
+        unwell: yes('q10'),
+        clearedAt: anyYes && d.cleared ? now : null,
+        screenedAt: now,
+      },
+      createdAt: app.profile?.createdAt ?? now,
+    }
+    await updateSettings({ units: d.units })
+    await saveProfileAndPlan(profile)
+    void requestPersistence()
+    haptic('success')
+    navigate(editing ? '/plan' : '/plan/ready', { replace: true })
+  }
+
+  const canNext: Record<Step, boolean> = {
+    welcome: true,
+    name: true,
+    age: d.age >= MIN_AGE,
+    sex: d.sex !== null,
+    body: true,
+    experience: d.experience !== null,
+    goal: d.goal !== null,
+    days: d.days !== null,
+    minutes: d.minutes !== null,
+    equipment: d.equipment !== null,
+    injuries: d.hurt === 'no' || (d.hurt === 'yes' && d.injuries.length > 0),
+    health: d.noneApply || anyYes,
+  }
+
+  if (step === 'welcome')
+    return (
+      <Welcome
+        onStart={() => {
+          go(1)
+        }}
+      />
+    )
+
+  return (
+    <main className={styles.flow} aria-label="Set up your plan">
+      <div className={styles.top}>
+        <button
+          type="button"
+          className={styles.back}
+          onClick={() => {
+            if (index <= 1 && editing) navigate('/more')
+            else go(-1)
+          }}
+          aria-label="Back"
+        >
+          <Icon name="back" />
+        </button>
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-label="Setup progress"
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length - 1}
+          aria-valuenow={index}
+        >
+          <span
+            className={styles.bar}
+            style={{ transform: `scaleX(${String(index / (STEPS.length - 1))})` }}
+          />
+        </div>
+        <span className={`${styles.count} num`}>
+          {index}/{STEPS.length - 1}
+        </span>
+      </div>
+
+      <div className={styles.body} key={step}>
+        <StepBody step={step} d={d} set={set} />
+      </div>
+
+      <div className={styles.dock}>
+        {step === 'age' && d.age < MIN_AGE ? null : step === 'health' ? (
+          <Button
+            size="hero"
+            block
+            disabled={!canNext.health || busy}
+            onClick={() => void finish()}
+          >
+            {busy ? 'Plan ban raha hai…' : editing ? 'Plan update karo' : 'Mera plan banao'}
+          </Button>
+        ) : (
+          <>
+            <Button
+              size="hero"
+              block
+              disabled={!canNext[step]}
+              onClick={() => {
+                go(1)
+              }}
+            >
+              Aage chalo
+            </Button>
+            {step === 'name' || step === 'body' ? (
+              <Button
+                variant="ghost"
+                block
+                onClick={() => {
+                  if (step === 'body') set({ heightCm: null, weightKg: null })
+                  go(1)
+                }}
+              >
+                Skip
+              </Button>
+            ) : null}
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+function Welcome({ onStart }: { onStart: () => void }) {
+  const line = useCopyLine('onboarding_welcome')
+  return (
+    <main className={styles.welcome} aria-label="Welcome">
+      <div className={styles.mark} aria-hidden="true">
+        <svg viewBox="0 0 512 512" width="96" height="96">
+          <path
+            fill="var(--accent)"
+            d="M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z"
+          />
+          <g fill="var(--bg)">
+            <rect x="150" y="231" width="212" height="22" rx="6" />
+            <rect x="164" y="190" width="30" height="104" rx="8" />
+            <rect x="134" y="208" width="22" height="68" rx="7" />
+            <rect x="318" y="190" width="30" height="104" rx="8" />
+            <rect x="356" y="208" width="22" height="68" rx="7" />
+          </g>
+        </svg>
+      </div>
+      <h1 className={styles.wordmark}>
+        Fit<span>Aashiq</span>
+      </h1>
+      <p className={styles.tagline}>Dedication ka doosra naam.</p>
+      <div className={styles.welcomeLine}>
+        <LoveLine text={line} />
+      </div>
+      <ul className={styles.promises}>
+        <li>
+          <Icon name="lock" size={18} /> Your data stays on this phone. No account, no tracking.
+        </li>
+        <li>
+          <Icon name="bolt" size={18} /> A real plan in about a minute. Works offline.
+        </li>
+      </ul>
+      <div className={styles.welcomeDock}>
+        <Button size="hero" block onClick={onStart}>
+          Chalo, shuru karein
+        </Button>
+        <p className={styles.fine}>{SAFETY.notMedical}</p>
+      </div>
+    </main>
+  )
+}
+
+function Question({
+  title,
+  hint,
+  children,
+}: {
+  title: string
+  hint?: string
+  children: ReactNode
+}) {
+  return (
+    <>
+      <h1 className={styles.q}>{title}</h1>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
+      <div className={styles.answer}>{children}</div>
+    </>
+  )
+}
+
+function StepBody({ step, d, set }: { step: Step; d: Draft; set: (p: Partial<Draft>) => void }) {
+  const stepLine = useCopyLine(
+    step === 'goal' || step === 'days' ? 'onboarding_step' : null,
+    {},
+    step,
+  )
+  const injuryLine = useCopyLine(
+    step === 'injuries' && d.hurt === 'yes' ? 'onboarding_injury' : null,
+  )
+  const [pad, setPad] = useState<null | 'age' | 'height' | 'weight'>(null)
+  const metric = d.units === 'metric'
+
+  switch (step) {
+    case 'welcome':
+      return null
+    case 'name':
+      return (
+        <Question
+          title="Tumhe kya bulayein?"
+          hint="Optional. Just for the app's love letters to you."
+        >
+          <label className={styles.field}>
+            <span className="visually-hidden">Nickname</span>
+            <input
+              className={styles.input}
+              value={d.nickname}
+              maxLength={30}
+              autoComplete="nickname"
+              placeholder="Nickname"
+              onChange={(e) => {
+                set({ nickname: e.target.value })
+              }}
+            />
+          </label>
+        </Question>
+      )
+    case 'age':
+      return (
+        <Question
+          title="Umar kitni hai?"
+          hint="Under 18 and over 50 get safer defaults. Age is never shared."
+        >
+          <Stepper
+            label="Age"
+            display={String(d.age)}
+            unit="years"
+            onStep={(dir) => {
+              set({ age: Math.min(100, Math.max(5, d.age + dir)) })
+            }}
+            onEdit={() => {
+              setPad('age')
+            }}
+          />
+          {d.age < MIN_AGE ? (
+            <div className={styles.notice} role="alert">
+              <h2>FitAashiq is for ages 13 and up.</h2>
+              <p>
+                Nothing has been saved. Play a sport, run around, climb things — and come back when
+                you are 13.
+              </p>
+            </div>
+          ) : d.age < 18 ? (
+            <p className={styles.notice}>{SAFETY.youth}</p>
+          ) : null}
+          <Keypad
+            open={pad === 'age'}
+            title="Age"
+            unit="years"
+            initial={d.age}
+            decimals={false}
+            max={100}
+            onClose={() => {
+              setPad(null)
+            }}
+            onDone={(v) => {
+              set({ age: Math.round(v) })
+              setPad(null)
+            }}
+          />
+        </Question>
+      )
+    case 'sex':
+      return (
+        <Question
+          title="Sex?"
+          hint="It doesn't change your training — the science is the same. It only helps our Hinglish get the grammar right."
+        >
+          <Choice
+            label="Sex"
+            look="card"
+            value={d.sex}
+            onChange={(sex) => {
+              set({ sex })
+            }}
+            options={[
+              { value: 'male', label: 'Male' },
+              { value: 'female', label: 'Female' },
+              { value: 'unspecified', label: 'Prefer not to say' },
+            ]}
+          />
+        </Question>
+      )
+    case 'body': {
+      const ftIn = cmToFeetInches(d.heightCm ?? 170)
+      return (
+        <Question
+          title="Height aur weight"
+          hint="Optional. Used only for your body-weight trend. Never to judge you."
+        >
+          <Segmented
+            label="Units"
+            value={d.units}
+            onChange={(units) => {
+              set({ units })
+            }}
+            options={[
+              { value: 'metric', label: 'kg · cm' },
+              { value: 'imperial', label: 'lb · ft' },
+            ]}
+          />
+          <p className={styles.label}>Height</p>
+          <Stepper
+            label="Height"
+            display={
+              metric
+                ? String(Math.round(d.heightCm ?? 170))
+                : `${String(ftIn.ft)}′${String(ftIn.inch)}″`
+            }
+            unit={metric ? 'cm' : 'ft · in'}
+            onStep={(dir) => {
+              const cm = d.heightCm ?? 170
+              set({
+                heightCm: Math.min(
+                  250,
+                  Math.max(100, metric ? cm + dir : feetInchesToCm(0, Math.round(cm / 2.54) + dir)),
+                ),
+              })
+            }}
+            onEdit={() => {
+              setPad('height')
+            }}
+          />
+          <p className={styles.label}>Weight</p>
+          <Stepper
+            label="Weight"
+            display={String(toDisplayWeight(d.weightKg ?? 70, d.units))}
+            unit={metric ? 'kg' : 'lb'}
+            onStep={(dir) => {
+              const shown = toDisplayWeight(d.weightKg ?? 70, d.units) + dir * (metric ? 0.5 : 1)
+              set({ weightKg: Math.min(300, Math.max(25, fromDisplayWeight(shown, d.units))) })
+            }}
+            onEdit={() => {
+              setPad('weight')
+            }}
+          />
+          <Keypad
+            open={pad === 'height'}
+            title={metric ? 'Height (cm)' : 'Height (inches)'}
+            unit={metric ? 'cm' : 'in'}
+            initial={
+              metric ? Math.round(d.heightCm ?? 170) : Math.round((d.heightCm ?? 170) / 2.54)
+            }
+            decimals={false}
+            max={metric ? 250 : 99}
+            onClose={() => {
+              setPad(null)
+            }}
+            onDone={(v) => {
+              const cm = metric ? v : v * 2.54
+              if (cm >= 100 && cm <= 250) set({ heightCm: cm })
+              setPad(null)
+            }}
+          />
+          <Keypad
+            open={pad === 'weight'}
+            title="Weight"
+            unit={metric ? 'kg' : 'lb'}
+            initial={toDisplayWeight(d.weightKg ?? 70, d.units)}
+            decimals
+            max={metric ? 300 : 660}
+            onClose={() => {
+              setPad(null)
+            }}
+            onDone={(v) => {
+              const kg = fromDisplayWeight(v, d.units)
+              if (kg >= 25 && kg <= 300) set({ weightKg: kg })
+              setPad(null)
+            }}
+          />
+        </Question>
+      )
+    }
+    case 'experience':
+      return (
+        <Question
+          title="Gym se rishta kitna purana?"
+          hint="Consistent training only. Joining and ghosting doesn't count."
+        >
+          <Choice
+            label="Training experience"
+            look="card"
+            value={d.experience}
+            onChange={(experience) => {
+              set({ experience })
+            }}
+            options={[
+              { value: 'beginner', label: 'Naya pyaar', sub: 'Never trained, or under 6 months' },
+              {
+                value: 'intermediate',
+                label: 'Steady relationship',
+                sub: '6 months to 2 years, consistently',
+              },
+              { value: 'advanced', label: 'Purana aashiq', sub: '2+ years, I know my lifts' },
+            ]}
+          />
+        </Question>
+      )
+    case 'goal':
+      return (
+        <Question title="Goal kya hai?">
+          <LoveLine text={stepLine} />
+          <Choice
+            label="Goal"
+            look="card"
+            value={d.goal}
+            onChange={(goal) => {
+              set({ goal })
+            }}
+            options={[
+              { value: 'muscle', label: 'Build muscle', sub: 'Size and shape' },
+              { value: 'strength', label: 'Get stronger', sub: 'Heavier squat, bench, deadlift' },
+              { value: 'fat_loss', label: 'Lose fat', sub: 'Keep the muscle, lose the rest' },
+              { value: 'recomp', label: 'Recomp', sub: 'A bit of both, slowly' },
+              { value: 'general', label: 'General fitness', sub: 'Feel strong, move well' },
+            ]}
+          />
+        </Question>
+      )
+    case 'days':
+      return (
+        <Question
+          title="Hafte mein kitne din?"
+          hint="3–4 days is the sweet spot for most people. Honest answer beats ambitious answer."
+        >
+          <LoveLine text={stepLine} />
+          <Choice
+            label="Days per week"
+            value={d.days}
+            onChange={(days) => {
+              set({ days })
+            }}
+            options={[1, 2, 3, 4, 5, 6].map((n) => ({
+              value: n,
+              label: `${String(n)} ${n === 1 ? 'day' : 'days'}`,
+            }))}
+          />
+        </Question>
+      )
+    case 'minutes':
+      return (
+        <Question
+          title="Ek session kitna lamba?"
+          hint="Including warm-up. We fit the plan to your time, not the other way round."
+        >
+          <Choice
+            label="Session length"
+            value={d.minutes}
+            onChange={(minutes) => {
+              set({ minutes })
+            }}
+            options={([30, 45, 60, 75, 90] as const).map((n) => ({
+              value: n,
+              label: `${String(n)} min`,
+            }))}
+          />
+        </Question>
+      )
+    case 'equipment':
+      return (
+        <Question title="Kahan train karoge?">
+          <Choice
+            label="Where you train"
+            look="card"
+            value={d.equipment}
+            onChange={(equipment) => {
+              set({ equipment })
+            }}
+            options={[
+              { value: 'gym', label: 'Full gym', sub: 'Barbells, machines, cables' },
+              {
+                value: 'home',
+                label: 'Home, with dumbbells',
+                sub: 'Dumbbells plus whatever else you have',
+              },
+              { value: 'bodyweight', label: 'Bodyweight only', sub: 'Floor, wall, maybe a chair' },
+            ]}
+          />
+          {d.equipment && d.equipment !== 'gym' ? (
+            <>
+              <p className={styles.label}>Anything else around?</p>
+              <MultiChoice
+                label="Extra equipment"
+                values={d.extras}
+                onChange={(extras) => {
+                  set({ extras })
+                }}
+                options={[
+                  { value: 'bench', label: 'Bench or sturdy chair' },
+                  { value: 'pullup_bar', label: 'Pull-up bar' },
+                  { value: 'band', label: 'Resistance bands' },
+                  { value: 'kettlebell', label: 'Kettlebell' },
+                  { value: 'dip_bars', label: 'Dip bars' },
+                ]}
+              />
+            </>
+          ) : null}
+        </Question>
+      )
+    case 'injuries':
+      return (
+        <Question
+          title="Koi dard ya chot?"
+          hint="We steer your plan around it. Be honest — this one matters."
+        >
+          <Choice
+            label="Any pain or injury"
+            value={d.hurt}
+            onChange={(hurt) => {
+              set({ hurt })
+            }}
+            options={[
+              { value: 'no', label: 'Nahi, sab theek' },
+              { value: 'yes', label: 'Haan, hai' },
+            ]}
+          />
+          {d.hurt === 'yes' ? (
+            <>
+              <p className={styles.label}>Where?</p>
+              <MultiChoice
+                label="Injured areas"
+                values={d.injuries}
+                onChange={(injuries) => {
+                  set({ injuries })
+                }}
+                options={[
+                  { value: 'shoulder', label: 'Shoulder' },
+                  { value: 'elbow', label: 'Elbow' },
+                  { value: 'wrist', label: 'Wrist' },
+                  { value: 'lower_back', label: 'Lower back' },
+                  { value: 'hip', label: 'Hip' },
+                  { value: 'knee', label: 'Knee' },
+                  { value: 'ankle', label: 'Ankle' },
+                  { value: 'neck', label: 'Neck' },
+                ]}
+              />
+              <LoveLine text={injuryLine} />
+              <p className={styles.notice}>{SAFETY.injury}</p>
+            </>
+          ) : null}
+        </Question>
+      )
+    case 'health': {
+      const anyYes = Object.values(d.answers).some(Boolean)
+      const locked = d.answers.q2 === true || d.answers.q3 === true
+      return (
+        <Question
+          title="Ek quick health check"
+          hint="Tick anything that applies to you. Only the outcome is stored, never your answers."
+        >
+          <Button
+            variant={d.noneApply ? 'primary' : 'secondary'}
+            size="lg"
+            block
+            aria-pressed={d.noneApply}
+            onClick={() => {
+              set({ noneApply: !d.noneApply, answers: {} })
+            }}
+          >
+            {d.noneApply ? <Icon name="check" /> : null} None of these apply to me
+          </Button>
+          <ul className={styles.checks}>
+            {SCREEN.map((q) => (
+              <li key={q.id}>
+                <Toggle
+                  label={q.text}
+                  checked={d.answers[q.id] === true}
+                  onChange={(on) => {
+                    set({ noneApply: false, answers: { ...d.answers, [q.id]: on } })
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+          {anyYes ? (
+            <div className={styles.notice} role="status">
+              <p>{locked ? SAFETY.locked : d.answers.q9 ? SAFETY.pregnancy : SAFETY.healthYes}</p>
+              <Toggle
+                label="A doctor has cleared me to exercise"
+                hint={
+                  locked || d.answers.q9
+                    ? 'Your plan unlocks once this is on.'
+                    : 'Turns off the extra-cautious mode.'
+                }
+                checked={d.cleared}
+                onChange={(cleared) => {
+                  set({ cleared })
+                }}
+              />
+            </div>
+          ) : null}
+        </Question>
+      )
+    }
+  }
+}

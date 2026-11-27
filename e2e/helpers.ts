@@ -1,0 +1,81 @@
+import { expect, type Page } from '@playwright/test'
+
+export interface Guards {
+  cspViolations: string[]
+  foreignRequests: string[]
+  pageErrors: string[]
+}
+
+/** Fails the test on CSP violations, any request off our origin, or uncaught page errors. */
+export function guard(page: Page): Guards {
+  const g: Guards = { cspViolations: [], foreignRequests: [], pageErrors: [] }
+  page.on('console', (msg) => {
+    if (/Content Security Policy|Refused to/.test(msg.text())) g.cspViolations.push(msg.text())
+  })
+  page.on('pageerror', (err) => g.pageErrors.push(err.message))
+  page.on('request', (req) => {
+    const url = new URL(req.url())
+    if (!['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol.startsWith('http'))
+      g.foreignRequests.push(req.url())
+  })
+  return g
+}
+
+export function expectClean(g: Guards) {
+  expect(g.cspViolations, 'CSP violations').toEqual([])
+  expect(g.foreignRequests, 'requests to other origins').toEqual([])
+  expect(g.pageErrors, 'uncaught errors').toEqual([])
+}
+
+export interface OnboardOptions {
+  name?: string
+  days?: string
+  experience?: RegExp
+  equipment?: RegExp
+}
+
+/** Walks the real onboarding UI, the way a first-time user would. */
+export async function onboard(page: Page, opts: OnboardOptions = {}) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Chalo, shuru karein' }).click()
+  const next = page.getByRole('button', { name: 'Aage chalo' })
+  await page.getByRole('textbox', { name: 'Nickname' }).fill(opts.name ?? 'Rutu')
+  await next.click() // name
+  await next.click() // age (default 25)
+  await page.getByRole('radio', { name: 'Prefer not to say' }).click()
+  await next.click()
+  await next.click() // body (defaults)
+  await page.getByRole('radio', { name: opts.experience ?? /Naya pyaar/ }).click()
+  await next.click()
+  await page.getByRole('radio', { name: /Build muscle/ }).click()
+  await next.click()
+  await page.getByRole('radio', { name: opts.days ?? '3 days' }).click()
+  await next.click()
+  await page.getByRole('radio', { name: '60 min' }).click()
+  await next.click()
+  await page.getByRole('radio', { name: opts.equipment ?? /Full gym/ }).click()
+  await next.click()
+  await page.getByRole('radio', { name: 'Nahi, sab theek' }).click()
+  await next.click()
+  await page.getByRole('button', { name: /None of these apply/ }).click()
+  await page.getByRole('button', { name: 'Mera plan banao' }).click()
+  await expect(page.getByText('Rishta pakka', { exact: true })).toBeVisible()
+}
+
+/** Starts today's workout from Home, logs `sets` sets (skipping rest), and finishes it. */
+export async function quickWorkout(page: Page, sets = 1, bumpWeight = false) {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Workout shuru karo' }).click()
+  await expect(page.getByRole('button', { name: /Set done/ })).toBeVisible()
+  for (let i = 0; i < sets; i++) {
+    if (bumpWeight && i === 0) await page.getByRole('button', { name: 'Increase Weight' }).click()
+    await page.getByRole('button', { name: /Set done/ }).click()
+    if (bumpWeight && i === 0) {
+      await page.getByRole('button', { name: 'Aage badho' }).click()
+    }
+    await page.getByRole('button', { name: /Rest skip karo|Next set/ }).click()
+  }
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await page.getByRole('button', { name: 'Haan, finish karo' }).click()
+  await expect(page.getByText(/Date poori hui|Hafte ka vaada poora/)).toBeVisible()
+}

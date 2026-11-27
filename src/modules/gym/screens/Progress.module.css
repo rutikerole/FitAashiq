@@ -1,0 +1,122 @@
+.streak {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.week {
+  text-align: right;
+}
+.big {
+  font-family: var(--font-display);
+  font-size: var(--fs-d2);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+  line-height: 1.1;
+}
+.sub {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.toggle {
+  width: 140px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--heat-0);
+}
+.swatch[data-step='1'] {
+  background: var(--heat-1);
+}
+.swatch[data-step='2'] {
+  background: var(--heat-2);
+}
+.swatch[data-step='3'] {
+  background: var(--heat-3);
+}
+.swatch[data-step='4'] {
+  background: var(--heat-4);
+}
+.swatch[data-step='5'] {
+  background: var(--heat-5);
+}
+.regions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.regions li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr 3.5rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-4);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.regionN {
+  text-align: right;
+  color: var(--text-2);
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+  overflow: hidden;
+}
+.rows li + li {
+  border-top: 1px solid var(--line-hair);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-hero);
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-3);
+  text-decoration: none;
+}
+.row:active {
+  background: var(--surface-2);
+}
+.rowText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rowName {
+  color: var(--text-display);
+  font-weight: var(--fw-semibold);
+}
+.rowValue {
+  color: var(--text-1);
+  font-weight: var(--fw-bold);
+}

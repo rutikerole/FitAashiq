@@ -8,7 +8,7 @@ import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
 import { blockPosition, sessionPlan } from '../core/engine/session.ts'
-import { detectPR, type PR, type SetValues } from '../core/stats/pr.ts'
+import { detectPR, type PR } from '../core/stats/pr.ts'
 import type { Effort, EquipmentBase, EquipmentId, Plan, Profile, SetLog } from '../core/types.ts'
 import type { Units } from '../core/units.ts'
 import {
@@ -136,22 +136,24 @@ export async function exerciseHistory(
   return out
 }
 
-/** Every earlier working set of an exercise (done sessions + this session), for PR detection. */
-async function priorWorkSets(
+/**
+ * Every working set of an exercise from earlier, finished sessions — the bar a PR must beat.
+ * Sets from the current session don't count, so a first session never produces "PRs" and
+ * a warm-up-to-top-set ramp doesn't celebrate itself.
+ */
+export async function priorWorkSets(
   exerciseId: string,
   sessionId: string,
-  d: AppDB,
-): Promise<SetValues[]> {
+  d: AppDB = defaultDb,
+): Promise<SetLog[]> {
   const sets = await d.sets
     .where('[exerciseId+doneAt]')
     .between([exerciseId, -Infinity], [exerciseId, Infinity])
     .toArray()
-  const sessionIds = [...new Set(sets.map((s) => s.sessionId))]
+  const sessionIds = [...new Set(sets.map((s) => s.sessionId))].filter((id) => id !== sessionId)
   const sessions = await d.sessions.bulkGet(sessionIds)
-  const valid = new Set(
-    sessions.filter((s) => s && (s.status === 'done' || s.id === sessionId)).map((s) => s?.id),
-  )
-  return sets.filter((s) => s.kind === 'work' && valid.has(s.sessionId))
+  const done = new Set(sessions.filter((s) => s?.status === 'done').map((s) => s?.id))
+  return sets.filter((s) => s.kind === 'work' && done.has(s.sessionId))
 }
 
 // ---------- Sessions ----------
@@ -160,6 +162,8 @@ export interface StartOptions {
   profile: Profile
   units: Units
   atHome?: { base: EquipmentBase; extras: EquipmentId[] }
+  /** "Chhoti si date": just the main lifts, 2 sets each, for a busy day. */
+  quick?: boolean
 }
 
 export async function startSession(
@@ -167,7 +171,7 @@ export async function startSession(
   d: AppDB = defaultDb,
   now = Date.now(),
 ): Promise<SessionRow> {
-  const { plan, profile, units, atHome } = opts
+  const { plan, profile, units, atHome, quick = false } = opts
   const done = await doneCount(plan.id, d)
   const pos = blockPosition(plan, done)
   const day = plan.days[pos.dayIndex]
@@ -178,7 +182,13 @@ export async function startSession(
     equipment: atHome,
   })
   const items: SessionItem[] = []
-  for (const item of planned.items) {
+  const chosen = quick
+    ? planned.items.slice(0, 3).map((i) => ({
+        ...i,
+        prescription: { ...i.prescription, sets: Math.min(2, i.prescription.sets) },
+      }))
+    : planned.items
+  for (const item of chosen) {
     const history = await exerciseHistory(item.exerciseId, 2, d)
     const target = nextTarget({
       exercise: exercise(item.exerciseId),

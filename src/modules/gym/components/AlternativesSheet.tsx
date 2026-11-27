@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { region as regionInfo } from '../../../core/data/regions.ts'
+import { candidates, cautionJoints } from '../../../core/engine/candidates.ts'
+import type { EngineContext } from '../../../core/engine/context.ts'
+import type { RegionId, SlotRole } from '../../../core/types.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import { Sheet } from '../../../ui/components/Sheet.tsx'
+import { Demo as ExerciseDemo } from '../../../ui/demo/LazyDemo.tsx'
+import { JOINT_LABEL, placeOf } from '../labels.ts'
+import styles from './sheets.module.css'
+
+export type SwapScope = 'today' | 'always'
+
+/**
+ * Valid alternatives for one region (the signature mechanic). Every option trains the same
+ * region, so any pick keeps the plan balanced (ADR-005).
+ */
+export function AlternativesSheet({
+  open,
+  onClose,
+  region,
+  role,
+  ctx,
+  currentId,
+  scopes,
+  onPick,
+}: {
+  open: boolean
+  onClose: () => void
+  region: RegionId
+  role: SlotRole
+  ctx: EngineContext
+  currentId: string
+  scopes: readonly SwapScope[]
+  onPick: (exerciseId: string, scope: SwapScope) => void
+}) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const info = regionInfo(region)
+  const options = candidates(region, role, ctx)
+  const close = () => {
+    setChosen(null)
+    onClose()
+  }
+  return (
+    <Sheet open={open} onClose={close} title={`${info.label}: options`}>
+      <div className={styles.stack}>
+        <p className={styles.note}>
+          {info.hint} Every option here trains the same region, so your plan stays balanced.
+        </p>
+        {chosen ? (
+          <div className={styles.stack}>
+            <p className={styles.label}>Swap for how long?</p>
+            <div className={styles.row}>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => {
+                  onPick(chosen, 'today')
+                  close()
+                }}
+              >
+                Sirf aaj
+              </Button>
+              <Button
+                size="lg"
+                onClick={() => {
+                  onPick(chosen, 'always')
+                  close()
+                }}
+              >
+                Hamesha
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <ul className={styles.list}>
+            {options.map((e) => {
+              const caution = cautionJoints(e, ctx.injuries)
+              return (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    className={styles.option}
+                    aria-current={e.id === currentId ? 'true' : undefined}
+                    onClick={() => {
+                      if (e.id === currentId) return
+                      if (scopes.length > 1) setChosen(e.id)
+                      else {
+                        onPick(e.id, scopes[0] ?? 'always')
+                        close()
+                      }
+                    }}
+                  >
+                    <span className={styles.thumb}>
+                      <ExerciseDemo exercise={e} size={64} playing={false} />
+                    </span>
+                    <span className={styles.optionText}>
+                      <span className={styles.optionName}>{e.name}</span>
+                      <span className={styles.badges}>
+                        <span
+                          className={`${styles.badge} ${placeOf(e) !== 'Gym' ? styles.badgeHome : ''}`}
+                        >
+                          {placeOf(e)}
+                        </span>
+                        {e.level === 1 ? <span className={styles.badge}>Easy to learn</span> : null}
+                        {e.id === currentId ? <span className={styles.badge}>Current</span> : null}
+                        {caution.map((j) => (
+                          <span key={j} className={`${styles.badge} ${styles.badgeWarn}`}>
+                            Careful: {JOINT_LABEL[j]}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </Sheet>
+  )
+}

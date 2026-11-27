@@ -1,0 +1,37 @@
+.figure {
+  margin: 0;
+}
+.svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.axis {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.raw {
+  fill: none;
+  stroke: var(--gray-500);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.dot {
+  fill: var(--accent);
+}
+.rawDot {
+  fill: var(--gray-500);
+}
+.label {
+  fill: var(--text-display);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+}

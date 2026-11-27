@@ -1,0 +1,80 @@
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.hello {
+  font-size: var(--fs-d2);
+  line-height: 1.05;
+  margin-top: var(--space-1);
+}
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-color: var(--line-soft);
+  background:
+    radial-gradient(120% 80% at 100% 0%, var(--accent-tint), transparent 60%), var(--surface-1);
+}
+.todayHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dayName {
+  font-size: var(--fs-d3);
+  line-height: 1;
+  margin-top: var(--space-1);
+}
+.meta {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  margin-top: var(--space-1);
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+}
+.sets {
+  display: inline-block;
+  min-width: 2.2ch;
+  color: var(--accent);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.weekHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.weekCount {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+}
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+.dot,
+.dotOn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface-4);
+}
+.dotOn {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+}

@@ -1,0 +1,209 @@
+import type { ReactNode } from 'react'
+import { haptic } from '../../platform/haptics.ts'
+import { Icon } from './Icon.tsx'
+import styles from './Controls.module.css'
+
+export interface Option<T> {
+  value: T
+  label: ReactNode
+  sub?: ReactNode
+}
+
+/** Single choice as a radiogroup of chips or cards (one tap, big targets). */
+export function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  look = 'chip',
+}: {
+  label: string
+  options: readonly Option<T>[]
+  value: T | null
+  onChange: (v: T) => void
+  look?: 'chip' | 'card'
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={look === 'chip' ? styles.chips : undefined}
+    >
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={look === 'chip' ? styles.chip : styles.card}
+          onClick={() => {
+            haptic('tap')
+            onChange(o.value)
+          }}
+        >
+          {look === 'card' ? (
+            <>
+              <span className={styles.cardTitle}>{o.label}</span>
+              {o.sub ? <span className={styles.cardSub}>{o.sub}</span> : null}
+            </>
+          ) : (
+            o.label
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Multiple choice as toggle chips. */
+export function MultiChoice<T extends string>({
+  label,
+  options,
+  values,
+  onChange,
+}: {
+  label: string
+  options: readonly Option<T>[]
+  values: readonly T[]
+  onChange: (v: T[]) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className={styles.chips}>
+      {options.map((o) => {
+        const on = values.includes(o.value)
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            className={styles.chip}
+            onClick={() => {
+              haptic('tap')
+              onChange(on ? values.filter((v) => v !== o.value) : [...values, o.value])
+            }}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Toggle({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string
+  hint?: string
+  checked: boolean
+  onChange: (on: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      className={styles.toggleRow}
+      onClick={() => {
+        haptic('tap')
+        onChange(!checked)
+      }}
+    >
+      <span className={styles.toggleText}>
+        <span>{label}</span>
+        {hint ? <span className={styles.toggleHint}>{hint}</span> : null}
+      </span>
+      <span className={styles.track} aria-hidden="true">
+        <span className={styles.thumb} />
+      </span>
+    </button>
+  )
+}
+
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: readonly Option<T>[]
+  value: T
+  onChange: (v: T) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={styles.segmented}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={styles.segment}
+          onClick={() => {
+            onChange(o.value)
+          }}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Big ± stepper. Tapping the number opens the keypad for arbitrary values. */
+export function Stepper({
+  label,
+  display,
+  unit,
+  onStep,
+  onEdit,
+}: {
+  label: string
+  display: string
+  unit: string
+  onStep: (dir: 1 | -1) => void
+  onEdit: () => void
+}) {
+  return (
+    <div className={styles.stepper}>
+      <button
+        type="button"
+        className={styles.stepBtn}
+        aria-label={`Decrease ${label}`}
+        onClick={() => {
+          haptic('tap')
+          onStep(-1)
+        }}
+      >
+        <Icon name="minus" />
+      </button>
+      <button
+        type="button"
+        className={styles.stepValue}
+        aria-label={`${label}: ${display} ${unit}. Tap to type`}
+        onClick={onEdit}
+      >
+        <span className={styles.stepNumber}>{display}</span>
+        <span className={styles.stepUnit}>{unit}</span>
+      </button>
+      <button
+        type="button"
+        className={styles.stepBtn}
+        aria-label={`Increase ${label}`}
+        onClick={() => {
+          haptic('tap')
+          onStep(1)
+        }}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+  )
+}

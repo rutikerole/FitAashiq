@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test'
+import { expectClean, guard, onboard } from './helpers.ts'
+
+test('first run: onboarding → plan → why → swap → workout → summary → progress, offline-ready', async ({
+  page,
+  context,
+}) => {
+  const g = guard(page)
+  await onboard(page)
+
+  // Plan reveal → why
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Full body')
+  await page.getByRole('button', { name: 'Why this plan?' }).click()
+  await expect(page.getByRole('heading', { name: 'Why this plan' })).toBeVisible()
+  await expect(page.getByText('Double progression')).toBeVisible()
+  await page.goBack()
+
+  // Pick exercises: swap the first slot from the region's alternatives
+  await page.getByRole('button', { name: 'Pick exercises' }).click()
+  await expect(page.getByRole('heading', { name: 'Tumhara plan' })).toBeVisible()
+  const firstSlot = page.locator('main ul li button').first()
+  await firstSlot.click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByText('Every option here trains the same region')).toBeVisible()
+  const option = sheet.locator('ul li button:not([aria-current])').first()
+  const chosen = (await option.locator('span span').first().textContent()) ?? ''
+  await option.click()
+  await expect(page.locator('main ul li button').first()).toContainText(chosen)
+
+  // Home → start → log two sets → finish
+  await page.getByRole('link', { name: 'Aaj' }).click()
+  await expect(page.getByRole('heading', { name: 'Namaste, Rutu' })).toBeVisible()
+  await page.getByRole('button', { name: 'Workout shuru karo' }).click()
+  await expect(page.getByText('Set 1 of')).toBeVisible()
+  await page.getByRole('button', { name: /Set done/ }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await page.getByRole('button', { name: 'Rest 15 seconds more' }).click()
+  await page.getByRole('button', { name: 'Rest skip karo' }).click()
+  await expect(page.getByText('Set 2 of')).toBeVisible()
+  await page.getByRole('button', { name: 'Increase Reps' }).click()
+  await page.getByRole('button', { name: /Set done/ }).click()
+  await expect(page.getByRole('timer')).toBeVisible() // the set is committed
+
+  // Crash-safety: a reload mid-workout lands straight back in it, both sets intact…
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Set 2 done/ })).toBeVisible()
+  // …and from Home the running workout is offered for resume.
+  await page.goto('/#/')
+  await expect(page.getByText('Workout chal raha hai')).toBeVisible()
+  await page.getByRole('button', { name: 'Resume karo' }).click()
+  await expect(page.getByRole('button', { name: /Set 2 done/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await page.getByRole('button', { name: 'Haan, finish karo' }).click()
+  await expect(page.getByText('Date poori hui')).toBeVisible()
+  await expect(page.locator('dd').nth(1)).toHaveText('2')
+  await page.getByRole('button', { name: 'Shukriya. Ghar chalo.' }).click()
+  await expect(page.getByText('1/3 sessions')).toBeVisible()
+
+  // Progress shows the workout in history
+  await page.getByRole('link', { name: 'Progress' }).click()
+  await expect(page.getByRole('link', { name: /Full body A/ })).toBeVisible()
+
+  // Offline: the service worker serves the app and the data is still there
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload() // make sure this page is SW-controlled
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Full body A/ })).toBeVisible()
+  await context.setOffline(false)
+
+  expectClean(g)
+})
+
+test('under-13s are stopped and nothing is stored', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Chalo, shuru karein' }).click()
+  await page.getByRole('button', { name: 'Aage chalo' }).click()
+  await page.getByRole('button', { name: /Age: 25/ }).click()
+  for (const k of ['Delete', 'Delete', '1', '2'])
+    await page.getByRole('dialog').getByRole('button', { name: k, exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('FitAashiq is for ages 13 and up.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Aage chalo' })).toHaveCount(0)
+  const stored = await page.evaluate(async () => {
+    const dbs = await indexedDB.databases()
+    if (!dbs.some((d) => d.name === 'fitaashiq')) return 0
+    return await new Promise<number>((resolve) => {
+      const req = indexedDB.open('fitaashiq')
+      req.onsuccess = () => {
+        const tx = req.result.transaction('profile', 'readonly')
+        const count = tx.objectStore('profile').count()
+        count.onsuccess = () => {
+          resolve(count.result)
+        }
+      }
+    })
+  })
+  expect(stored).toBe(0)
+})
+
+test('bodyweight-only user gets an honest plan and can train "Aaj ghar pe"', async ({ page }) => {
+  const g = guard(page)
+  await onboard(page, { equipment: /Bodyweight only/ })
+  await expect(page.getByText(/no exercise with your kit/).first()).toBeVisible()
+  await expect(page.getByText(/resistance band unlocks/)).toBeVisible()
+  await page.getByRole('button', { name: 'Pehla workout dekho' }).click()
+  await page.getByRole('button', { name: 'Aaj skip' }).click()
+  await page.getByRole('radio', { name: 'Tabiyat kharab' }).click()
+  await expect(page.getByRole('button', { name: 'Is hafte ka streak pause karo' })).toBeVisible()
+  await page.getByRole('button', { name: 'Is hafte ka streak pause karo' }).click()
+  await expect(page.getByText(/Streak paused/)).toBeVisible()
+  expectClean(g)
+})

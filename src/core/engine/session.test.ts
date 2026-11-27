@@ -131,3 +131,26 @@ describe('explanations', () => {
       ).toBeGreaterThan(20)
   })
 })
+
+describe('planBlocker (ADR-010)', () => {
+  const health = {
+    clearanceAdvised: true,
+    locked: false,
+    pregnant: false,
+    unwell: false,
+    clearedAt: null,
+    screenedAt: 0,
+  }
+  test('chest pain / fainting locks until clearance; pregnancy needs clearance; under-13 blocked', async () => {
+    const { planBlocker } = await import('./context.ts')
+    expect(planBlocker(makeProfile({ age: 12 }))).toBe('too_young')
+    expect(planBlocker(makeProfile({ health: { ...health, locked: true } }))).toBe('locked')
+    expect(
+      planBlocker(makeProfile({ health: { ...health, locked: true, clearedAt: 1 } })),
+    ).toBeNull()
+    expect(planBlocker(makeProfile({ health: { ...health, pregnant: true } }))).toBe(
+      'pregnancy_clearance',
+    )
+    expect(planBlocker(makeProfile({ health }))).toBeNull() // conservative, but not blocked
+  })
+})

@@ -1,0 +1,94 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { useApp } from '../../../app/context.ts'
+import { useCopyPicker } from '../../../app/useCopy.ts'
+import { formatWeight, fromDisplayWeight, toDisplayWeight } from '../../../core/units.ts'
+import { db } from '../../../db/db.ts'
+import { logBodyweight } from '../../../db/repo.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import { Keypad } from '../../../ui/components/Keypad.tsx'
+import { Card, Kicker } from '../../../ui/components/Layout.tsx'
+import { useToast } from '../../../ui/components/toastContext.ts'
+import { movingAverage } from '../../../core/stats/trend.ts'
+import { LineChart } from './LineChart.tsx'
+import styles from './BodyweightCard.module.css'
+
+/** Body-weight trend: neutral by design. Numbers, a 7-day average, no judgement. */
+export function BodyweightCard({ chart = false }: { chart?: boolean }) {
+  const { settings, profile } = useApp()
+  const entries = useLiveQuery(() => db.bodyweights.orderBy('date').toArray(), [], [])
+  const [open, setOpen] = useState(false)
+  const toast = useToast()
+  const pick = useCopyPicker()
+  const units = settings.units
+  const latest = entries[entries.length - 1]
+  const points = entries.map((e) => ({ x: e.at, y: toDisplayWeight(e.kg, units) }))
+  const avg = movingAverage(points, 7)
+  const weekAgo = entries.filter((e) => latest && e.at <= latest.at - 6 * 86_400_000).pop()
+
+  return (
+    <Card>
+      <div className={styles.head}>
+        <div>
+          <Kicker>Body weight</Kicker>
+          <p className={styles.value}>
+            {latest ? formatWeight(latest.kg, units) : 'Not logged yet'}
+          </p>
+          {latest && weekAgo ? (
+            <p className={styles.delta}>
+              {latest.kg - weekAgo.kg >= 0 ? '+' : '−'}
+              {formatWeight(Math.abs(latest.kg - weekAgo.kg), units)} vs last week
+            </p>
+          ) : (
+            <p className={styles.delta}>Optional. Number tumhara, marzi tumhari.</p>
+          )}
+        </div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setOpen(true)
+          }}
+        >
+          Log
+        </Button>
+      </div>
+      {chart && points.length > 1 ? (
+        <LineChart
+          points={points}
+          trend={avg}
+          label={`Body weight trend, latest ${latest ? formatWeight(latest.kg, units) : ''}`}
+          format={(y) => y.toFixed(1)}
+        />
+      ) : null}
+      <Keypad
+        open={open}
+        title="Today's weight"
+        unit={units === 'metric' ? 'kg' : 'lb'}
+        initial={
+          latest
+            ? toDisplayWeight(latest.kg, units)
+            : profile?.weightKg
+              ? toDisplayWeight(profile.weightKg, units)
+              : null
+        }
+        decimals
+        max={units === 'metric' ? 300 : 660}
+        onClose={() => {
+          setOpen(false)
+        }}
+        onDone={(v) => {
+          const kg = fromDisplayWeight(v, units)
+          setOpen(false)
+          if (kg < 25 || kg > 300) {
+            toast('That number looks off. Try again?', 'plain')
+            return
+          }
+          void logBodyweight(kg).then(async () => {
+            const line = await pick('body_weight_logged')
+            if (line) toast(line)
+          })
+        }}
+      />
+    </Card>
+  )
+}

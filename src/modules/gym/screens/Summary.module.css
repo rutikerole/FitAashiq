@@ -1,0 +1,62 @@
+.hero {
+  padding-top: var(--space-6);
+}
+.title {
+  font-size: var(--fs-d4);
+  line-height: 0.95;
+  margin-top: var(--space-1);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+}
+.stats > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+}
+.stats dt {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+}
+.stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+}
+.prs {
+  border-color: var(--gold);
+  background: linear-gradient(var(--gold-tint), var(--gold-tint)), var(--surface-1);
+}
+.prList,
+.exList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.prList li,
+.exList li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.prValue {
+  color: var(--gold);
+  font-weight: var(--fw-bold);
+}
+.exName {
+  color: var(--text-1);
+}
+.exSets {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-align: right;
+}

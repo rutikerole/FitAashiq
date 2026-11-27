@@ -1,0 +1,73 @@
+/* Exercise demo figure. Colours only from tokens.css. */
+.demo {
+  display: block;
+  overflow: visible;
+}
+
+.demo line,
+.demo polyline,
+.demo path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.floor {
+  stroke: var(--line-soft);
+}
+
+.pad {
+  stroke: var(--gray-300);
+  fill: var(--gray-300);
+}
+
+.frame {
+  stroke: var(--gray-400);
+  fill: var(--gray-400);
+}
+
+.equip {
+  stroke: var(--gray-500);
+  fill: var(--gray-500);
+}
+
+.plate {
+  fill: var(--gray-400);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.cable {
+  stroke: var(--gray-600);
+}
+
+.band {
+  stroke: var(--accent-soft);
+}
+
+.near {
+  stroke: var(--gray-900);
+  stroke-opacity: 0.9;
+}
+
+.far {
+  stroke: var(--gray-600);
+}
+
+.work {
+  stroke: var(--accent);
+}
+
+.workFar {
+  stroke: var(--accent-deep);
+}
+
+.head {
+  fill: var(--gray-900);
+  fill-opacity: 0.9;
+}
+
+.arrow {
+  stroke: var(--text-3);
+  stroke-width: 2;
+}

@@ -104,3 +104,19 @@ describe('volume', () => {
     expect(heat(v, { chest_mid: 4 }).chest_mid).toBe(0.5)
   })
 })
+
+describe('trend', () => {
+  test('7-day moving average only looks back', async () => {
+    const { movingAverage } = await import('./trend.ts')
+    const day = 86_400_000
+    const avg = movingAverage(
+      [
+        { x: 0, y: 70 },
+        { x: day, y: 72 },
+        { x: 10 * day, y: 80 },
+      ],
+      7,
+    )
+    expect(avg.map((p) => p.y)).toEqual([70, 71, 80])
+  })
+})

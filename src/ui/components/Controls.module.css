@@ -1,0 +1,177 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  color: var(--text-1);
+  font-weight: var(--fw-medium);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+.chip:active {
+  transform: scale(0.96);
+}
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'] {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--text-display);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--tap-hero);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line-hair);
+  text-align: left;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+.card:active {
+  transform: scale(0.98);
+}
+.card[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.cardTitle {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-lg);
+  color: var(--text-display);
+}
+.cardSub {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--tap-primary);
+  width: 100%;
+  text-align: left;
+}
+.toggleText {
+  display: flex;
+  flex-direction: column;
+}
+.toggleHint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.track {
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+  border: 1px solid var(--line-soft);
+  position: relative;
+  transition: background-color var(--dur-base) var(--ease-standard);
+}
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition:
+    transform var(--dur-base) var(--ease-spring-soft),
+    background-color var(--dur-base) var(--ease-standard);
+}
+[aria-checked='true'] > .track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[aria-checked='true'] > .track > .thumb {
+  transform: translateX(20px);
+  background: var(--text-on-accent);
+}
+.toggleRow:disabled {
+  opacity: 0.5;
+}
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line-hair);
+}
+.segment {
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-sm);
+}
+.segment[aria-checked='true'] {
+  background: var(--surface-4);
+  color: var(--text-display);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: var(--tap-primary) 1fr var(--tap-primary);
+  align-items: center;
+  gap: var(--space-2);
+}
+.stepBtn {
+  height: var(--tap-primary);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+  transition: transform var(--dur-instant) var(--ease-standard);
+}
+.stepBtn:active {
+  transform: scale(0.92);
+  background: var(--surface-4);
+}
+.stepValue {
+  min-height: var(--tap-primary);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.stepNumber {
+  font-family: var(--font-display);
+  font-size: var(--fs-d2);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+  font-variant-numeric: tabular-nums;
+}
+.stepUnit {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+}

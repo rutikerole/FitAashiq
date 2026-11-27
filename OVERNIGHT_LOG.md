@@ -113,6 +113,7 @@ Seven agents ran in parallel (science, exercise library, competitor UX, design a
 - Import of a malformed, huge, future-version or prototype-polluting file → rejected, existing data untouched.
 
 ---
+
 ## Phase 4 — Plan (done)
 
 - 20 ADRs in `docs/DECISIONS.md`, and the build plan with test strategy and two rounds of skeptical critique in `docs/PLAN.md`.
@@ -133,10 +134,11 @@ Seven agents ran in parallel (science, exercise library, competitor UX, design a
 ## Phase 6 — Core implementation (in progress → see below)
 
 Built so far:
+
 - **Engine.**
   - Region model (24 regions) and the 168-exercise library.
   - Split matrix, weekly fractional-set targets, and a deficit-driven allocator with time budget and per-session limits.
-  - Swap-safe *guaranteed* coverage, prescription derived from the chosen exercise, double progression with plate-true rounding, block position from completed sessions, and the "Aaj ghar pe" session re-pick.
+  - Swap-safe _guaranteed_ coverage, prescription derived from the chosen exercise, double progression with plate-true rounding, block position from completed sessions, and the "Aaj ghar pe" session re-pick.
   - Explanations generated from rule ids.
 - **Stats.** PRs (Epley ≤ 10 reps; the first log is a baseline; only earlier sessions count), weekly streak with paused weeks, region volume and heat, moving average.
 - **Copy.** Rotation with savage and gender filters; the brand-safety test.
@@ -148,9 +150,9 @@ Built so far:
   - The parametric exercise-demo rig is in progress.
 
 Engine fixes found by running real profiles (before tests were written):
+
 1. Gym beginners got pull-up negatives as the main lat lift. Loadable exercises now rank higher at the gym.
 2. Back squat was followed by front squat on the same day. A second slot for the same region on one day is now an accessory.
 3. 30-minute strength sessions had only 2 exercises. Only the first main lift is "heavy" in short sessions, and rests are capped for ≤ 30 min.
 4. A 15-year-old's session grew to 11 exercises. There is now an exercise cap per session by experience and session length.
 5. Set 2 of a first-ever session showed as a "PR" because it was heavier than set 1. PRs now only count against earlier sessions, and each exercise is celebrated once per session.
-

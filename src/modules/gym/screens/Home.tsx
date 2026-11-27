@@ -1,0 +1,223 @@
+import { useState } from 'react'
+import { useApp } from '../../../app/context.ts'
+import { navigate } from '../../../app/router.ts'
+import { useCopyLine } from '../../../app/useCopy.ts'
+import type { Moment } from '../../../core/copy/types.ts'
+import { exercise } from '../../../core/engine/candidates.ts'
+import { blockPosition } from '../../../core/engine/session.ts'
+import { DAY_NAMES } from '../../../core/engine/split.ts'
+import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
+import { discardSession, startSession } from '../../../db/repo.ts'
+import { haptic } from '../../../platform/haptics.ts'
+import { unlockAudio } from '../../../platform/sound.ts'
+import { Button } from '../../../ui/components/Button.tsx'
+import { Icon } from '../../../ui/components/Icon.tsx'
+import { Card, Kicker, LoveLine, Screen } from '../../../ui/components/Layout.tsx'
+import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
+import { AtHomeSheet } from '../components/AtHomeSheet.tsx'
+import { BodyweightCard } from '../components/BodyweightCard.tsx'
+import { SkipSheet } from '../components/SkipSheet.tsx'
+import { StreakBadge } from '../components/StreakBadge.tsx'
+import { useStats, type Stats } from '../hooks.ts'
+import styles from './Home.module.css'
+
+/** Which copy moment fits the user's situation right now (ADR-009 / RESEARCH §C.5). */
+function moodFor(
+  stats: Stats,
+  deload: boolean,
+  isLegDay: boolean,
+  days: number,
+): { m: Moment; days?: number } {
+  const since = stats.streak.daysSinceLast
+  const expectedGap = Math.ceil(7 / days)
+  if (since !== null && since >= 10) return { m: 'comeback_long', days: since }
+  if (since !== null && since > expectedGap + 2) return { m: 'comeback_short', days: since }
+  if (stats.streak.brokeLastWeek) return { m: 'streak_broken' }
+  if (stats.streak.thisWeek.kept) return { m: 'rest_day' }
+  if (stats.done.length === 0) return { m: 'workout_start' }
+  if (deload) return { m: 'deload' }
+  if (isLegDay) return { m: 'leg_day' }
+  return { m: 'workout_start' }
+}
+
+export function Home() {
+  const { profile, plan, settings, active } = useApp()
+  const stats = useStats()
+  const [sheet, setSheet] = useState<null | 'skip' | 'home'>(null)
+  const [busy, setBusy] = useState(false)
+  if (!plan || !profile) return null
+
+  const pos = blockPosition(plan, stats?.planDone ?? 0)
+  const day = plan.days[pos.dayIndex]
+  const legRegions = new Set<RegionId>(['quads', 'hamstrings_hip', 'hamstrings_knee', 'glute_max'])
+  const isLegDay = day?.slots.some((s, i) => i < 2 && legRegions.has(s.region)) ?? false
+  const mood = stats ? moodFor(stats, pos.deload, isLegDay, plan.daysPerWeek) : null
+
+  async function start(
+    opts: { atHome?: { base: EquipmentBase; extras: EquipmentId[] }; quick?: boolean } = {},
+  ) {
+    if (!plan || !profile || busy) return
+    setBusy(true)
+    unlockAudio()
+    haptic('success')
+    await startSession({ plan, profile, units: settings.units, ...opts })
+    navigate('/workout')
+  }
+
+  const name = profile.nickname.trim()
+  const today = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  })
+  const dayHeat: Partial<Record<RegionId, number>> = {}
+  for (const s of day?.slots ?? [])
+    dayHeat[s.region] = Math.min(1, (dayHeat[s.region] ?? 0) + s.sets / 3)
+
+  return (
+    <Screen label="Today">
+      <header className={styles.top}>
+        <div>
+          <Kicker>{today}</Kicker>
+          <h1 className={styles.hello}>{name ? `Namaste, ${name}` : 'Namaste, aashiq'}</h1>
+        </div>
+        {stats ? <StreakBadge streak={stats.streak} /> : null}
+      </header>
+
+      <HomeLine moment={mood?.m ?? null} days={mood?.days} streak={stats?.streak.current} />
+
+      {active ? (
+        <Card className={styles.today}>
+          <Kicker>Workout chal raha hai</Kicker>
+          <h2 className={styles.dayName}>{DAY_NAMES[active.kind]}</h2>
+          <p className={styles.meta}>
+            Started{' '}
+            {new Date(active.startedAt).toLocaleTimeString('en-IN', {
+              hour: 'numeric',
+              minute: '2-digit',
+            })}
+            . Everything you logged is saved.
+          </p>
+          <Button
+            size="hero"
+            block
+            onClick={() => {
+              navigate('/workout')
+            }}
+          >
+            Resume karo
+          </Button>
+          <Button variant="ghost" block onClick={() => void discardSession(active.id)}>
+            Discard this workout
+          </Button>
+        </Card>
+      ) : day ? (
+        <Card className={styles.today}>
+          <div className={styles.todayHead}>
+            <div>
+              <Kicker>
+                {pos.deload
+                  ? 'Deload week · halka rakho'
+                  : `Next up · week ${String(pos.week + 1)} of ${String(plan.loadingWeeks)}`}
+              </Kicker>
+              <h2 className={styles.dayName}>{DAY_NAMES[day.kind]}</h2>
+              <p className={styles.meta}>
+                {day.slots.length} exercises · ~{plan.sessionMinutes} min
+              </p>
+            </div>
+            <MuscleMap heat={dayHeat} size="sm" label={`Muscles in ${DAY_NAMES[day.kind]}`} />
+          </div>
+          <ol className={styles.preview}>
+            {day.slots.map((s) => (
+              <li key={s.id}>
+                <span className={styles.sets}>{s.sets}×</span> {exercise(s.exerciseId).name}
+              </li>
+            ))}
+          </ol>
+          <Button size="hero" block disabled={busy} onClick={() => void start()}>
+            Workout shuru karo
+          </Button>
+          <div className={styles.row}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSheet('home')
+              }}
+            >
+              <Icon name="home" size={20} /> Aaj ghar pe
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSheet('skip')
+              }}
+            >
+              <Icon name="skip" size={20} /> Aaj skip
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {stats ? (
+        <Card>
+          <div className={styles.weekHead}>
+            <div>
+              <Kicker>Is hafte ka pyaar</Kicker>
+              <p className={styles.weekCount}>
+                <span className="num">{stats.streak.thisWeek.done}</span>/
+                {stats.streak.thisWeek.goal} sessions
+              </p>
+            </div>
+            <ol className={styles.dots} aria-hidden="true">
+              {Array.from({ length: stats.streak.thisWeek.goal }, (_, i) => (
+                <li
+                  key={i}
+                  className={i < stats.streak.thisWeek.done ? styles.dotOn : styles.dot}
+                />
+              ))}
+            </ol>
+          </div>
+          <MuscleMap heat={stats.heat} size="md" label="Muscles trained this week" />
+        </Card>
+      ) : null}
+
+      <BodyweightCard />
+
+      <AtHomeSheet
+        open={sheet === 'home'}
+        onClose={() => {
+          setSheet(null)
+        }}
+        initial={profile.equipment === 'gym' ? 'home' : profile.equipment}
+        initialExtras={profile.extras}
+        onStart={(atHome) => {
+          setSheet(null)
+          void start({ atHome })
+        }}
+      />
+      <SkipSheet
+        open={sheet === 'skip'}
+        onClose={() => {
+          setSheet(null)
+        }}
+        onQuick={() => {
+          setSheet(null)
+          void start({ quick: true })
+        }}
+      />
+    </Screen>
+  )
+}
+
+function HomeLine({
+  moment,
+  days,
+  streak,
+}: {
+  moment: Moment | null
+  days?: number
+  streak?: number
+}) {
+  const line = useCopyLine(moment, { days, streak }, `${moment ?? ''}-${String(days ?? '')}`)
+  return <LoveLine text={line} />
+}
