@@ -19,7 +19,7 @@ test('key screens', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Rutu')
   await next.click()
   await next.click()
-  await page.getByRole('radio', { name: 'Male' }).click()
+  await page.getByRole('radio', { name: 'Male', exact: true }).click()
   await next.click()
   await next.click()
   await page.getByRole('radio', { name: /Naya pyaar/ }).click()

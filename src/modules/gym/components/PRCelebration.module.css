@@ -4,7 +4,7 @@
   z-index: var(--z-celebration);
   display: grid;
   place-items: center;
-  background: var(--scrim);
+  background: rgb(0 0 0 / 0.93);
   animation: fade 140ms var(--ease-standard);
 }
 .canvas {
