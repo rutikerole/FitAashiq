@@ -1,0 +1,133 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest'
+import { makeProfile } from '../test/fixtures.ts'
+import { exclusionReason, exercise } from './candidates.ts'
+import { contextFrom } from './context.ts'
+import { explainReason, explainTarget, explainWarning } from './explain.ts'
+import { generatePlan } from './generate.ts'
+import { blockPosition, sessionPlan } from './session.ts'
+
+const profile = makeProfile({ daysPerWeek: 3, experience: 'intermediate' })
+const plan = generatePlan(profile, { id: 'p', now: 0 })
+
+describe('blockPosition (ADR-008)', () => {
+  test('rotates days and deloads after the loading weeks', () => {
+    // intermediate: 5 loading weeks + 1 deload, 3 days a week = 18-session blocks
+    expect(blockPosition(plan, 0)).toMatchObject({ block: 0, week: 0, deload: false, dayIndex: 0 })
+    expect(blockPosition(plan, 4)).toMatchObject({ week: 1, dayIndex: 1 })
+    expect(blockPosition(plan, 15)).toMatchObject({ week: 5, deload: true })
+    expect(blockPosition(plan, 18)).toMatchObject({
+      block: 1,
+      week: 0,
+      deload: false,
+      blockJustCompleted: true,
+    })
+  })
+
+  test('a manual deload takes one rotation, then a fresh block starts', () => {
+    const p = { ...plan, manualDeloadAt: 7 }
+    expect(blockPosition(p, 6).deload).toBe(false)
+    expect(blockPosition(p, 7).deload).toBe(true)
+    expect(blockPosition(p, 9).deload).toBe(true)
+    expect(blockPosition(p, 10)).toMatchObject({
+      deload: false,
+      week: 0,
+      block: 1,
+      blockJustCompleted: true,
+    })
+  })
+})
+
+describe('sessionPlan', () => {
+  const day = plan.days[0]
+  if (!day) throw new Error('no day')
+
+  test('keeps the chosen exercises and prescribes from the chosen exercise', () => {
+    const s = sessionPlan(plan, day, profile, { week: 0, deload: false })
+    expect(s.items.map((i) => i.exerciseId)).toEqual(day.slots.map((x) => x.exerciseId))
+    expect(s.items[0]?.prescription.rir).toBe(3)
+  })
+
+  test('"Aaj ghar pe": re-picks for bodyweight, keeps regions, never invents exercises', () => {
+    const s = sessionPlan(plan, day, profile, {
+      week: 0,
+      deload: false,
+      equipment: { base: 'bodyweight', extras: [] },
+    })
+    const ctx = {
+      ...contextFrom(profile),
+      base: 'bodyweight' as const,
+      equipment: new Set<never>(),
+    }
+    for (const item of s.items) {
+      expect(exclusionReason(exercise(item.exerciseId), ctx)).toBeNull()
+      expect(exercise(item.exerciseId).targets[item.region]).toBe(1)
+    }
+    expect(s.items.length + s.skipped.length).toBe(day.slots.length)
+  })
+
+  test('deload halves sets and sets RIR 4', () => {
+    const s = sessionPlan(plan, day, profile, { week: 5, deload: true })
+    const slot = day.slots[0]
+    expect(s.items[0]?.prescription.sets).toBe(Math.ceil((slot?.sets ?? 0) / 2))
+    expect(s.items[0]?.prescription.rir).toBe(4)
+  })
+})
+
+describe('explanations', () => {
+  test('every reason and warning renders non-empty text', () => {
+    const plans = [
+      plan,
+      generatePlan(makeProfile({ age: 15, daysPerWeek: 6, injuries: ['knee'] }), {
+        id: 'a',
+        now: 0,
+      }),
+      generatePlan(makeProfile({ age: 70, equipment: 'bodyweight' }), { id: 'b', now: 0 }),
+      generatePlan(
+        makeProfile({
+          daysPerWeek: 1,
+          sessionMinutes: 30,
+          health: {
+            clearanceAdvised: true,
+            locked: false,
+            pregnant: false,
+            unwell: false,
+            clearedAt: null,
+            screenedAt: 0,
+          },
+        }),
+        { id: 'c', now: 0 },
+      ),
+    ]
+    for (const p of plans) {
+      for (const r of p.reasons) expect(explainReason(r).body.length).toBeGreaterThan(20)
+      for (const w of p.warnings) expect(explainWarning(w).title.length).toBeGreaterThan(5)
+    }
+    expect(plans[1]?.reasons.map((r) => r.id)).toEqual(
+      expect.arrayContaining(['youth', 'injuries', 'age_days_cap']),
+    )
+    expect(plans[3]?.reasons.map((r) => r.id)).toContain('conservative')
+  })
+
+  test('progression "Kyun?" text exists for every rule', () => {
+    const rules = [
+      'calibrate',
+      'add_load',
+      'add_rep',
+      'rep_ceiling',
+      'hold',
+      'reduce_load',
+      'harder_variation',
+      'add_time',
+      'deload',
+    ] as const
+    for (const rule of rules)
+      expect(
+        explainTarget(
+          { kg: 60, value: 8, rule, params: { step: 2.5, from: 60, name: 'X', add: 5, reps: 12 } },
+          'metric',
+          'reps',
+        ).length,
+      ).toBeGreaterThan(20)
+  })
+})

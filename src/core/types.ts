@@ -230,6 +230,8 @@ export interface Plan {
   modes: PlanModes
   reasons: Note<ReasonId>[]
   warnings: Note<WarningId>[]
+  /** Completed-session count at which the user started an early deload week, if they did. */
+  manualDeloadAt?: number
 }
 
 // ---------- Logging ----------

@@ -1,0 +1,204 @@
+// Turns the engine's rule ids into plain-language explanations ("Why this plan", "Kyun?").
+// The text is generated from the same rules the engine applied, so it can't drift from them.
+import { GROUP_LABEL, region } from '../data/regions.ts'
+import type { Goal, Note, ReasonId, RegionId, SplitId, Target, WarningId } from '../types.ts'
+import { formatWeight, type Units } from '../units.ts'
+
+export interface Explanation {
+  title: string
+  body: string
+}
+
+export const SPLIT_LABEL: Record<SplitId, string> = {
+  full_body: 'Full body',
+  upper_lower: 'Upper / Lower',
+  ul_ppl: 'Upper / Lower + Push / Pull / Legs',
+  ppl: 'Push / Pull / Legs',
+  fb_ul: 'Full body + Upper / Lower',
+}
+
+export const GOAL_LABEL: Record<Goal, string> = {
+  muscle: 'Build muscle',
+  strength: 'Get stronger',
+  fat_loss: 'Lose fat',
+  recomp: 'Recomp',
+  general: 'General fitness',
+}
+
+const s = (v: string | number | undefined) => String(v ?? '')
+
+export function explainReason(note: Note<ReasonId>): Explanation {
+  const p = note.params
+  switch (note.id) {
+    case 'split':
+      return {
+        title: `${SPLIT_LABEL[p.split as SplitId]}, ${s(p.days)} day${p.days === 1 ? '' : 's'} a week`,
+        body:
+          p.days === 1
+            ? 'One day a week works when it is full body: every big muscle gets a hard dose. It is the minimum that still builds strength.'
+            : p.split === 'full_body'
+              ? 'Full-body sessions hit every muscle on most training days. At your schedule that is the most efficient way to train each muscle at least twice a week.'
+              : p.split === 'upper_lower'
+                ? 'Upper and lower days let each session go deeper on fewer muscles, while every muscle is still trained twice a week.'
+                : 'With this many days, each session focuses on a few muscles and still hits everything about twice a week.',
+      }
+    case 'frequency':
+      return {
+        title: 'Every muscle, twice a week',
+        body: 'Spreading a muscle’s weekly sets over two or more sessions keeps every set high quality. Research favours at least twice a week per muscle.',
+      }
+    case 'volume':
+      return {
+        title: `About ${s(p.sets)} hard sets per muscle per week`,
+        body: 'Enough to grow at your level without wrecking recovery. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).',
+      }
+    case 'reps_effort':
+      return {
+        title: p.goal === 'strength' ? 'Heavy first, then volume' : 'Stop 1–3 reps before failure',
+        body:
+          p.goal === 'strength'
+            ? 'Main lifts sit in the 3–6 rep range to build strength; accessories use more reps to build the muscle behind it. Most sets end with 2 reps still in the tank.'
+            : 'Growth happens across a wide rep range as long as sets are hard. We aim for 1–3 reps in reserve: hard enough to count, never ugly.',
+      }
+    case 'progression':
+      return {
+        title: 'Double progression',
+        body:
+          p.experience === 'beginner'
+            ? 'Hit the top of the rep range on every set and the weight goes up next time. Miss the bottom twice and it comes down 10%. Simple, honest, effective.'
+            : 'Hit the top of the rep range on every set two sessions in a row and the weight goes up. Miss the bottom twice and it comes down 10%.',
+      }
+    case 'deload':
+      return {
+        title: `Every ${s(Number(p.weeks) + 1)}th week is lighter`,
+        body: `${s(p.weeks)} weeks of building, then one week with half the sets and slightly lighter weights so your body catches up. Rest week hai, breakup nahi.`,
+      }
+    case 'session_fit':
+      return {
+        title: `Fits in ${s(p.minutes)} minutes`,
+        body: `About ${s(p.exercises)} exercises and ${s(p.sets)} working sets per session, with proper rest and a short warm-up included.`,
+      }
+    case 'equipment':
+      return {
+        title:
+          p.base === 'gym' ? 'Full gym' : p.base === 'home' ? 'Home, with dumbbells' : 'Bodyweight',
+        body:
+          p.base === 'gym'
+            ? 'You get every option. Defaults favour stable, easy-to-progress lifts; swap to anything you prefer.'
+            : 'Every slot only shows exercises you can actually do with your kit. Travelling? Use "Aaj ghar pe" on any workout.',
+      }
+    case 'injuries':
+      return {
+        title: 'Your injuries were respected',
+        body: `Exercises that load the ${s(p.joints).replaceAll('_', ' ')} hard are hidden; gentler ones carry a caution tag. Pain during an exercise means stop and swap. If pain is sharp, getting worse, or comes with swelling or numbness, see a doctor or physio.`,
+      }
+    case 'youth':
+      return {
+        title: 'Under-18 mode',
+        body: 'Technique first: moderate weights, 8+ reps, no max-weight tests and nothing to failure. Learn your lifts with a coach or PE teacher watching if you can.',
+      }
+    case 'older':
+      return {
+        title: p.senior === 1 ? 'Built for 65+' : 'Built for 50+',
+        body:
+          p.senior === 1
+            ? 'Stable exercises, moderate weights, 8–15 reps and a longer warm-up. Strength training is one of the best things you can do at any age.'
+            : 'A slightly longer warm-up and an extra rep in reserve on big lifts, so you can train hard for years.',
+      }
+    case 'conservative':
+      return {
+        title: 'Light start, by design',
+        body: 'Because of your health answers, every set stops at least 3 reps before failure until you confirm a doctor has cleared you. You can update that in Settings.',
+      }
+    case 'pregnancy':
+      return {
+        title: 'Pregnancy-safe mode',
+        body: 'No lying flat, no crunches, no max efforts, at least 3 reps in reserve. Stop and call your provider if you notice bleeding, fluid loss, contractions, dizziness or chest pain.',
+      }
+    case 'beginner_days_cap':
+    case 'age_days_cap':
+      return {
+        title: `${s(p.days)} days, not ${s(p.asked)}`,
+        body:
+          note.id === 'age_days_cap'
+            ? 'At your age, recovery between sessions matters more than extra sessions. Use the other days for walking, sport or mobility.'
+            : 'More days would not add results at your level yet. Use the extra days for walks or mobility.',
+      }
+    case 'not_used':
+      return {
+        title: 'What does not change your plan',
+        body: 'Height, weight and sex do not change how you should train; the research is clear on that. We keep them only for your body-weight trend and the upcoming diet module.',
+      }
+  }
+}
+
+export function explainWarning(note: Note<WarningId>): Explanation {
+  const p = note.params
+  switch (note.id) {
+    case 'no_option_equipment':
+      return {
+        title: `${s(p.label)}: no exercise with your kit`,
+        body: 'We would rather tell you than fake it. A resistance band or a pull-up bar fixes most gaps.',
+      }
+    case 'no_option_injury':
+      return {
+        title: `${s(p.label)}: skipped for safety`,
+        body: 'Every exercise for this area loads an injured joint or is not suitable right now. Ask a physio which variation is safe for you.',
+      }
+    case 'time_tight':
+      return {
+        title: 'Time is tight',
+        body: `With this many days and minutes, ${s(p.regions)}${Number(p.count) > 4 ? ' and others' : ''} get less than ideal volume. Big muscles were prioritised. More time or days fixes it.`,
+      }
+    case 'band_unlocks':
+      return {
+        title: `A ₹300 resistance band unlocks ${s(p.count)} more muscle regions`,
+        body: 'Bands make side shoulders, upper chest, lats and biceps trainable at home.',
+      }
+    case 'pullup_bar_unlocks':
+      return {
+        title: `A doorway pull-up bar unlocks ${s(p.count)} more regions`,
+        body: 'The single best upgrade for back training at home.',
+      }
+  }
+}
+
+/** "Kyun?" — why this target. */
+export function explainTarget(t: Target, units: Units, loadLabel: 'reps' | 'sec'): string {
+  const p = t.params
+  const w = (kg: number) => formatWeight(kg, units)
+  switch (t.rule) {
+    case 'calibrate':
+      return loadLabel === 'sec'
+        ? 'First time: hold with good form and stop when it gets shaky. We will build from there.'
+        : `First time: pick a weight you could lift about ${s(p.reps)} times. We calibrate from what you log.`
+    case 'add_load':
+      return `You hit the top of the range on every set, so the weight goes up by ${w(Number(p.step))}. Reps reset to the bottom of the range.`
+    case 'add_rep':
+      return 'Same weight, one more rep on your weakest set. Reps first, then weight.'
+    case 'rep_ceiling':
+      return p.next
+        ? `The next weight (${w(Number(p.next))}) is a big jump, so earn it with a couple of extra reps first.`
+        : 'You own this rep range. Push a few more reps before we make it harder.'
+    case 'hold':
+      return p.why === 'confirm'
+        ? 'You hit the top last time. Do it once more to prove it was not a fluke, then the weight goes up.'
+        : 'Some sets fell short of the range. Same target again: no shame, just another go.'
+    case 'reduce_load':
+      return `Two sessions short of the range, so the weight drops 10% from ${w(Number(p.from))}. Build back up with clean reps.`
+    case 'harder_variation':
+      return `You have outgrown this one. Time to graduate to ${s(p.name)}.`
+    case 'add_time':
+      return `Add ${s(p.add)} seconds. Small steps, steady progress.`
+    case 'deload':
+      return 'Deload week: lighter weight, fewer sets, easy reps. Recovery is part of the plan.'
+  }
+}
+
+export function regionLabel(id: RegionId): string {
+  return region(id).label
+}
+
+export function groupLabel(id: RegionId): string {
+  return GROUP_LABEL[region(id).group]
+}

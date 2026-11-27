@@ -35,10 +35,10 @@ export type Moment =
   | 'excuse_injured'
 
 export interface CopyLine {
-  id: string // e.g. 'pr-07'
+  id: string
   m: Moment
-  t: string // the line. Tokens allowed: {name} {days} {streak} {exercise}
-  // Gender token {g:masc|fem} allowed sparingly; lines using it are
-  // skipped when the user's sex is unspecified.
-  savage?: true // only shown when Savage mode is on
+  /** Tokens: {name} {days} {streak} {exercise}; gender token {g:masc|fem}. */
+  t: string
+  /** Only shown when Savage mode is on. */
+  savage?: true
 }
