@@ -1,0 +1,376 @@
+import { EXERCISES } from '../data/exercises.ts'
+import { REGIONS, region as regionInfo } from '../data/regions.ts'
+import type {
+  DayKind,
+  EquipmentId,
+  ExerciseDef,
+  ExerciseType,
+  Note,
+  Plan,
+  Profile,
+  ReasonId,
+  RegionId,
+  SlotRole,
+  WarningId,
+} from '../types.ts'
+import { candidates, exclusionReason, guaranteed, score } from './candidates.ts'
+import { addInto, type Coverage } from './coverage.ts'
+import { contextFrom, type EngineContext } from './context.ts'
+import {
+  exerciseType,
+  generalWarmup,
+  LOADING_WEEKS,
+  setMinutes,
+  slotOverhead,
+} from './prescribe.ts'
+import { chooseSplit, DAY_MENUS } from './split.ts'
+import { groupSets, regionTargets } from './volume.ts'
+
+export const ENGINE_VERSION = 1
+
+/** Per-slot and per-session limits that stop the allocator from stacking one region. */
+export const LIMITS = {
+  minSets: 2,
+  mainStartSets: 3,
+  maxSets: 4,
+  maxSetsAdvancedMain: 5,
+  maxSlotsPerRegionPerDay: 2,
+  maxDirectSetsPerRegionPerDay: 6,
+}
+
+/** Exercises per session: by experience and by session length, whichever is lower. */
+export function maxExercises(ctx: EngineContext): number {
+  const byExperience = { beginner: 6, intermediate: 8, advanced: 9 }[ctx.experience]
+  const byMinutes = { 30: 4, 45: 5, 60: 7, 75: 8, 90: 9 }[ctx.minutes]
+  const cap = ctx.modes.youth || ctx.modes.senior ? 6 : byExperience
+  return Math.min(cap, byMinutes)
+}
+
+interface WorkSlot {
+  region: RegionId
+  role: SlotRole
+  sets: number
+  options: ExerciseDef[]
+  g: Coverage
+  type: ExerciseType
+  menuIndex: number
+}
+
+interface WorkDay {
+  kind: DayKind
+  slots: WorkSlot[]
+}
+
+export interface GenerateOptions {
+  id: string
+  now: number
+}
+
+/** Deterministic, explainable plan generation (ADR-005). Same profile in → same plan out. */
+export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
+  const ctx = contextFrom(profile)
+  const { split, kinds } = chooseSplit(ctx.days, ctx.experience)
+  const targets = regionTargets(ctx)
+  const capacity = ctx.minutes - generalWarmup(ctx.minutes, ctx.modes.older)
+  const days: WorkDay[] = kinds.map((kind) => ({ kind, slots: [] }))
+  const exerciseCap = maxExercises(ctx)
+
+  const optionCache = new Map<string, ExerciseDef[]>()
+  const options = (r: RegionId, role: SlotRole) => {
+    const key = `${r}|${role}`
+    let list = optionCache.get(key)
+    if (!list) {
+      list = candidates(r, role, ctx)
+      optionCache.set(key, list)
+    }
+    return list
+  }
+
+  const minutesOf = (day: WorkDay) =>
+    day.slots.reduce(
+      (sum, s) => sum + slotOverhead(s.type) + s.sets * setMinutes(s.type, ctx.goal, ctx.minutes),
+      0,
+    )
+
+  const maxSets = (s: WorkSlot) =>
+    s.role === 'main' && ctx.experience === 'advanced' ? LIMITS.maxSetsAdvancedMain : LIMITS.maxSets
+
+  const directOnDay = (day: WorkDay, r: RegionId) =>
+    day.slots.filter((s) => s.region === r).reduce((n, s) => n + s.sets, 0)
+
+  function openSlot(dayIndex: number, r: RegionId, sets: number, roleOverride?: SlotRole): boolean {
+    const day = days[dayIndex]
+    if (!day) return false
+    const menuIndex = DAY_MENUS[day.kind].findIndex((m) => m.region === r)
+    const item = DAY_MENUS[day.kind][menuIndex]
+    if (!item) return false
+    const existing = day.slots.filter((s) => s.region === r)
+    if (day.slots.length >= exerciseCap) return false
+    if (existing.length >= LIMITS.maxSlotsPerRegionPerDay) return false
+    if (directOnDay(day, r) + sets > LIMITS.maxDirectSetsPerRegionPerDay) return false
+    // A second slot for the same region on one day is an accessory (e.g. leg extension after
+    // squats), never a second heavy compound.
+    const role: SlotRole = existing.length > 0 ? 'accessory' : (roleOverride ?? item.role)
+    let list = options(r, role)
+    let finalRole = role
+    if (list.length === 0 && role === 'main') {
+      list = options(r, 'secondary')
+      finalRole = 'secondary'
+    }
+    const first = list[0]
+    if (!first) return false
+    if (existing.length > 0 && list.length < 2) return false // same day needs a different exercise
+    const type = exerciseType(first, finalRole)
+    const cost = slotOverhead(type) + sets * setMinutes(type, ctx.goal, ctx.minutes)
+    if (minutesOf(day) + cost > capacity) return false
+    day.slots.push({
+      region: r,
+      role: finalRole,
+      sets,
+      options: list,
+      g: guaranteed(list),
+      type,
+      menuIndex,
+    })
+    return true
+  }
+
+  // 1. Seed each day with its main lifts. Short sessions start them at 2 sets so more regions fit.
+  //    In short sessions only the first main lift is "heavy"; the others run as compounds with
+  //    shorter rests, so a 30-minute session still trains legs, a push and a pull.
+  const roomy = capacity >= 50
+  const startSets = roomy ? LIMITS.mainStartSets : LIMITS.minSets
+  days.forEach((day, i) => {
+    let mains = 0
+    for (const item of DAY_MENUS[day.kind]) {
+      if (item.role !== 'main') continue
+      const role: SlotRole = roomy || mains === 0 ? 'main' : 'secondary'
+      if (
+        openSlot(i, item.region, startSets, role) ||
+        openSlot(i, item.region, LIMITS.minSets, role)
+      )
+        mains += 1
+    }
+  })
+
+  // 2. Repeatedly give one more set to the region with the largest weighted deficit.
+  const required = REGIONS.filter((r) => !r.indirectOk && (targets[r.id] ?? 0) > 0)
+  const hostDays = (r: RegionId) =>
+    days
+      .map((d, i) => ({ d, i }))
+      .filter(({ d }) => DAY_MENUS[d.kind].some((m) => m.region === r))
+      .map(({ i }) => i)
+
+  function tryAdd(r: RegionId): boolean {
+    const hosts = hostDays(r)
+    if (hosts.length === 0) return false
+    const withR = new Set(hosts.filter((i) => days[i]?.slots.some((s) => s.region === r)))
+    const byFreeTime = (a: number, b: number) => {
+      const da = days[a]
+      const db = days[b]
+      return (da && db ? minutesOf(da) - minutesOf(db) : 0) || a - b
+    }
+    const fresh = hosts.filter((i) => !withR.has(i)).sort(byFreeTime)
+
+    // Frequency first: each region on ≥ 2 days when the split allows (RESEARCH §A.2).
+    if (withR.size < Math.min(2, hosts.length)) {
+      for (const i of fresh) if (openSlot(i, r, LIMITS.minSets)) return true
+    }
+    // Then grow the smallest existing slot.
+    const existing = days
+      .flatMap((d, i) => d.slots.filter((s) => s.region === r).map((s) => ({ s, i, d })))
+      .sort((a, b) => a.s.sets - b.s.sets || a.i - b.i)
+    for (const { s, d } of existing) {
+      if (s.sets >= maxSets(s)) continue
+      if (directOnDay(d, r) + 1 > LIMITS.maxDirectSetsPerRegionPerDay) continue
+      if (minutesOf(d) + setMinutes(s.type, ctx.goal, ctx.minutes) > capacity) continue
+      s.sets += 1
+      return true
+    }
+    // Then spread to another day, then (experienced lifters) a second variation on the same day.
+    for (const i of fresh) if (openSlot(i, r, LIMITS.minSets)) return true
+    if (ctx.experience !== 'beginner') {
+      for (const { i } of existing) if (openSlot(i, r, LIMITS.minSets)) return true
+    }
+    return false
+  }
+
+  for (let guard = 0; guard < 500; guard++) {
+    const cov = coverageOf(days)
+    const needs = required
+      .map((r) => {
+        const target = targets[r.id] ?? 0
+        const deficit = target - (cov[r.id] ?? 0)
+        return { r, score: (deficit / target) * r.priority, deficit }
+      })
+      .filter((n) => n.deficit > 0.01)
+      .sort((a, b) => b.score - a.score)
+    if (!needs.some((n) => tryAdd(n.r.id))) break
+  }
+
+  // 3. Order each session: main lifts first, then compounds, then isolation (RESEARCH §A.7).
+  const roleRank: Record<SlotRole, number> = { main: 0, secondary: 1, accessory: 2 }
+  const typeRank: Record<ExerciseType, number> = {
+    heavy: 0,
+    compound: 1,
+    bodyweight: 2,
+    isolation: 3,
+    timed: 4,
+  }
+  for (const day of days)
+    day.slots.sort(
+      (a, b) =>
+        roleRank[a.role] - roleRank[b.role] ||
+        typeRank[a.type] - typeRank[b.type] ||
+        a.menuIndex - b.menuIndex,
+    )
+
+  // 4. Default picks: vary the exercise for a region across the week when an almost-as-good
+  //    option exists (within 1 ranking point), never repeat within a day.
+  const usedInWeek = new Map<RegionId, Set<string>>()
+  const planDays = days.map((day, di) => {
+    const usedToday = new Set<string>()
+    const counters = new Map<RegionId, number>()
+    return {
+      id: `d${di + 1}`,
+      kind: day.kind,
+      slots: day.slots.map((s) => {
+        const week = usedInWeek.get(s.region) ?? new Set<string>()
+        const best = s.options[0] ? score(s.options[0], s.role, ctx) : 0
+        const pick =
+          s.options.find(
+            (e) => !usedToday.has(e.id) && !week.has(e.id) && score(e, s.role, ctx) >= best - 1,
+          ) ??
+          s.options.find((e) => !usedToday.has(e.id)) ??
+          s.options[0]
+        if (!pick) throw new Error(`Slot without options: ${s.region}`)
+        usedToday.add(pick.id)
+        week.add(pick.id)
+        usedInWeek.set(s.region, week)
+        const n = (counters.get(s.region) ?? 0) + 1
+        counters.set(s.region, n)
+        return {
+          id: `d${di + 1}-${s.region}-${n}`,
+          region: s.region,
+          role: s.role,
+          sets: s.sets,
+          exerciseId: pick.id,
+        }
+      }),
+    }
+  })
+
+  const finalCov = coverageOf(days)
+  return {
+    id: opts.id,
+    engineVersion: ENGINE_VERSION,
+    createdAt: opts.now,
+    split,
+    goal: ctx.goal,
+    experience: ctx.experience,
+    days: planDays,
+    daysPerWeek: ctx.days,
+    sessionMinutes: ctx.minutes,
+    loadingWeeks: LOADING_WEEKS[ctx.experience],
+    targets,
+    modes: ctx.modes,
+    reasons: reasonsFor(profile, ctx, split, days, capacity),
+    warnings: warningsFor(ctx, targets, finalCov, hostDays),
+  }
+}
+
+function coverageOf(days: readonly WorkDay[]): Coverage {
+  const out: Coverage = {}
+  for (const d of days) for (const s of d.slots) addInto(out, s.g, s.sets)
+  return out
+}
+
+function reasonsFor(
+  profile: Profile,
+  ctx: EngineContext,
+  split: Plan['split'],
+  days: readonly WorkDay[],
+  capacity: number,
+): Note<ReasonId>[] {
+  const reasons: Note<ReasonId>[] = []
+  const add = (id: ReasonId, params: Note<ReasonId>['params'] = {}) => reasons.push({ id, params })
+  const totalSets = days.reduce((n, d) => n + d.slots.reduce((m, s) => m + s.sets, 0), 0)
+  const exercises = days.reduce((n, d) => n + d.slots.length, 0)
+
+  add('split', { split, days: ctx.days, experience: ctx.experience })
+  if (profile.daysPerWeek > ctx.days)
+    add(ctx.modes.youth || ctx.modes.senior ? 'age_days_cap' : 'beginner_days_cap', {
+      asked: profile.daysPerWeek,
+      days: ctx.days,
+    })
+  if (ctx.days >= 2) add('frequency', {})
+  add('volume', { sets: groupSets(ctx), goal: ctx.goal, experience: ctx.experience })
+  add('reps_effort', { goal: ctx.goal })
+  add('progression', { experience: ctx.experience })
+  add('deload', { weeks: LOADING_WEEKS[ctx.experience] })
+  add('session_fit', {
+    minutes: ctx.minutes,
+    exercises: Math.round(exercises / days.length),
+    sets: Math.round(totalSets / days.length),
+    work: Math.round(capacity),
+  })
+  add('equipment', { base: ctx.base })
+  if (ctx.injuries.size > 0) add('injuries', { joints: [...ctx.injuries].join(', ') })
+  if (ctx.modes.youth) add('youth', {})
+  if (ctx.modes.older) add('older', { senior: ctx.modes.senior ? 1 : 0 })
+  if (ctx.modes.pregnancy) add('pregnancy', {})
+  else if (ctx.modes.conservative) add('conservative', {})
+  add('not_used', {})
+  return reasons
+}
+
+function warningsFor(
+  ctx: EngineContext,
+  targets: Partial<Record<RegionId, number>>,
+  cov: Coverage,
+  hostDays: (r: RegionId) => number[],
+): Note<WarningId>[] {
+  const warnings: Note<WarningId>[] = []
+  const short: string[] = []
+  for (const r of REGIONS) {
+    const target = targets[r.id] ?? 0
+    if (r.indirectOk || target === 0) continue
+    const primaries = EXERCISES.filter((e) => e.targets[r.id] === 1)
+    const allowed = primaries.filter((e) => exclusionReason(e, ctx) === null)
+    if (allowed.length === 0) {
+      const equipmentOnly = primaries.some((e) => exclusionReason(e, ctx) === 'equipment')
+      const blockedBySafety = primaries.some((e) => {
+        const why = exclusionReason(e, ctx)
+        return why !== null && why !== 'equipment'
+      })
+      warnings.push({
+        id: equipmentOnly && !blockedBySafety ? 'no_option_equipment' : 'no_option_injury',
+        params: { region: r.id, label: regionInfo(r.id).label },
+      })
+      continue
+    }
+    if (hostDays(r.id).length > 0 && (cov[r.id] ?? 0) < target * 0.5) short.push(r.label)
+  }
+  if (short.length > 0)
+    warnings.push({
+      id: 'time_tight',
+      params: { regions: short.slice(0, 4).join(', '), count: short.length },
+    })
+
+  if (ctx.base !== 'gym') {
+    const unlocks = (extra: EquipmentId) => {
+      if (ctx.equipment.has(extra)) return 0
+      const withExtra: EngineContext = { ...ctx, equipment: new Set([...ctx.equipment, extra]) }
+      return REGIONS.filter(
+        (r) =>
+          !EXERCISES.some((e) => e.targets[r.id] === 1 && exclusionReason(e, ctx) === null) &&
+          EXERCISES.some((e) => e.targets[r.id] === 1 && exclusionReason(e, withExtra) === null),
+      ).length
+    }
+    const band = unlocks('band')
+    if (band > 0) warnings.push({ id: 'band_unlocks', params: { count: band } })
+    const bar = unlocks('pullup_bar')
+    if (bar > 0) warnings.push({ id: 'pullup_bar_unlocks', params: { count: bar } })
+  }
+  return warnings
+}
