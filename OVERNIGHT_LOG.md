@@ -228,7 +228,7 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 | 8    | Randomised long-run simulation (4 seeds × 40–60 profiles × 30–70 sessions, swaps, discards, at-home, deloads, rebuilds, mid-way export → import) + E2E | 2                     | Target clamps (a typo can't break backups); "fail" at the top of the range holds                                                                   |
 | 9    | Long-run simulation on 6 new seeds                                                                                                                     | **CLEAN**             | (none)                                                                                                                                             |
 | 10   | Fresh user walkthrough in the real build + code read                                                                                                   | 2, then 1 → **CLEAN** | Block continues across same-shape rebuilds; local-date backup name; `levelSince` stops double level-up                                             |
-| 11   | Long-run simulation on HEAD (6 new seeds)                                                                                                              | _see final entry_     |                                                                                                                                                    |
+| 11   | Long-run simulation on HEAD (6 new seeds) + block-carry / levelSince checks                                                                            | **CLEAN**             | none: passes 10 and 11 are two consecutive clean passes on the same code                                                                           |
 
 **Final state** (see the last line of this log for the closing check):
 
@@ -262,3 +262,15 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 5. A Capacitor wrapper for background rest alerts and native haptics, and a Play Store listing (or TWA via Bubblewrap).
 6. Diet module: flip the registry entry, add `diet_*` tables in Dexie v3 and a backup section (ADR-019).
 7. Enforce Trusted Types after an E2E run under enforcement (ADR-016).
+
+---
+
+## Closing check (final)
+
+`npm run check-all` exit 0:
+
+- Prettier, ESLint (0 warnings) and `tsc -b` pass.
+- **529 tests** pass, with engine statement coverage **95.4%**.
+- The production build passes the budget: initial JS **156.3 / 160 KB** gzip, precache **811 KB**.
+- **4/4 Playwright E2E** specs pass, and screenshots were regenerated.
+- `npm audit --omit=dev`: **0 vulnerabilities**.
