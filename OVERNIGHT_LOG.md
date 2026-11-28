@@ -363,3 +363,19 @@ Pass 17 drove the real workout screen in jsdom with random seeded action sequenc
 All three are covered by new logger tests: a reload keeps the question; an out-of-order A1 → B1 → B2 jump gets all three asked.
 
 `npm run check-all` exit 0: **569 tests**, **4/4** end-to-end tests.
+
+### Verification pass 16: real build on a throttled phone (found problems)
+
+Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and reload, home pairs (4,320 plans swept), Summary, Progress and history were all fine. It found:
+
+- **Bug: double taps logged two sets.** On a slow phone the screen updates 25–40 ms after a tap, and a double tap's second touch lands 44–102 ms later. The "same screen state" guard alone missed every one (10–12 sets meant, 15 logged). The same timing let one double tap rate the _next_ exercise's effort, and open the finish sheet after the last set.
+  - Fix: a **350 ms time-based guard** (`src/platform/tapGuard.ts`) on "Set done", the effort answers and "Workout poora karo". No real set follows another that fast; Android counts under 300 ms as a double tap. During the window the buttons show `aria-disabled` and dim, rather than silently ignoring taps. They aren't `disabled`, so keyboard focus stays put.
+  - The guard was first stuck "on" when a timer fired a hair before the clock said the window was over. It now re-checks instead of giving up; there's a unit test with a skewed clock.
+- **Keyboard:** it took 58 Tabs to reach "Set done". A skip link ("Skip to the set panel") now comes first. Focus no longer falls to `<body>` after the last set or the last effort answer; it moves to the set panel's first control.
+- **Announcements in straight sets** now name the next set as well: "Rest 150 seconds. Next: Goblet Squat, set 2 of 3."
+- **Carries count as loaded** (they need dumbbells) for home pairing: `needsWeights()` judges by kit, not exercise type. Bands count as unloaded.
+- A rest line that claimed "80% ho gaya" at the start of a rest was reworded.
+- **Found while testing these: a user's card tap could be overridden.** In a superset, the logger's automatic "go to A2" move ran a few milliseconds after the set was saved. A card the user tapped in that gap lost out, so the next set was logged on the wrong exercise. Automatic moves now apply only if the user hasn't picked an exercise since the tap.
+- Each new test was checked to fail without its fix. The effort double-tap test freezes the guard's clock so jsdom's speed can't decide the result. Two flaky test assertions were traced to React reusing a DOM node, not to app behaviour, and rewritten to assert the real property. The full suite then passed 8 of 8 runs under coverage.
+
+`npm run check-all` exit 0: **573 tests**, coverage **96.1%**, initial JS **149.1 / 160 KB**, **4/4** end-to-end tests.
