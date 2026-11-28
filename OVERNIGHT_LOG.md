@@ -249,7 +249,9 @@ Nothing in the stack is speculative: no state library, no router library, no cha
    - OLED smear at low brightness;
    - Android vibration patterns;
    - iOS 18+ standalone behaviour and wake lock;
-   - Chrome's `storage.persist()` decision after install.
+   - Chrome's `storage.persist()` decision after install;
+   - whether IndexedDB survives hard kills on real phones. In emulation, Chrome once lost the database after a kill, with storage not persistent (pass 24).
+   - the 350 ms double-tap guard on real touch screens: does it ever eat a deliberate tap?
 3. **Deploy.** Not done, by instruction. `public/_headers` is ready for Netlify or Cloudflare Pages (CSP with `frame-ancestors 'none'`, HSTS, nosniff, Permissions-Policy). Any static host works because it's a hash-routed SPA.
 4. **Git identity.** Commits use the auto-detected local identity. To rewrite: `git rebase --exec 'git commit --amend --no-edit --reset-author' main`.
 
@@ -445,3 +447,24 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - All new tests were checked to fail without their fixes. Logger and app tests passed 8 of 8 runs under coverage; the full suite passed 5 more runs; end-to-end passed 3 of 3 plus `check-all`.
 
 `npm run check-all` exit 0: **588 tests**, initial JS **149.3 / 160 KB**, **4/4** end-to-end tests.
+
+### Verification passes 24–25 (one data-loss bug; the rest minor)
+
+- **Pass 25** was model-based fuzzing: 35 sessions, 989 actions, 81 swaps including X→Y→X, 27 reloads, and 35 finishes, 10 of them at a block boundary. **0 violations** in logging, ratings, Summary rows, finish routing, focus or the guard. It found three minor issues:
+  - a duplicate React key in the whole-number keypad (older than this work);
+  - a "− Set" double-tapped within about 5 ms could plan fewer sets than logged, which hid a logged set. `addExtraSet` now never goes below the logged count, and cards always show every logged set;
+  - on iOS-style taps, a blur to `<body>` left a stale "last focused" record. Focus-out now clears it when the control is still on the page.
+- **Pass 24** was the throttled real phone: 13 superset sessions, swaps including X→Y→X, a block-boundary finish (with the "Naya block" card), 40 of 40 catch-up taps, a full keyboard run, 40 kills. It found:
+  - **Data-loss bug: a double tap on "Workout poora karo" set up a one-tap delete of the whole workout.** The second touch hit "Discard this workout…" in the sheet that had just opened, and the red delete button then sat where the finish button had been. Fixes:
+    - **Every sheet** now swallows clicks, its buttons and its backdrop alike, for 350 ms after opening (`SHEET_GUARD_MS`, capture phase). That also fixes Kyun?, swap and the header Finish opening and instantly closing.
+    - The discard link arms the logger's guard, and the delete button respects it.
+  - **A kill right after a block-boundary finish lost the volume raise for good:** the workout is saved, then the plan updated, in two steps. On launch the app now re-runs the plan update for the latest finished workout (`resumePendingAdvance`). That's idempotent, and a test covers it.
+  - **Keyboard users** are now taken to a rating question when it appears (pointer users keep their focus).
+  - **Not fixed, needs a human: once in 40 hard kills, Chrome lost the whole database.** Its log said it re-created the database "since it was missing", with storage not persistent. A repeat run of 20 kills was clean. This is browser storage behaviour after a hard kill. Mitigations:
+    - the app now asks for persistent storage again after the first finished workout (the unused `persistAsked` flag), not only at onboarding;
+    - the backup reminder already exists.
+
+    It needs checking on real phones (installed PWA vs browser tab).
+- Each fix has a test that fails without it. The end-to-end specs now wait like a person (`sheetSettled`) before tapping inside a sheet they just opened.
+
+`npm run check-all` exit 0: **594 tests**, initial JS **149.5 / 160 KB**, **4/4** end-to-end tests. Five more full-suite runs under coverage passed, and end-to-end passed 3 more times.
