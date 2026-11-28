@@ -26,7 +26,7 @@ import {
 } from './prescribe.ts'
 import { chooseSplit, DAY_MENUS } from './split.ts'
 import { pairLabel, pairUp, supersetsAllowed } from './superset.ts'
-import { groupSets, regionTargets } from './volume.ts'
+import { groupSets, maxVolumeStep, regionTargets } from './volume.ts'
 
 export const ENGINE_VERSION = 2
 
@@ -129,13 +129,20 @@ interface WorkDay {
 export interface GenerateOptions {
   id: string
   now: number
+  /** Training blocks of added volume earned so far (ADR-026); clamped to what this person can use. */
+  volumeStep?: number
 }
 
 /** Deterministic, explainable plan generation (ADR-005). Same profile in → same plan out. */
 export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   const ctx = contextFrom(profile)
   const { split, kinds } = chooseSplit(ctx.days, ctx.experience)
-  const targets = regionTargets(ctx)
+  const volumeStep = Math.min(Math.max(0, Math.floor(opts.volumeStep ?? 0)), maxVolumeStep(ctx))
+  // Earned volume is added on top, stage by stage (ADR-026): the plan for step k is the plan for
+  // step k − 1 plus whatever more fits, so a step can never take sets away from any muscle.
+  const stages = Array.from({ length: volumeStep + 1 }, (_, k) => regionTargets(ctx, k))
+  const startTargets = stages[0] ?? regionTargets(ctx)
+  const targets = stages[stages.length - 1] ?? startTargets
   const capacity = ctx.minutes - generalWarmup(ctx.minutes, ctx.modes.older)
   const days: WorkDay[] = kinds.map((kind) => ({ kind, slots: [] }))
   const limits = sessionLimits(ctx)
@@ -295,18 +302,22 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     return false
   }
 
-  for (let guard = 0; guard < 500; guard++) {
-    const cov = coverageOf(days)
-    const needs = required
-      .map((r) => {
-        const target = targets[r.id] ?? 0
-        const deficit = target - (cov[r.id] ?? 0)
-        return { r, score: (deficit / target) * r.priority, deficit }
-      })
-      .filter((n) => n.deficit > 0.01)
-      .sort((a, b) => b.score - a.score)
-    if (!needs.some((n) => tryAdd(n.r.id))) break
-  }
+  let setsAtStart = 0
+  stages.forEach((stage, k) => {
+    for (let guard = 0; guard < 500; guard++) {
+      const cov = coverageOf(days)
+      const needs = required
+        .map((r) => {
+          const target = stage[r.id] ?? 0
+          const deficit = target - (cov[r.id] ?? 0)
+          return { r, score: (deficit / target) * r.priority, deficit }
+        })
+        .filter((n) => n.deficit > 0.01)
+        .sort((a, b) => b.score - a.score)
+      if (!needs.some((n) => tryAdd(n.r.id))) break
+    }
+    if (k === 0) setsAtStart = totalSets(days)
+  })
 
   // 3. Order each session and label its superset pairs (A, B, …).
   const pairOf = new Map<WorkSlot, string>()
@@ -386,13 +397,30 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     loadingWeeks: LOADING_WEEKS[ctx.experience],
     targets,
     modes: ctx.modes,
-    reasons: reasonsFor(profile, ctx, split, days, capacity, pairOf.size / 2),
-    warnings: warningsFor(ctx, targets, finalCov, hostDays),
+    ...(volumeStep > 0 ? { volumeStep } : {}),
+    reasons: reasonsFor(
+      profile,
+      ctx,
+      split,
+      days,
+      capacity,
+      pairOf.size / 2,
+      volumeStep,
+      // What earned volume really delivers on top of the start-volume plan.
+      totalSets(days) - setsAtStart,
+    ),
+    // "Less than ideal" means below the person's start volume: earned extra volume is a bonus,
+    // never a reason to warn.
+    warnings: warningsFor(ctx, startTargets, finalCov, hostDays),
   }
 }
 
 function maxStress(e: ExerciseDef | undefined): number {
   return e ? Math.max(0, ...Object.values(e.stress)) : 0
+}
+
+function totalSets(days: readonly { slots: readonly { sets: number }[] }[]): number {
+  return days.reduce((n, d) => n + d.slots.reduce((m, s) => m + s.sets, 0), 0)
 }
 
 function coverageOf(days: readonly WorkDay[]): Coverage {
@@ -408,6 +436,8 @@ function reasonsFor(
   days: readonly WorkDay[],
   capacity: number,
   pairs: number,
+  volumeStep: number,
+  extraSets: number,
 ): Note<ReasonId>[] {
   const reasons: Note<ReasonId>[] = []
   const add = (id: ReasonId, params: Note<ReasonId>['params'] = {}) => reasons.push({ id, params })
@@ -421,7 +451,12 @@ function reasonsFor(
       days: ctx.days,
     })
   if (ctx.days >= 2) add('frequency', {})
-  add('volume', { sets: groupSets(ctx), goal: ctx.goal, experience: ctx.experience })
+  add('volume', {
+    sets: groupSets(ctx, volumeStep),
+    goal: ctx.goal,
+    experience: ctx.experience,
+    ...(volumeStep > 0 && extraSets > 0 ? { extra: extraSets } : {}),
+  })
   add('reps_effort', { goal: ctx.goal })
   add('progression', { experience: ctx.experience })
   add('deload', { weeks: LOADING_WEEKS[ctx.experience] })

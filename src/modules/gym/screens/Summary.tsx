@@ -127,6 +127,16 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
           </dd>
         </div>
       </dl>
+      {!review && plan?.volumeRaised?.by === id ? (
+        <Card>
+          <Kicker>Naya block, zyada pyaar</Kicker>
+          <p>
+            You recovered well from that block, so your plan now has {plan.volumeRaised.sets} more
+            working {plan.volumeRaised.sets === 1 ? 'set' : 'sets'} a week. They are already in your
+            plan; see “Why this plan” for the details.
+          </p>
+        </Card>
+      ) : null}
       {prs.length > 0 ? (
         <Card className={styles.prs}>
           <Kicker>Naye records</Kicker>

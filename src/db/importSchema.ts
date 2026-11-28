@@ -182,6 +182,8 @@ const planSchema = v.strictObject({
   warnings: v.pipe(v.array(warningNote), v.maxLength(40)),
   manualDeloadAt: v.optional(int(0, 100000)),
   carriedSessions: v.optional(int(0, 100000)),
+  volumeStep: v.optional(int(0, 20)),
+  volumeRaised: v.optional(v.strictObject({ by: id, sets: int(1, 200) })),
 })
 
 const prescription = v.strictObject({

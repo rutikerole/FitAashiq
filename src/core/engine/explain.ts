@@ -50,7 +50,10 @@ export function explainReason(note: Note<ReasonId>): Explanation {
     case 'volume':
       return {
         title: `About ${s(p.sets)} hard sets per muscle per week`,
-        body: 'Enough to grow at your level without wrecking recovery. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).',
+        body:
+          Number(p.extra) > 0
+            ? `Your plan has ${s(p.extra)} more working ${Number(p.extra) === 1 ? 'set' : 'sets'} a week than when you started: you recovered well from your training blocks, so the volume went up. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).`
+            : 'Enough to grow at your level without wrecking recovery. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).',
       }
     case 'reps_effort':
       return {

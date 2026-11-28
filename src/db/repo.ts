@@ -10,6 +10,8 @@ import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
 import { blockPosition, sessionPlan } from '../core/engine/session.ts'
 import { withoutHalfPairs } from '../core/engine/superset.ts'
+import { maxVolumeStep } from '../core/engine/volume.ts'
+import { nextVolumeStep } from '../core/engine/blocks.ts'
 import { detectPR, type PR } from '../core/stats/pr.ts'
 import type { Effort, EquipmentBase, EquipmentId, Plan, Profile, SetLog } from '../core/types.ts'
 import type { Units } from '../core/units.ts'
@@ -45,25 +47,41 @@ export async function getProfile(d: AppDB = defaultDb): Promise<Profile | undefi
   return profile
 }
 
+export interface RebuildOptions {
+  /** Set the volume step instead of carrying it (ADR-026). */
+  volumeStep?: number
+  /** The session whose finish earned the step, and the weekly sets it really added. */
+  raised?: { by: string; sets: number }
+}
+
 /** Saves the profile, generates a fresh plan from it and makes that plan active. */
 export async function saveProfileAndPlan(
   profile: Profile,
   d: AppDB = defaultDb,
   now = Date.now(),
+  opts: RebuildOptions = {},
 ): Promise<Plan> {
-  const fresh = generatePlan(profile, { id: newId(), now })
   // Keep the user's "hamesha" swaps where the new plan has the same slot and the choice is still
   // a valid alternative for them (e.g. after a level-up or a health update).
   const previous = await getActivePlan(d)
+  const oldProfile = await getProfile(d)
+  // Earned volume survives profile edits; a new goal or level starts from that table's start.
+  const sameTable =
+    oldProfile !== undefined &&
+    oldProfile.goal === profile.goal &&
+    oldProfile.experience === profile.experience
+  const volumeStep = opts.volumeStep ?? (sameTable ? (previous?.volumeStep ?? 0) : 0)
+  const fresh = generatePlan(profile, { id: newId(), now, volumeStep })
   const ctx = contextFrom(profile)
   // A slot counts as the user's choice if it is flagged, or (plans saved before the flag
   // existed) if it differs from what the engine would have picked for the old profile.
-  const oldProfile = await getProfile(d)
   const oldDefaults = new Map(
     oldProfile && previous
-      ? generatePlan(oldProfile, { id: 'old', now }).days.flatMap((day) =>
-          day.slots.map((sl) => [sl.id, sl.exerciseId] as const),
-        )
+      ? generatePlan(oldProfile, {
+          id: 'old',
+          now,
+          volumeStep: previous.volumeStep ?? 0,
+        }).days.flatMap((day) => day.slots.map((sl) => [sl.id, sl.exerciseId] as const))
       : [],
   )
   // Ladder graduations are earned for a given kit: they carry over only if the kit is unchanged.
@@ -108,6 +126,7 @@ export async function saveProfileAndPlan(
     ...(sameShape && previous.manualDeloadAt !== undefined
       ? { manualDeloadAt: previous.manualDeloadAt }
       : {}),
+    ...(opts.raised ? { volumeRaised: opts.raised } : {}),
     days: fresh.days.map((day) => ({
       ...day,
       slots: day.slots.map((sl) => {
@@ -574,6 +593,66 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
       })),
     })
   })
+  await advanceBlock(sessionId, d, now)
+}
+
+/** Share of rated exercises in a block that may be "fail" for the block to count as recovered. */
+export const RECOVERED_FAIL_SHARE = 0.25
+
+let advancing: Promise<unknown> = Promise.resolve()
+
+/**
+ * After the session that completes a training block (ADR-026): if the lifter recovered, the next
+ * block trains more, up to the research max, but only if the sessions have room for it (see
+ * `nextVolumeStep`). The plan is rebuilt through the normal path, so swaps, graduations and the
+ * block position all carry over. Calls run one at a time, so a double-tapped finish can't rebuild
+ * twice.
+ */
+export function advanceBlock(
+  sessionId: string,
+  d: AppDB = defaultDb,
+  now = Date.now(),
+): Promise<boolean> {
+  const run = advancing.then(() => advanceBlockNow(sessionId, d, now))
+  advancing = run.catch(() => undefined)
+  return run
+}
+
+async function advanceBlockNow(sessionId: string, d: AppDB, now: number): Promise<boolean> {
+  const session = await d.sessions.get(sessionId)
+  const plan = await getActivePlan(d)
+  const profile = await getProfile(d)
+  if (!session || session.status !== 'done' || !plan || !profile) return false
+  if (session.planId !== plan.id) return false
+  const done = await doneCount(plan.id, d)
+  const pos = blockPosition(plan, done)
+  if (!pos.blockJustCompleted) return false
+  const step = plan.volumeStep ?? 0
+  if (step >= maxVolumeStep(contextFrom(profile))) return false
+  const total = done + (plan.carriedSessions ?? 0)
+  const blockLen = plan.days.length * (plan.loadingWeeks + 1)
+  // An early ("I'm wrecked") deload inside this block means it was not recovered from.
+  if (plan.manualDeloadAt !== undefined && plan.manualDeloadAt >= total - blockLen) return false
+  // The block is the last `blockLen` finished sessions, whichever plan they were on: a rebuild
+  // in the middle of a block (body weight, clearance) carries the block, so it carries the
+  // evidence too.
+  const block = (await d.sessions.where('status').equals('done').toArray())
+    .sort((a, b) => (b.endedAt ?? b.startedAt) - (a.endedAt ?? a.startedAt))
+    .slice(0, Math.min(blockLen, total))
+  const loading = block.filter((s) => !s.deload)
+  const rated = loading.filter((s) => Object.keys(s.effort).length > 0)
+  // No evidence, no raise: at least half of the loading sessions must have effort ratings.
+  if (loading.length === 0 || rated.length * 2 < loading.length) return false
+  const efforts = rated.flatMap((s) => Object.values(s.effort))
+  const fails = efforts.filter((e) => e === 'fail').length
+  if (fails / efforts.length >= RECOVERED_FAIL_SHARE) return false
+  const up = nextVolumeStep(profile, step)
+  if (!up) return false
+  await saveProfileAndPlan(profile, d, now, {
+    volumeStep: up.step,
+    raised: { by: sessionId, sets: up.addedSets },
+  })
+  return true
 }
 
 export async function discardSession(sessionId: string, d: AppDB = defaultDb) {
