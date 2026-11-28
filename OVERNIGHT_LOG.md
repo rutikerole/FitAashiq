@@ -398,3 +398,30 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - **The skip link** is now the first Tab stop, before the header.
 
 `npm run check-all` exit 0: **576 tests**, **4/4** end-to-end tests. Five extra full-suite runs under coverage all passed.
+
+### Verification passes 20–21 (no data bugs; minor issues fixed)
+
+- **Pass 20** was the throttled real-phone run again, keyboard-only end to end. Data was solid:
+  - 67/67 sets and 28/28 ratings at human pace;
+  - double taps 42–135 ms apart: 33/33 sets, 14/14 ratings;
+  - catch-up taps: 17/17 counted;
+  - 24 Chrome kills: nothing lost or duplicated;
+  - Summary, Progress and history matched the database.
+
+  It found:
+  - **The skip link wasn't the first Tab stop in practice.** A new screen focuses the `<h1>`, which came after the link, so the first Tab hit "Finish". The link now sits right after the heading and before every other control.
+  - **The rest bar appears under the finger** about 80 ms after "Set done", so a tap meant for a card could land on "−15". −15, +15 and Skip now share the 350 ms guard and dim while it's on.
+  - **Effort questions appeared silently** for screen readers. The rest announcement now leads with "X kaisa laga?", and answering one announces the next.
+  - **Known limitation, not fixed:** a dumbbell-only "Aaj ghar pe" session can run about a minute over its time budget. At-home re-picks were never time-guaranteed, because the plan is budgeted on the usual kit.
+
+- **Pass 21** was model-based fuzzing (about 1,640 actions, 129 reloads, 157 picks during a save) plus an adversarial review of everything since v1. It found:
+  - **Skip rest could still drop focus** when activated between renders. Focus is now tracked by `focusin`/`focusout` events, not only at renders.
+  - **Focus was pulled back** after the user left the panel on purpose. That no longer happens.
+  - **A set queued behind a slow save (over 350 ms) used stale counts.** Its rest and next exercise could be wrong. Counts now come from the database after the write.
+  - **After a swap, the old rating stuck to the new exercise** and would have misled its progression. A swap clears the slot's rating so the new exercise gets asked, and history falls back to the RIR recorded on a swapped-out exercise's last set, so the old one keeps its rating.
+
+  Each fix has a test that fails without it.
+
+- **One end-to-end failure I couldn't explain.** The screenshot spec hung once inside `check-all`: 9.1 minutes, against a 3-minute limit, with a blank page after "Haan, finish karo". It then passed alone, in 3 full end-to-end runs in a row, and in 2 more full `check-all` runs. The stall matches the earlier machine stalls, but I couldn't prove that's the cause. I'm recording it rather than hiding it; watch for it.
+
+`npm run check-all` exit 0 twice in a row: **580 tests**, initial JS **149.2 / 160 KB**, **4/4** end-to-end tests. Five extra full-suite runs under coverage all passed.
