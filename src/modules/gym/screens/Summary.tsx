@@ -164,27 +164,38 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
       <Card>
         <Kicker>Exercises</Kicker>
         <ul className={styles.exList}>
-          {session.items.map((item) => {
-            const done = sets.filter((s) => s.slotId === item.slotId)
-            if (done.length === 0) return null
-            const e = exercise(item.exerciseId)
-            return (
-              <li key={item.slotId}>
-                <span className={styles.exName}>{e.name}</span>
-                <span className={`${styles.exSets} num`}>
-                  {done
-                    .map((s) =>
-                      e.load === 'time'
-                        ? `${String(s.sec ?? 0)}s`
-                        : e.load === 'reps'
-                          ? String(s.reps ?? 0)
-                          : `${String(toDisplayWeight(s.kg ?? 0, units))}×${String(s.reps ?? 0)}`,
-                    )
-                    .join('  ')}
-                </span>
-              </li>
-            )
-          })}
+          {/* One row per exercise actually trained, in session order: an exercise swapped out
+              mid-session keeps its own sets under its own name. */}
+          {session.items
+            .flatMap((item) => {
+              const inSlot = sets.filter((s) => s.slotId === item.slotId)
+              const ids = [...new Set(inSlot.map((s) => s.exerciseId))]
+              return ids.map((exerciseId) => ({
+                key: `${item.slotId}|${exerciseId}`,
+                exerciseId,
+                done: inSlot.filter((s) => s.exerciseId === exerciseId),
+              }))
+            })
+            .map(({ key, exerciseId, done }) => {
+              if (!hasExercise(exerciseId)) return null
+              const e = exercise(exerciseId)
+              return (
+                <li key={key}>
+                  <span className={styles.exName}>{e.name}</span>
+                  <span className={`${styles.exSets} num`}>
+                    {done
+                      .map((s) =>
+                        e.load === 'time'
+                          ? `${String(s.sec ?? 0)}s`
+                          : e.load === 'reps'
+                            ? String(s.reps ?? 0)
+                            : `${String(toDisplayWeight(s.kg ?? 0, units))}×${String(s.reps ?? 0)}`,
+                      )
+                      .join('  ')}
+                  </span>
+                </li>
+              )
+            })}
         </ul>
       </Card>
       {!review ? (

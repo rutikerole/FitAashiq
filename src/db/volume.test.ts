@@ -60,7 +60,7 @@ async function train(
     for (const item of s.items) {
       await logSet(s, item, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, at + 60_000)
       const e = effort(i)
-      if (e) await setEffort(s.id, item.slotId, e, d)
+      if (e) await setEffort(s.id, item.slotId, item.exerciseId, e, d)
     }
     await finishSession(s.id, d, at + 3_600_000)
     last = s.id

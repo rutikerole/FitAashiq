@@ -236,7 +236,8 @@ const sessionSchema = v.strictObject({
     ),
     v.maxLength(20),
   ),
-  effort: v.record(text(80), v.picklist(EFFORTS)),
+  // Keys: 'slotId|exerciseId' (per exercise), or a bare slotId in sessions saved before that.
+  effort: v.record(text(160), v.picklist(EFFORTS)),
   restEndsAt: v.nullable(ts),
   restTotalSec: int(0, 86400),
   lastActivityAt: ts,

@@ -252,12 +252,9 @@ export async function exerciseHistory(
     if (session?.status !== 'done' || session.deload) continue
     const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
     const slotId = logged[0]?.slotId ?? ''
-    // The slot's rating is this exercise's only if the slot still holds it; an exercise swapped
-    // out mid-session keeps the rating it got as the RIR on its last set.
-    const stillHere = session.items.some((i) => i.slotId === slotId && i.exerciseId === exerciseId)
-    const effort = stillHere
-      ? (session.effort[slotId] ?? null)
-      : effortFromRir(logged[logged.length - 1]?.rir ?? null)
+    // Per-exercise rating; very old sessions may only have the RIR on the last set.
+    const effort =
+      effortOf(session, slotId, exerciseId) ?? effortFromRir(logged[logged.length - 1]?.rir ?? null)
     out.push({ at: session.startedAt, sets: logged, effort })
     if (out.length >= limit) break
   }
@@ -506,9 +503,30 @@ export async function startRest(
   await setRest(sessionId, now + sec * 1000, sec, d)
 }
 
+export const effortKey = (slotId: string, exerciseId: string) => `${slotId}|${exerciseId}`
+
+/**
+ * The rating given to this exercise in this slot. Ratings are per exercise, so swapping X → Y
+ * → X, or swapping after an extra set, never loses or moves one. Sessions saved before ratings
+ * were per exercise used the bare slotId: that rating belongs to the exercise the slot ended on.
+ */
+export function effortOf(
+  session: Pick<SessionRow, 'effort' | 'items'>,
+  slotId: string,
+  exerciseId: string,
+): Effort | undefined {
+  const own = session.effort[effortKey(slotId, exerciseId)]
+  if (own) return own
+  const legacy = session.effort[slotId]
+  return legacy && session.items.some((i) => i.slotId === slotId && i.exerciseId === exerciseId)
+    ? legacy
+    : undefined
+}
+
 export async function setEffort(
   sessionId: string,
   slotId: string,
+  exerciseId: string,
   effort: Effort,
   d: AppDB = defaultDb,
 ) {
@@ -516,7 +534,7 @@ export async function setEffort(
     .where('id')
     .equals(sessionId)
     .modify((s) => {
-      s.effort = { ...s.effort, [slotId]: effort }
+      s.effort = { ...s.effort, [effortKey(slotId, exerciseId)]: effort }
     })
 }
 
@@ -590,10 +608,6 @@ export async function swapInSession(
             { ...i, exerciseId, prescription, target, graduatedFrom: undefined }
           : i,
       )
-      // A rating belongs to the exercise it was given for: the new one gets its own question.
-      // (The old one keeps its rating as the RIR on its last set; see exerciseHistory.)
-      const { [slotId]: _old, ...rest } = row.effort
-      row.effort = rest
     })
 }
 
@@ -719,6 +733,26 @@ async function advanceBlockNow(sessionId: string, d: AppDB, now: number): Promis
     raised: { by: sessionId, sets: up.addedSets },
   })
   return true
+}
+
+/**
+ * The workout finished in the last `within` ms, if any. Finishing makes the live "active
+ * workout" disappear before the finish handler has navigated to its summary; whoever notices
+ * first must send the person to that summary, not home.
+ */
+export async function justFinished(
+  d: AppDB = defaultDb,
+  now = Date.now(),
+  within = 10_000,
+): Promise<SessionRow | undefined> {
+  const last = await d.sessions
+    .orderBy('startedAt')
+    .reverse()
+    .filter((s) => s.status === 'done')
+    .first()
+  return last?.endedAt != null && now - last.endedAt >= 0 && now - last.endedAt < within
+    ? last
+    : undefined
 }
 
 export async function discardSession(sessionId: string, d: AppDB = defaultDb) {

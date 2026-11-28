@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { planBlocker } from '../core/engine/context.ts'
 import { db, DEFAULT_SETTINGS } from '../db/db.ts'
-import { getActiveSession, getProfile, getSettings } from '../db/repo.ts'
+import { getActiveSession, getProfile, getSettings, justFinished } from '../db/repo.ts'
 import { Blocked } from '../modules/gym/screens/Blocked.tsx'
 import { Home } from '../modules/gym/screens/Home.tsx'
 import { setHapticsEnabled } from '../platform/haptics.ts'
@@ -127,20 +127,31 @@ function Routes() {
     // Every route is a new page for assistive tech: name it and move focus to its heading.
     const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
     document.title = `${name} · FitAashiq`
-    // Lazy screens may still be loading: retry briefly until their heading exists.
+    // Lazy screens may still be loading, and the first heading found can be the outgoing
+    // screen's. So: focus the first heading found, then for a short while re-focus the current
+    // heading whenever focus has fallen to <body> (never taking focus from anything else).
+    // Never take focus from something the person has moved to since the screen changed: only
+    // from where it was then (the button that navigated) or from <body>.
     let tries = 0
+    let focusedOnce = false
+    const startedOn = document.activeElement
     const t = setInterval(() => {
+      tries += 1
       const h1 = document.querySelector<HTMLElement>('main h1, h1')
-      if (h1 || ++tries > 30) clearInterval(t)
-      if (h1) {
+      const active = document.activeElement
+      const lost = active === null || active === document.body
+      if (h1 && active !== h1 && (lost || (!focusedOnce && active === startedOn))) {
         h1.tabIndex = -1
         h1.focus({ preventScroll: true })
+        focusedOnce = true
       }
+      if (tries >= 15) clearInterval(t)
     }, 100)
     return () => {
       clearInterval(t)
     }
-  }, [path])
+    // A resumed workout replaces the screen without a new path: treat it as a new page too.
+  }, [path, active?.id])
 
   if (!profile || !plan)
     return (
@@ -198,9 +209,13 @@ function Routes() {
  */
 function WaitForWorkout() {
   useEffect(() => {
-    void getActiveSession().then((s) => {
-      if (!s) navigate('/', { replace: true })
-    })
+    void (async () => {
+      if (await getActiveSession()) return
+      // Just finished: the finish button is on its way to the summary (after the plan update),
+      // and so is this. Racing it to Home would drop the person's summary.
+      const done = await justFinished()
+      navigate(done ? `/summary/${done.id}` : '/', { replace: true })
+    })()
   }, [])
   return <div className={styles.splash} aria-busy="true" />
 }

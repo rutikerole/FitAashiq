@@ -4,6 +4,7 @@ import { backupFileName, exportData, importBackup, MAX_BACKUP_BYTES } from './ba
 import { openDb, type AppDB } from './db.ts'
 import {
   addExtraSet,
+  effortOf,
   deleteAllData,
   discardSession,
   doneCount,
@@ -137,14 +138,14 @@ describe('repo — the core loop against a real IndexedDB (fake-indexeddb)', () 
     const item = s.items[0]
     if (!item) throw new Error('no item')
     await logSet(s, item, { kg: 40, reps: 10, sec: null, rir: 2 }, 'work', d, T0)
-    await setEffort(s.id, item.slotId, 'hard', d)
+    await setEffort(s.id, item.slotId, item.exerciseId, 'hard', d)
 
     // simulate reload: a brand-new connection to the same database
     const again = openDb(d.name)
     dbs.push(again)
     const resumed = await getActiveSession(again)
     expect(resumed?.id).toBe(s.id)
-    expect(resumed?.effort[item.slotId]).toBe('hard')
+    expect(resumed && effortOf(resumed, item.slotId, item.exerciseId)).toBe('hard')
     expect(await again.sets.where('sessionId').equals(s.id).count()).toBe(1)
 
     await discardSession(s.id, again)

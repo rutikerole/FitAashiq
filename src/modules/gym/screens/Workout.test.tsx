@@ -4,7 +4,15 @@ import { App } from '../../../app/App.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
 import { db } from '../../../db/db.ts'
-import { deleteAllData, saveProfileAndPlan } from '../../../db/repo.ts'
+import {
+  deleteAllData,
+  effortKey,
+  effortOf,
+  saveProfileAndPlan,
+  swapInSession,
+} from '../../../db/repo.ts'
+import { candidates } from '../../../core/engine/candidates.ts'
+import { contextFrom } from '../../../core/engine/context.ts'
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -113,7 +121,9 @@ test(
     await tapWhenReady(effortButton(second, 'Mushkil'))
     await waitFor(async () => {
       const row = (await db.sessions.toArray())[0]
-      expect(Object.keys(row?.effort ?? {}).sort()).toEqual(pair.map((x) => x.id).sort())
+      expect(Object.keys(row?.effort ?? {}).sort()).toEqual(
+        pair.map((x) => effortKey(x.id, x.exerciseId)).sort(),
+      )
     })
   },
 )
@@ -187,6 +197,10 @@ test('jumping between exercises never loses an effort question', { timeout: 30_0
     if (!slot) throw new Error('slot')
     const name = exercise(slot.exerciseId).name
     const card = screen.getByRole('region', { name })
+    // A pick within the double-tap window after a set counts as a ghost tap: wait it out.
+    await waitFor(() => {
+      expect(setDone().getAttribute('aria-disabled')).not.toBe('true')
+    })
     fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
     // The set panel names the exercise too (card + panel).
     await waitFor(() => {
@@ -208,7 +222,9 @@ test('jumping between exercises never loses an effort question', { timeout: 30_0
     })
   }
   const row = (await db.sessions.toArray())[0]
-  expect(Object.keys(row?.effort ?? {}).sort()).toEqual(order.map((x) => x?.id).sort())
+  expect(Object.keys(row?.effort ?? {}).sort()).toEqual(
+    order.map((x) => effortKey(x?.id ?? '', x?.exerciseId ?? '')).sort(),
+  )
   // ...and the screen follows once the last rating has rendered.
   await waitFor(() => {
     expect(screen.queryByRole('group', { name: /^How hard was / })).toBeNull()
@@ -317,9 +333,14 @@ test(
       expect(setDone().getAttribute('aria-disabled')).not.toBe('true')
     })
     const b1card = screen.getByRole('region', { name: exercise(b1.exerciseId).name })
-    // Same tick: the set is still saving when B1 is picked.
+    // The set is still saving when B1 is picked, after the double-tap window (a slow save):
+    // the frozen clock makes "after the window" deterministic.
+    const t = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
     fireEvent.click(setDone())
+    clock.mockReturnValue(t + 1000)
     fireEvent.click(within(b1card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    clock.mockRestore()
     await waitFor(async () => {
       expect((await db.sets.toArray()).filter((x) => x.slotId === a1.id)).toHaveLength(1)
     })
@@ -517,5 +538,111 @@ test(
         },
       ),
     ).toBeTruthy()
+  },
+)
+
+test(
+  'a deliberate blur followed at once by a render does not pull focus back into the panel',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const other = plan.days[0]?.slots[1]
+    if (!other) throw new Error('need two exercises')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    // The set panel appears once the logged sets have loaded.
+    const done = await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    done.focus()
+    done.blur() // the user leaves the panel on purpose
+    // …and a render lands in the same tick (picking another exercise re-renders the panel).
+    const card = screen.getByRole('region', { name: exercise(other.exerciseId).name })
+    fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await new Promise((r) => setTimeout(r, 400))
+    expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(false)
+  },
+)
+
+test(
+  'ghost taps: the second touch of a double tap on Skip lands on nothing',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const other = plan.days[0]?.slots[1]
+    if (!other) throw new Error('need two exercises')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    await tapWhenReady(setDone)
+    const skip = await screen.findByRole(
+      'button',
+      { name: 'Skip: end rest now' },
+      { timeout: 5000 },
+    )
+    await waitFor(() => {
+      expect(skip.getAttribute('aria-disabled')).not.toBe('true')
+    })
+    const t = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
+    try {
+      fireEvent.click(skip)
+      // The rest bar has closed; the second touch lands on another card's set.
+      const card = screen.getByRole('region', { name: exercise(other.exerciseId).name })
+      fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+      await new Promise((r) => setTimeout(r, 150))
+      // The panel did not switch: it still shows the first exercise's next set.
+      expect(screen.getByText(/^Set 2 of \d+/)).toBeTruthy()
+    } finally {
+      clock.mockRestore()
+    }
+  },
+)
+
+test(
+  'an exercise swapped out mid-session is asked about and listed under its own name',
+  { timeout: 30_000 },
+  async () => {
+    const profile = makeProfile({ nickname: 'Rutu', sessionMinutes: 60 })
+    const plan = await saveProfileAndPlan(profile)
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('empty day')
+    const x = exercise(slot.exerciseId)
+    const y = candidates(slot.region, slot.role, contextFrom(profile)).find((e) => e.id !== x.id)
+    if (!y) throw new Error('no alternative')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    await tapWhenReady(setDone) // one set of X, then X is swapped out for Y
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    const row = (await db.sessions.toArray())[0]
+    if (!row) throw new Error('no session')
+    await swapInSession(row, plan, slot.id, y.id, 'metric')
+    const ask = await screen.findByRole(
+      'group',
+      { name: `How hard was ${x.name}` },
+      {
+        timeout: 5000,
+      },
+    )
+    await tapWhenReady(effortButton(ask, 'Mushkil'))
+    await waitFor(async () => {
+      const r = (await db.sessions.toArray())[0]
+      expect(r && effortOf(r, slot.id, x.id)).toBe('hard')
+    })
+    // Log one set of Y too, then finish: the summary lists X and Y separately.
+    await tapWhenReady(() => screen.getByRole('button', { name: 'Skip: end rest now' }))
+    await screen.findByText(new RegExp(`^Set 1 of`), {}, { timeout: 5000 })
+    await tapWhenReady(setDone)
+    await waitFor(async () => {
+      expect(await db.sets.count()).toBe(2)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Haan, finish karo' }))
+    // The Summary screen loads lazily; its first load under coverage includes instrumenting it.
+    const list = await screen.findByText('Exercises', {}, { timeout: 20_000 })
+    const card = list.closest('section, div') ?? document.body
+    await waitFor(() => {
+      expect(within(card as HTMLElement).getByText(x.name)).toBeTruthy()
+      expect(within(card as HTMLElement).getByText(y.name)).toBeTruthy()
+    })
   },
 )

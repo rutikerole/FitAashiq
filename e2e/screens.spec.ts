@@ -76,6 +76,11 @@ test('key screens', async ({ page }) => {
   await page.waitForTimeout(1200)
   await shot(page, '11-workout-rest-timer')
   await page.getByRole('button', { name: 'Skip: end rest now' }).click()
+  // Taps within the double-tap window after Skip are ghost taps (ADR-025): wait it out.
+  await expect(page.getByRole('button', { name: /Set done/ })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
   await page.locator('main section').first().getByRole('button').first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.waitForTimeout(900)

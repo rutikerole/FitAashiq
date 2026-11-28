@@ -6,9 +6,11 @@ import { candidates } from '../core/engine/candidates.ts'
 import { contextFrom } from '../core/engine/context.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup, migrate } from './backup.ts'
+import type { Plan } from '../core/types.ts'
 import { openDb, type AppDB } from './db.ts'
 import {
   addExtraSet,
+  effortOf,
   setEffort,
   exerciseHistory,
   finishErrorText,
@@ -569,7 +571,7 @@ test('a swap gives the new exercise its own rating; the old one keeps its rating
     T0 + 1,
   )
   // What the logger does on "Fail hua": rate the slot and record RIR 0 on the last set.
-  await setEffort(s.id, item.slotId, 'fail', d)
+  await setEffort(s.id, item.slotId, oldId, 'fail', d)
   await d.sets.update(set.id, { rir: 0 })
   const alt = candidates(item.region, item.role, contextFrom(profile)).find((e) => e.id !== oldId)
   if (!alt) throw new Error('no alternative')
@@ -580,8 +582,69 @@ test('a swap gives the new exercise its own rating; the old one keeps its rating
   const swapped = (await getActiveSession(d))?.items[0]
   if (!swapped) throw new Error('no item')
   await logSet(row, swapped, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, T0 + 2)
-  await setEffort(s.id, item.slotId, 'right', d)
+  await setEffort(s.id, item.slotId, alt.id, 'right', d)
   await finishSession(s.id, d, T0 + HOUR)
   expect((await exerciseHistory(oldId, 1, d))[0]?.effort).toBe('fail')
   expect((await exerciseHistory(alt.id, 1, d))[0]?.effort).toBe('right')
+})
+
+describe('ratings are per exercise (pass 23)', () => {
+  async function ratedThenSwapped() {
+    const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 60 })
+    const d = fresh()
+    const plan = await saveProfileAndPlan(profile, d, T0)
+    const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const item = s.items[0]
+    if (!item) throw new Error('empty session')
+    const x = item.exerciseId
+    const y = candidates(item.region, item.role, contextFrom(profile)).find((e) => e.id !== x)?.id
+    if (!y) throw new Error('no alternative')
+    await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: null }, 'work', d, T0 + 1)
+    await setEffort(s.id, item.slotId, x, 'fail', d)
+    return { d, plan, s, item, x, y }
+  }
+  const swap = async (d: AppDB, plan: Plan, slotId: string, to: string) => {
+    const row = await getActiveSession(d)
+    if (!row) throw new Error('no session')
+    await swapInSession(row, plan, slotId, to, 'metric', d)
+  }
+
+  test('a swap keeps a "fail" in the session, so block recovery still sees it', async () => {
+    const { d, plan, item, y } = await ratedThenSwapped()
+    await swap(d, plan, item.slotId, y)
+    expect(Object.values((await getActiveSession(d))?.effort ?? {})).toContain('fail')
+  })
+
+  test('X → Y → X keeps X’s rating', async () => {
+    const { d, plan, s, item, x, y } = await ratedThenSwapped()
+    await swap(d, plan, item.slotId, y)
+    await swap(d, plan, item.slotId, x)
+    const row = await getActiveSession(d)
+    if (!row) throw new Error('no session')
+    expect(effortOf(row, item.slotId, x)).toBe('fail')
+    expect(effortOf(row, item.slotId, y)).toBeUndefined()
+    await finishSession(s.id, d, T0 + HOUR)
+    expect((await exerciseHistory(x, 1, d))[0]?.effort).toBe('fail')
+  })
+
+  test('rating, an extra set, then a swap keeps the rating', async () => {
+    const { d, plan, s, item, x, y } = await ratedThenSwapped()
+    await addExtraSet(s.id, item.slotId, 1, d)
+    const row = await getActiveSession(d)
+    const extra = row?.items[0]
+    if (!row || !extra) throw new Error('no session')
+    await logSet(row, extra, { kg: 40, reps: 7, sec: null, rir: null }, 'work', d, T0 + 2)
+    await swap(d, plan, item.slotId, y)
+    await finishSession(s.id, d, T0 + HOUR)
+    expect((await exerciseHistory(x, 1, d))[0]?.effort).toBe('fail')
+  })
+
+  test('sessions saved with bare slot keys still read correctly', () => {
+    const legacy = {
+      effort: { s1: 'hard' as const },
+      items: [{ slotId: 's1', exerciseId: 'goblet-squat' }],
+    } as unknown as Parameters<typeof effortOf>[0]
+    expect(effortOf(legacy, 's1', 'goblet-squat')).toBe('hard')
+    expect(effortOf(legacy, 's1', 'barbell-back-squat')).toBeUndefined() // swapped out earlier
+  })
 })

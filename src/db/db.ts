@@ -72,6 +72,10 @@ export interface SessionRow {
   /** Extra kit chosen for an "aaj ghar pe" session. */
   atHomeExtras?: EquipmentId[]
   items: SessionItem[]
+  /**
+   * Plain-word ratings, keyed 'slotId|exerciseId' so a swap never moves a rating onto another
+   * exercise. Sessions saved before that use bare slotIds: see effortOf.
+   */
   effort: Record<string, Effort>
   restEndsAt: number | null
   restTotalSec: number
