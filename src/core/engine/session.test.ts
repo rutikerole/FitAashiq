@@ -37,6 +37,13 @@ describe('blockPosition (ADR-008)', () => {
     expect(blockPosition(p, 43 + 18)).toMatchObject({ block: 4, blockJustCompleted: true })
   })
 
+  test('a second early deload keeps counting from the shifted block boundaries', () => {
+    // First early deload at 5: block 1 starts at 8. A second one at 8 must stay in block 1.
+    const second = { ...plan, manualDeloadAt: 8, manualDeloadBlock: 1 }
+    expect(blockPosition(second, 8)).toMatchObject({ block: 1, deload: true })
+    expect(blockPosition(second, 11)).toMatchObject({ block: 2, week: 0, blockJustCompleted: true })
+  })
+
   test('a manual deload takes one rotation, then a fresh block starts', () => {
     const p = { ...plan, manualDeloadAt: 7 }
     expect(blockPosition(p, 6).deload).toBe(false)

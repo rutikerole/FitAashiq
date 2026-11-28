@@ -124,7 +124,12 @@ export async function saveProfileAndPlan(
     ...fresh,
     ...(carried > 0 ? { carriedSessions: carried } : {}),
     ...(sameShape && previous.manualDeloadAt !== undefined
-      ? { manualDeloadAt: previous.manualDeloadAt }
+      ? {
+          manualDeloadAt: previous.manualDeloadAt,
+          ...(previous.manualDeloadBlock !== undefined
+            ? { manualDeloadBlock: previous.manualDeloadBlock }
+            : {}),
+        }
       : {}),
     ...(opts.raised ? { volumeRaised: opts.raised } : {}),
     days: fresh.days.map((day) => ({
@@ -193,8 +198,14 @@ export async function doneCount(planId: string, d: AppDB = defaultDb): Promise<n
 
 export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
   const plan = await d.plans.get(planId)
-  const count = (await doneCount(planId, d)) + (plan?.carriedSessions ?? 0)
-  await d.plans.update(planId, { manualDeloadAt: count })
+  if (!plan) throw new Error('startManualDeload: no such plan')
+  const done = await doneCount(planId, d)
+  // Remember which block this deload ends: an earlier early deload shifted the boundaries.
+  const { block } = blockPosition(plan, done)
+  await d.plans.update(planId, {
+    manualDeloadAt: done + (plan.carriedSessions ?? 0),
+    manualDeloadBlock: block,
+  })
 }
 
 // ---------- History ----------
@@ -594,7 +605,27 @@ export async function finishSession(sessionId: string, d: AppDB = defaultDb, now
       })),
     })
   })
-  await advanceBlock(sessionId, d, now)
+  // The workout is saved at this point; a failure past here must say so, not hide it.
+  try {
+    await advanceBlock(sessionId, d, now)
+  } catch (cause) {
+    throw new PlanUpdateError(cause)
+  }
+}
+
+/** The workout was saved, but moving the plan on to its next block failed. */
+export class PlanUpdateError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+    this.name = 'PlanUpdateError'
+  }
+}
+
+/** A user-facing sentence for a failed finish (the workout may or may not be saved). */
+export function finishErrorText(e: unknown): string {
+  return e instanceof PlanUpdateError
+    ? `Workout saved. Updating the plan for the next block failed (${e.message}); finish your next block to try again.`
+    : `Workout save nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`
 }
 
 /** Share of rated exercises in a block that may be "fail" for the block to count as recovered. */

@@ -32,7 +32,9 @@ import {
   deleteSet,
   discardSession,
   finishSession,
+  finishErrorText,
   logSet,
+  PlanUpdateError,
   setEffort,
   setRest,
   setSlotExercise,
@@ -711,10 +713,17 @@ export function Workout({ session }: { session: SessionRow }) {
               size="hero"
               block
               onClick={() => {
-                void finishSession(session.id).then(() => {
-                  haptic('success')
-                  navigate(`/summary/${session.id}`, { replace: true })
-                })
+                void finishSession(session.id).then(
+                  () => {
+                    haptic('success')
+                    navigate(`/summary/${session.id}`, { replace: true })
+                  },
+                  (e: unknown) => {
+                    toast(finishErrorText(e), 'plain')
+                    if (e instanceof PlanUpdateError)
+                      navigate(`/summary/${session.id}`, { replace: true })
+                  },
+                )
               }}
             >
               Haan, finish karo

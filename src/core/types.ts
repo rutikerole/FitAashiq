@@ -241,6 +241,8 @@ export interface Plan {
   warnings: Note<WarningId>[]
   /** Completed-session count at which the user started an early deload week, if they did. */
   manualDeloadAt?: number
+  /** The block that early deload ended (blocks after a deload no longer start on multiples). */
+  manualDeloadBlock?: number
   /** Sessions completed on the plan this one replaced (same split): the block continues. */
   carriedSessions?: number
   /** One-set volume steps earned by recovering well from past blocks (ADR-026). */

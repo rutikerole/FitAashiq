@@ -8,14 +8,17 @@ import { openDb, type AppDB } from './db.ts'
 import {
   addExtraSet,
   exerciseHistory,
+  finishErrorText,
   finishSession,
   getActivePlan,
   getActiveSession,
   logSet,
   pauseWeek,
+  PlanUpdateError,
   saveProfileAndPlan,
   setRest,
   setSlotExercise,
+  startManualDeload,
   startSession,
   swapInSession,
 } from './repo.ts'
@@ -510,4 +513,38 @@ test('the quick workout keeps the most important lifts by role, not the first th
   const rank = { main: 0, secondary: 1, accessory: 2 }
   const best = [...day.slots].sort((a, b) => rank[a.role] - rank[b.role]).slice(0, 3)
   expect(s.items.map((i) => i.slotId).sort()).toEqual(best.map((x) => x.id).sort())
+})
+
+test('two early deloads never make the block number go backwards', async () => {
+  // Intermediate, 3 days: 18-session blocks.
+  const profile = makeProfile({ daysPerWeek: 3, experience: 'intermediate' })
+  const d = fresh()
+  await saveProfileAndPlan(profile, d, T0)
+  let last = -1
+  const step = async (deloadAt: Set<number>, total: number) => {
+    for (let i = 0; i < total; i++) {
+      const plan = await getActivePlan(d)
+      if (!plan) throw new Error('no plan')
+      const done = await d.sessions.where('status').equals('done').count()
+      if (deloadAt.has(done)) await startManualDeload(plan.id, d)
+      const fresh = await getActivePlan(d)
+      if (!fresh) throw new Error('no plan')
+      const s = await startSession({ plan: fresh, profile, units: 'metric' }, d, T0 + i * HOUR)
+      expect(s.block).toBeGreaterThanOrEqual(last)
+      last = s.block
+      const item = s.items[0]
+      if (!item) throw new Error('empty')
+      await logSet(s, item, { kg: 20, reps: 8, sec: null, rir: null }, 'work', d, T0 + i * HOUR + 1)
+      await finishSession(s.id, d, T0 + i * HOUR + 2)
+    }
+  }
+  await step(new Set([5, 8, 30]), 40)
+  expect(last).toBeGreaterThanOrEqual(2)
+})
+
+test('a failed finish says whether the workout was saved', () => {
+  expect(finishErrorText(new PlanUpdateError(new Error('disk full')))).toMatch(
+    /^Workout saved\. Updating the plan .*disk full/,
+  )
+  expect(finishErrorText(new Error('quota'))).toMatch(/^Workout save nahi hua \(quota\)/)
 })

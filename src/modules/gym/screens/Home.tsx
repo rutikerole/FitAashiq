@@ -10,7 +10,8 @@ import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
-import { discardSession, finishSession, startSession } from '../../../db/repo.ts'
+import { discardSession, finishErrorText, finishSession, startSession } from '../../../db/repo.ts'
+import { useToast } from '../../../ui/components/toastContext.ts'
 import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { haptic } from '../../../platform/haptics.ts'
 import { unlockAudio } from '../../../platform/sound.ts'
@@ -46,6 +47,7 @@ function moodFor(
 
 export function Home() {
   const { profile, plan, settings, active } = useApp()
+  const toast = useToast()
   const stats = useStats()
   const now = useNow(60_000)
   const activeSets = useLiveQuery(
@@ -123,7 +125,11 @@ export function Home() {
             <Button
               variant="secondary"
               block
-              onClick={() => void finishSession(active.id, undefined, active.lastActivityAt)}
+              onClick={() => {
+                finishSession(active.id, undefined, active.lastActivityAt).catch((e: unknown) => {
+                  toast(finishErrorText(e), 'plain')
+                })
+              }}
             >
               Purana hai: finish it as it was
             </Button>

@@ -181,6 +181,7 @@ const planSchema = v.strictObject({
   reasons: v.pipe(v.array(reasonNote), v.maxLength(40)),
   warnings: v.pipe(v.array(warningNote), v.maxLength(40)),
   manualDeloadAt: v.optional(int(0, 100000)),
+  manualDeloadBlock: v.optional(int(0, 10000)),
   carriedSessions: v.optional(int(0, 100000)),
   volumeStep: v.optional(int(0, 20)),
   volumeRaised: v.optional(v.strictObject({ by: id, sets: int(1, 200) })),
