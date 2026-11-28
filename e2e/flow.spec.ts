@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectClean, guard, onboard } from './helpers.ts'
+import { expectClean, guard, onboard, sheetSettled } from './helpers.ts'
 
 test('first run: onboarding → plan → why → swap → workout → summary → progress, offline-ready', async ({
   page,
@@ -22,6 +22,7 @@ test('first run: onboarding → plan → why → swap → workout → summary �
   await firstSlot.click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByText('Every option here trains the same region')).toBeVisible()
+  await sheetSettled(page)
   const option = sheet.locator('ul li button:not([aria-current])').first()
   const chosen = (await option.locator('span span').first().textContent()) ?? ''
   await option.click()
@@ -51,6 +52,7 @@ test('first run: onboarding → plan → why → swap → workout → summary �
   await expect(page.getByRole('button', { name: /set 2 done/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await sheetSettled(page)
   await page.getByRole('button', { name: 'Haan, finish karo' }).click()
   await expect(page.getByText('Date poori hui')).toBeVisible()
   await expect(page.locator('dd').nth(1)).toHaveText('2')
@@ -80,6 +82,7 @@ test('under-13s are stopped and nothing is stored', async ({ page }) => {
   await page.getByRole('button', { name: 'Chalo, shuru karein' }).click()
   await page.getByRole('button', { name: 'Aage chalo' }).click()
   await page.getByRole('button', { name: /Age: 25/ }).click()
+  await sheetSettled(page)
   for (const k of ['Delete', 'Delete', '1', '2'])
     await page.getByRole('dialog').getByRole('button', { name: k, exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()

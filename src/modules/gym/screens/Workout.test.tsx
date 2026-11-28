@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../../app/App.tsx'
+import { SHEET_GUARD_MS } from '../../../ui/components/Sheet.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
 import { db } from '../../../db/db.ts'
@@ -636,13 +637,83 @@ test(
       expect(await db.sets.count()).toBe(2)
     })
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Haan, finish karo' }))
+    const haan = await screen.findByRole('button', { name: 'Haan, finish karo' })
+    // A sheet ignores clicks for a moment after it opens (double-tap guard): read, then tap.
+    await new Promise((r) => setTimeout(r, SHEET_GUARD_MS + 50))
+    fireEvent.click(haan)
     // The Summary screen loads lazily; its first load under coverage includes instrumenting it.
     const list = await screen.findByText('Exercises', {}, { timeout: 20_000 })
     const card = list.closest('section, div') ?? document.body
     await waitFor(() => {
       expect(within(card as HTMLElement).getByText(x.name)).toBeTruthy()
       expect(within(card as HTMLElement).getByText(y.name)).toBeTruthy()
+    })
+  },
+)
+
+test(
+  'a blur to the page, then a tap without focus (iOS), does not pull focus back',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    await tapWhenReady(setDone)
+    const minus = await screen.findByRole(
+      'button',
+      { name: '−15: rest 15 seconds less' },
+      {
+        timeout: 5000,
+      },
+    )
+    await waitFor(() => {
+      expect(minus.getAttribute('aria-disabled')).not.toBe('true')
+    })
+    minus.focus()
+    minus.blur() // focus is on <body>: the person left the panel
+    await new Promise((r) => setTimeout(r, 0))
+    // Skip is tapped without taking focus (iOS Safari): the rest bar, and −15 with it, goes.
+    fireEvent.click(screen.getByRole('button', { name: 'Skip: end rest now' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(false)
+  },
+)
+
+test(
+  'keyboard users are taken to a rating question when it appears',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('empty day')
+    const name = exercise(slot.exerciseId).name
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    const card = await screen.findByRole('region', { name })
+    for (let left = slot.sets; left > 1; left--) {
+      fireEvent.click(within(card).getByRole('button', { name: `Remove a set from ${name}` }))
+      await waitFor(() => {
+        expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
+      })
+    }
+    const done = await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    await waitFor(() => {
+      expect(done.getAttribute('aria-disabled')).not.toBe('true')
+    })
+    done.focus()
+    fireEvent.keyDown(done, { key: 'Enter' }) // a keyboard user
+    fireEvent.click(done)
+    const group = await screen.findByRole(
+      'group',
+      { name: `How hard was ${name}` },
+      { timeout: 5000 },
+    )
+    await waitFor(() => {
+      expect(group.contains(document.activeElement)).toBe(true)
     })
   },
 )

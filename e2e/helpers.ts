@@ -81,6 +81,16 @@ export async function quickWorkout(page: Page, sets = 1, bumpWeight = false) {
     await page.getByRole('button', { name: 'Skip: end rest now' }).click()
   }
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await sheetSettled(page)
   await page.getByRole('button', { name: 'Haan, finish karo' }).click()
   await expect(page.getByText(/Date poori hui|Hafte ka vaada poora/)).toBeVisible()
+}
+
+/**
+ * A sheet ignores clicks for SHEET_GUARD_MS after it opens (the second touch of the double tap
+ * that opened it): wait like a person reading it before tapping inside.
+ */
+export async function sheetSettled(page: Page) {
+  await expect(page.getByRole('dialog').last()).toBeVisible()
+  await page.waitForTimeout(400)
 }

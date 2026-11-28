@@ -32,6 +32,7 @@ import {
   deleteSet,
   discardSession,
   finishSession,
+  effortKey,
   effortOf,
   finishErrorText,
   logSet,
@@ -42,9 +43,11 @@ import {
   setSlotExercise,
   swapInSession,
   updateSet,
+  updateSettings,
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
+import { requestPersistence } from '../../../platform/storage.ts'
 import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { chime } from '../../../platform/sound.ts'
 import { useWakeLock } from '../../../platform/wakeLock.ts'
@@ -312,9 +315,20 @@ export function Workout({ session }: { session: SessionRow }) {
       if (ev.target instanceof Element)
         lastFocused.current = { el: ev.target, inDock: dock.current?.contains(ev.target) ?? false }
     }
+    // A blur to <body> fires no focusin: forget the control if it is still on the page (the
+    // person left it). If it was removed instead, the layout effect below has already run.
+    const onOut = (ev: FocusEvent) => {
+      const left = ev.target
+      queueMicrotask(() => {
+        if (left instanceof Element && left.isConnected && lastFocused.current?.el === left)
+          lastFocused.current = null
+      })
+    }
     document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
     return () => {
       document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
     }
   }, [])
   // A layout effect: it runs in the same task as the DOM change, so nothing else (the route's
@@ -460,6 +474,32 @@ export function Workout({ session }: { session: SessionRow }) {
     .filter((t) => t.finished && !effortOf(session, t.slotId, t.exerciseId))
     .sort((a, b) => b.at - a.at)
   const effortTarget = pendingEffort[0] ?? null
+
+  // Keyboard users would have to Shift+Tab a long way to the rating question that just
+  // appeared: take them to it. Pointer users keep their focus (a moving focus ring is noise).
+  const keyboardUser = useRef(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') keyboardUser.current = true
+    }
+    const onPointer = () => {
+      keyboardUser.current = false
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('pointerdown', onPointer, true)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('pointerdown', onPointer, true)
+    }
+  }, [])
+  const askKey = effortTarget ? effortKey(effortTarget.slotId, effortTarget.exerciseId) : ''
+  const asking = askKey !== '' && (resting || !current)
+  useEffect(() => {
+    if (!asking || !keyboardUser.current) return
+    dock.current
+      ?.querySelector<HTMLElement>('[role="group"][aria-label^="How hard was"] button')
+      ?.focus()
+  }, [asking, askKey])
 
   function saveEffort(eff: Effort) {
     // The next question appears in the same place: a double tap must not answer it too.
@@ -647,7 +687,8 @@ export function Workout({ session }: { session: SessionRow }) {
                 </p>
               ) : null}
               <ol className={styles.sets}>
-                {Array.from({ length: total }, (_, i) => {
+                {/* Every logged set is shown, even if the plan says fewer. */}
+                {Array.from({ length: Math.max(total, done.length) }, (_, i) => {
                   const s = done[i]
                   const label = s
                     ? setText(s, e, units)
@@ -943,6 +984,13 @@ export function Workout({ session }: { session: SessionRow }) {
                   () => {
                     haptic('success')
                     navigate(`/summary/${session.id}`, { replace: true })
+                    // Ask once more not to have our data evicted, now that there is real
+                    // history to lose (browsers decide on engagement; the first ask, at
+                    // onboarding, often comes too early). Only once: Firefox shows a prompt.
+                    if (!settings.persistAsked) {
+                      void updateSettings({ persistAsked: true })
+                      void requestPersistence()
+                    }
                   },
                   (e: unknown) => {
                     toast(finishErrorText(e), 'plain')
@@ -971,6 +1019,8 @@ export function Workout({ session }: { session: SessionRow }) {
               variant="danger"
               block
               onClick={() => {
+                // Deletes the whole workout: never on the second touch of a double tap.
+                if (isCooling()) return
                 void discardSession(session.id).then(() => {
                   navigate('/', { replace: true })
                 })
@@ -986,6 +1036,8 @@ export function Workout({ session }: { session: SessionRow }) {
               type="button"
               className={styles.discardLink}
               onClick={() => {
+                if (isCooling()) return
+                cool() // the red delete button appears where this tap's double would land
                 setConfirmDiscard(true)
               }}
             >

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { guard, expectClean, quickWorkout } from './helpers.ts'
+import { guard, expectClean, quickWorkout, sheetSettled } from './helpers.ts'
 
 // Captures the key screens into docs/screens/ by driving the real app like a user would.
 const shot = (page: Page, name: string) =>
@@ -87,6 +87,7 @@ test('key screens', async ({ page }) => {
   await shot(page, '12-exercise-demo-and-cues')
   await page.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await sheetSettled(page)
   await page.getByRole('button', { name: 'Haan, finish karo' }).click()
   await expect(page.getByText(/Date poori hui/)).toBeVisible()
 
@@ -104,6 +105,7 @@ test('key screens', async ({ page }) => {
   await page.getByRole('button', { name: 'Aage badho' }).click()
   await page.getByRole('button', { name: 'Skip: end rest now' }).click()
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await sheetSettled(page)
   await page.getByRole('button', { name: 'Haan, finish karo' }).click()
   await expect(page.getByText('Naye records')).toBeVisible()
   await page.waitForTimeout(700)

@@ -2,7 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { planBlocker } from '../core/engine/context.ts'
 import { db, DEFAULT_SETTINGS } from '../db/db.ts'
-import { getActiveSession, getProfile, getSettings, justFinished } from '../db/repo.ts'
+import {
+  getActiveSession,
+  getProfile,
+  getSettings,
+  justFinished,
+  resumePendingAdvance,
+} from '../db/repo.ts'
 import { Blocked } from '../modules/gym/screens/Blocked.tsx'
 import { Home } from '../modules/gym/screens/Home.tsx'
 import { setHapticsEnabled } from '../platform/haptics.ts'
@@ -88,6 +94,13 @@ export function App() {
       },
     [data],
   )
+
+  // A kill between "workout saved" and "plan moved on" must not cost a block's volume raise.
+  useEffect(() => {
+    void resumePendingAdvance().catch(() => {
+      // Retried on the next launch; nothing the person can do about it now.
+    })
+  }, [])
 
   const { haptics, sound, motion } = value.settings
   useEffect(() => {

@@ -84,7 +84,7 @@ function Pad({
       <div className={styles.grid}>
         {keys.map((k, i) =>
           k === '' ? (
-            <span key={i} />
+            <span key={`empty-${String(i)}`} />
           ) : (
             <button
               key={k}

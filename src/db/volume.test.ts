@@ -15,6 +15,7 @@ import {
   finishSession,
   getActivePlan,
   logSet,
+  resumePendingAdvance,
   saveProfileAndPlan,
   setEffort,
   startManualDeload,
@@ -253,4 +254,31 @@ describe('advancing a block', () => {
     expect(await d.plans.count()).toBe(plansBefore + 1)
     expect((await getActivePlan(d))?.volumeRaised?.by).toBe(s.id)
   })
+})
+
+test('a kill between "workout saved" and "plan moved on" is repaired on the next launch', async () => {
+  const d = fresh()
+  const profile = lifter()
+  await saveProfileAndPlan(profile, d, T0)
+  await train(d, profile, 17, () => 'right')
+  // The 18th session (end of the block) is saved as done, then the app dies before advanceBlock.
+  const plan = await getActivePlan(d)
+  if (!plan) throw new Error('no plan')
+  const at = T0 + 40 * DAY
+  const s = await startSession({ plan, profile, units: 'metric' }, d, at)
+  for (const item of s.items) {
+    await logSet(s, item, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, at + 60_000)
+    await setEffort(s.id, item.slotId, item.exerciseId, 'right', d)
+  }
+  await d.sessions.update(s.id, { status: 'done', endedAt: at + 3_600_000, restEndsAt: null })
+  expect((await getActivePlan(d))?.volumeStep).toBeUndefined()
+  // Next launch:
+  await resumePendingAdvance(d, at + 7_200_000)
+  const after = await getActivePlan(d)
+  expect(after?.volumeStep).toBeGreaterThanOrEqual(1)
+  expect(after?.volumeRaised?.by).toBe(s.id)
+  // Idempotent: another launch changes nothing.
+  const plans = await d.plans.count()
+  await resumePendingAdvance(d, at + 9_000_000)
+  expect(await d.plans.count()).toBe(plans)
 })

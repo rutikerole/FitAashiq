@@ -546,22 +546,32 @@ export async function addExtraSet(
   delta: 1 | -1,
   d: AppDB = defaultDb,
 ) {
-  await d.sessions
-    .where('id')
-    .equals(sessionId)
-    .modify((s) => {
-      s.items = s.items.map((i) =>
-        i.slotId === slotId
-          ? {
-              ...i,
-              extraSets: Math.min(
-                MAX_EXTRA_SETS,
-                Math.max(-i.prescription.sets + 1, i.extraSets + delta),
-              ),
-            }
-          : i,
-      )
-    })
+  await d.transaction('rw', [d.sessions, d.sets], async () => {
+    const session = await d.sessions.get(sessionId)
+    const item = session?.items.find((i) => i.slotId === slotId)
+    if (!item) return
+    // Never plan fewer sets than are already logged (a double-tapped "− Set" on a slow phone
+    // could otherwise hide a logged set), and never fewer than one.
+    const logged = await d.sets
+      .where('sessionId')
+      .equals(sessionId)
+      .filter((x) => x.slotId === slotId && x.exerciseId === item.exerciseId && x.kind === 'work')
+      .count()
+    const floor = Math.max(1, logged) - item.prescription.sets
+    await d.sessions
+      .where('id')
+      .equals(sessionId)
+      .modify((s) => {
+        s.items = s.items.map((i) =>
+          i.slotId === slotId
+            ? {
+                ...i,
+                extraSets: Math.min(MAX_EXTRA_SETS, Math.max(floor, i.extraSets + delta)),
+              }
+            : i,
+        )
+      })
+  })
 }
 
 /** "Sirf aaj" swap: only this session changes; the prescription follows the new exercise. */
@@ -733,6 +743,21 @@ async function advanceBlockNow(sessionId: string, d: AppDB, now: number): Promis
     raised: { by: sessionId, sets: up.addedSets },
   })
   return true
+}
+
+/**
+ * Finishing saves the workout, then moves the plan on at a block boundary, in two steps. If
+ * the app is killed in between, the raise would be lost for good: on launch, re-run the second
+ * step for the latest finished workout. advanceBlock is idempotent (it does nothing once the
+ * plan has moved on, or when the block doesn't qualify), so this is safe to call every launch.
+ */
+export async function resumePendingAdvance(d: AppDB = defaultDb, now = Date.now()) {
+  const last = await d.sessions
+    .orderBy('startedAt')
+    .reverse()
+    .filter((s) => s.status === 'done')
+    .first()
+  if (last) await advanceBlock(last.id, d, now)
 }
 
 /**

@@ -648,3 +648,20 @@ describe('ratings are per exercise (pass 23)', () => {
     expect(effortOf(legacy, 's1', 'barbell-back-squat')).toBeUndefined() // swapped out earlier
   })
 })
+
+test('"− Set" never plans fewer sets than are already logged (double tap on a slow phone)', async () => {
+  const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 60 })
+  const d = fresh()
+  const plan = await saveProfileAndPlan(profile, d, T0)
+  const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+  const item = s.items.find((i) => i.prescription.sets >= 3)
+  if (!item) throw new Error('need a 3-set exercise')
+  await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: null }, 'work', d, T0 + 1)
+  await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: null }, 'work', d, T0 + 2)
+  // Two taps that both passed the screen's "more planned than done" check.
+  await Promise.all([addExtraSet(s.id, item.slotId, -1, d), addExtraSet(s.id, item.slotId, -1, d)])
+  const row = await getActiveSession(d)
+  const after = row?.items.find((i) => i.slotId === item.slotId)
+  if (!after) throw new Error('no item')
+  expect(after.prescription.sets + after.extraSets).toBe(2)
+})
