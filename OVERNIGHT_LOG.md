@@ -527,3 +527,28 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **604 tests**, initial JS **149.9 / 160 KB**, **6/6** end-to-end tests. Five more full-suite runs under coverage passed, and end-to-end passed 3 more times.
+
+### Verification passes 30–31 (no data loss; remaining step-swap gaps closed)
+
+- **Pass 31** was fuzzing and a review.
+  - **UI:** 30 sessions. 270 ghost taps at 40–120 ms caused **0** writes or navigations, and **0** of 122 keyboard clicks were swallowed.
+  - **Lifecycle:** 30 seeds with 477 kills, 351 rebuilds and 63 deloads. Raises came exactly once per block.
+  - **The `detail === 0` keyboard exemption** was judged about 85–90% safe: real taps report a tap count of at least 1 on Android Chrome and iOS Safari.
+
+  It found:
+  - **An owed raise could still be lost** if completing it fails _inside_ a rebuild or deload: afterwards there is nothing left to retry against. It now retries once in place. If storage fails twice, the person's action still goes ahead and that one block's +1-set raise is forgone. That choice is documented in code; losing a raise beats blocking a health update.
+  - **Export** had lost its in-flight check, so a slow export could repeat, and a failed check couldn't be retried for 1.5 s. Fixed: no repeat while one is running, and the repeat guard arms only after a successful export.
+  - **Under StrictMode (development only),** every sheet armed the guard on mount. The step comparison now uses the previous key.
+  - **The swap sheet's own guard** ate keyboard clicks. It now uses the same keyboard exemption.
+
+- **Pass 30** was the whole app on a throttled phone: 45 screen and sheet states double-tapped, deliberate taps at 250/300/400/600 ms all counted, a full keyboard run, screen reader, backup, 12 kills and offline. **No data lost or duplicated.** It found:
+  - **"Aaj ghar pe":** choosing a kit changed the sheet's height, so the second touch picked a different kit.
+  - **"Back to options" in the swap sheet** let the second touch pick an option.
+  - Both sheets now pass `stepKey`, so any content change re-arms their guard.
+  - **Focus fell to `<body>`** after a swap-step change. It now moves to the new step's first control.
+  - **Closing the PR overlay** didn't arm the guard. It does now.
+  - **Enter in the nickname field** didn't advance. It does now.
+  - **Kept as designed:** a Skip-rest tap 320 ms after "Set done" is ignored by the logger's 350 ms guard, which dims while active.
+- **One more environment stall.** A `check-all` run stalled for 35 minutes, two end-to-end tests taking about 17 minutes each, and two coverage runs had failures in the same window. Straight afterwards, with no code change, coverage passed 3 of 3, end-to-end passed 6 of 6 in 1.3 minutes, and `check-all` passed. Same pattern as the earlier stalls; recorded rather than hidden.
+
+`npm run check-all` exit 0: **608 tests**, initial JS **149.9 / 160 KB**, **6/6** end-to-end tests.
