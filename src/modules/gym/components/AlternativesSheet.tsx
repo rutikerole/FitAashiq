@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import {
   candidates,
@@ -43,6 +44,9 @@ export function AlternativesSheet({
   onPick: (exerciseId: string, scope: SwapScope) => void
 }) {
   const [chosen, setChosen] = useState<string | null>(null)
+  // The scope buttons appear where the option was: guard the double tap's second touch.
+  const [guard] = useState(() => createTapGuard(350))
+  const [stepping, setStepping] = useState(false)
   const info = regionInfo(region)
   const options = candidates(region, role, ctx).filter((e) => !exclude.includes(e.id))
   const close = () => {
@@ -64,7 +68,9 @@ export function AlternativesSheet({
             <Button
               size="lg"
               block
+              aria-disabled={stepping}
               onClick={() => {
+                if (guard.active()) return
                 onPick(chosen, 'today')
                 close()
               }}
@@ -75,7 +81,11 @@ export function AlternativesSheet({
               variant="secondary"
               size="lg"
               block
+              aria-disabled={stepping}
               onClick={() => {
+                // "Hamesha" changes the plan for good: never on the second touch of the tap
+                // that picked the option (the buttons appear right under it).
+                if (guard.active()) return
                 onPick(chosen, 'always')
                 close()
               }}
@@ -104,8 +114,13 @@ export function AlternativesSheet({
                     aria-current={e.id === currentId ? 'true' : undefined}
                     onClick={() => {
                       if (e.id === currentId) return
-                      if (scopes.length > 1) setChosen(e.id)
-                      else {
+                      if (scopes.length > 1) {
+                        setStepping(true)
+                        guard.arm(() => {
+                          setStepping(false)
+                        })
+                        setChosen(e.id)
+                      } else {
                         onPick(e.id, scopes[0] ?? 'always')
                         close()
                       }

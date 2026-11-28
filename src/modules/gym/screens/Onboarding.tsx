@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
@@ -20,7 +21,7 @@ import {
   toDisplayWeight,
   type Units,
 } from '../../../core/units.ts'
-import { saveProfileAndPlan, updateSettings } from '../../../db/repo.ts'
+import { rebuildPlan, updateSettings } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { requestPersistence } from '../../../platform/storage.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -120,6 +121,11 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   const app = useApp()
   const [d, setD] = useState<Draft>(() => draftFrom(app.profile, app.settings.units))
   const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
+  // Each step replaces the screen under the finger (single-choice steps advance by themselves):
+  // the next question must not be answered by the second touch of this one's tap.
+  useEffect(() => {
+    armGhostGuard()
+  }, [step])
   const [busy, setBusy] = useState(false)
   const set = (patch: Partial<Draft>) => {
     setD((prev) => ({ ...prev, ...patch }))
@@ -176,7 +182,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
       createdAt: app.profile?.createdAt ?? now,
     }
     await updateSettings({ units: d.units })
-    await saveProfileAndPlan(profile)
+    await rebuildPlan(profile)
     void requestPersistence()
     haptic('success')
     navigate(editing ? '/plan' : '/plan/ready', { replace: true })

@@ -11,6 +11,7 @@ import {
 } from '../db/repo.ts'
 import { Blocked } from '../modules/gym/screens/Blocked.tsx'
 import { Home } from '../modules/gym/screens/Home.tsx'
+import { armGhostGuard } from '../platform/ghostGuard.ts'
 import { setHapticsEnabled } from '../platform/haptics.ts'
 import { useUpdate } from '../platform/pwaStore.ts'
 import { setSoundEnabled } from '../platform/sound.ts'
@@ -137,6 +138,8 @@ function Routes() {
   const { profile, plan, active } = useApp()
   const update = useUpdate()
   useEffect(() => {
+    // A new screen is under the finger: a double tap's second touch must not press it.
+    armGhostGuard()
     // Every route is a new page for assistive tech: name it and move focus to its heading.
     const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
     document.title = `${name} · FitAashiq`

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export interface Guards {
   cspViolations: string[]
@@ -93,4 +93,23 @@ export async function quickWorkout(page: Page, sets = 1, bumpWeight = false) {
 export async function sheetSettled(page: Page) {
   await expect(page.getByRole('dialog').last()).toBeVisible()
   await page.waitForTimeout(400)
+}
+
+let paced = false
+/**
+ * Clicks like a person: for a moment after the screen changes (a sheet closes, a route or an
+ * onboarding step changes) the app ignores taps as ghost taps (<html data-ghost>). A real user
+ * is never that fast on purpose; the tests wait it out instead of racing it.
+ */
+export function humanPace(page: Page) {
+  if (paced) return
+  paced = true
+  const proto = Object.getPrototypeOf(page.locator('html')) as {
+    click: (this: Locator, ...args: unknown[]) => Promise<void>
+  }
+  const click = proto.click
+  proto.click = async function (this: Locator, ...args: unknown[]) {
+    await this.page().waitForFunction(() => !document.documentElement.hasAttribute('data-ghost'))
+    return click.apply(this, args)
+  }
 }

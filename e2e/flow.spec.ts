@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectClean, guard, onboard, sheetSettled } from './helpers.ts'
+import { expectClean, guard, onboard, sheetSettled, humanPace } from './helpers.ts'
+
+test.beforeEach(({ page }) => {
+  humanPace(page)
+})
 
 test('first run: onboarding → plan → why → swap → workout → summary → progress, offline-ready', async ({
   page,
@@ -117,4 +121,42 @@ test('bodyweight-only user gets an honest plan and can train "Aaj ghar pe"', asy
   await page.getByRole('button', { name: 'Is hafte ka streak pause karo' }).click()
   await expect(page.getByText(/Streak paused/)).toBeVisible()
   expectClean(g)
+})
+
+test("a double tap on the keypad's Done never logs a set underneath it (ghost tap)", async ({
+  page,
+}) => {
+  await onboard(page)
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Workout shuru karo' }).click()
+  await expect(page.getByText(/^Set 1 of \d+/)).toBeVisible()
+  await page.getByRole('button', { name: /^Reps:/ }).click()
+  await sheetSettled(page)
+  await page.getByRole('dialog').getByRole('button', { name: '7', exact: true }).click()
+  const done = page.getByRole('dialog').getByRole('button', { name: 'Done' })
+  const box = await done.boundingBox()
+  if (!box) throw new Error('no Done button')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  // Two real touches 80 ms apart on the same spot: the second lands where "Set done" may be.
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(80)
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(600)
+  const sets = await page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('fitaashiq')
+        open.onerror = () => {
+          reject(new Error('no db'))
+        }
+        open.onsuccess = () => {
+          const req = open.result.transaction('sets').objectStore('sets').count()
+          req.onsuccess = () => {
+            resolve(req.result)
+          }
+        }
+      }),
+  )
+  expect(sets).toBe(0)
 })

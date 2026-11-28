@@ -117,6 +117,7 @@ export function Workout({ session }: { session: SessionRow }) {
     | { kind: 'finish' }
   >(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const finishing = useRef(false)
   const [celebration, setCelebration] = useState<null | {
     value: string
     delta: string | null
@@ -296,7 +297,9 @@ export function Workout({ session }: { session: SessionRow }) {
   const dock = useRef<HTMLDivElement>(null)
   const focusDock = () => {
     const el = dock.current
+    // A waiting rating question first (it is what comes next), then the primary action.
     ;(
+      el?.querySelector<HTMLElement>('[role="group"][aria-label^="How hard was"] button') ??
       el?.querySelector<HTMLElement>('[data-primary]:not([disabled])') ??
       el?.querySelector<HTMLElement>('button:not([disabled])') ??
       el
@@ -573,7 +576,11 @@ export function Workout({ session }: { session: SessionRow }) {
         />
         <Button
           variant="secondary"
+          // Until the logged sets have loaded, the finish sheet would think there are none and
+          // offer a one-step discard of a workout that has sets.
+          aria-disabled={!setsLoaded}
           onClick={() => {
+            if (!setsLoaded) return
             setSheet({ kind: 'finish' })
           }}
         >
@@ -980,6 +987,8 @@ export function Workout({ session }: { session: SessionRow }) {
               size="hero"
               block
               onClick={() => {
+                if (finishing.current) return // a double tap finishes once
+                finishing.current = true
                 void finishSession(session.id).then(
                   () => {
                     haptic('success')
@@ -993,6 +1002,7 @@ export function Workout({ session }: { session: SessionRow }) {
                     }
                   },
                   (e: unknown) => {
+                    finishing.current = false
                     toast(finishErrorText(e), 'plain')
                     if (e instanceof PlanUpdateError)
                       navigate(`/summary/${session.id}`, { replace: true })
@@ -1019,11 +1029,21 @@ export function Workout({ session }: { session: SessionRow }) {
               variant="danger"
               block
               onClick={() => {
-                // Deletes the whole workout: never on the second touch of a double tap.
+                // Deletes the whole workout: never on the second touch of a double tap, and the
+                // one-step "nothing logged" discard checks the database, not this screen.
                 if (isCooling()) return
-                void discardSession(session.id).then(() => {
+                void (async () => {
+                  if (loggedCount === 0 && !confirmDiscard) {
+                    const saved = await db.sets.where('sessionId').equals(session.id).count()
+                    if (saved > 0) {
+                      toast('Is workout mein sets saved hain: pehle unhe dekh lo.', 'plain')
+                      setSheet(null)
+                      return
+                    }
+                  }
+                  await discardSession(session.id)
                   navigate('/', { replace: true })
-                })
+                })()
               }}
             >
               <Icon name="trash" size={18} />

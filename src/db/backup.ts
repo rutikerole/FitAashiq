@@ -131,7 +131,14 @@ export async function importBackup(
   await d.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()))
     if (data.profile) await d.profile.put(data.profile)
-    if (data.settings) await d.settings.put(data.settings)
+    // This data is at least as recent as the backup it came from.
+    if (data.settings) {
+      const at = Date.parse(parsed.backup.exportedAt)
+      await d.settings.put({
+        ...data.settings,
+        lastBackupAt: Number.isFinite(at) ? at : data.settings.lastBackupAt,
+      })
+    }
     await d.plans.bulkPut(data.plans)
     await d.sessions.bulkPut(data.sessions)
     await d.sets.bulkPut(data.sets)

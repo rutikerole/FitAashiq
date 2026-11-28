@@ -15,6 +15,7 @@ import {
   finishSession,
   getActivePlan,
   logSet,
+  rebuildPlan,
   resumePendingAdvance,
   saveProfileAndPlan,
   setEffort,
@@ -281,4 +282,28 @@ test('a kill between "workout saved" and "plan moved on" is repaired on the next
   const plans = await d.plans.count()
   await resumePendingAdvance(d, at + 9_000_000)
   expect(await d.plans.count()).toBe(plans)
+})
+
+test('a rebuild or an early deload after a cut-short finish completes the owed raise first', async () => {
+  for (const action of ['rebuild', 'deload'] as const) {
+    const d = fresh()
+    const profile = lifter()
+    await saveProfileAndPlan(profile, d, T0)
+    await train(d, profile, 17, () => 'right')
+    const plan = await getActivePlan(d)
+    if (!plan) throw new Error('no plan')
+    const at = T0 + 40 * DAY
+    const s = await startSession({ plan, profile, units: 'metric' }, d, at)
+    for (const item of s.items) {
+      await logSet(s, item, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, at + 60_000)
+      await setEffort(s.id, item.slotId, item.exerciseId, 'right', d)
+    }
+    // Saved as done, but the plan update never ran (error or kill).
+    await d.sessions.update(s.id, { status: 'done', endedAt: at + 3_600_000, restEndsAt: null })
+    if (action === 'rebuild') await rebuildPlan({ ...profile, weightKg: 80 }, d, at + 7_200_000)
+    else await startManualDeload(plan.id, d)
+    const after = await getActivePlan(d)
+    expect(after?.volumeStep, action).toBeGreaterThanOrEqual(1)
+    if (action === 'deload') expect(after?.manualDeloadAt, action).toBeDefined()
+  }
 })

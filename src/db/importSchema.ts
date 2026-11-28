@@ -289,6 +289,9 @@ export type Backup = v.InferOutput<typeof backupSchema>
 function consistent(b: Backup): string[] {
   const issues: string[] = []
   const planIds = new Set(b.data.plans.map((p) => p.id))
+  // An app backup always has a profile; without one, a restore would silently restart
+  // onboarding and drop the person's identity from their own history.
+  if (b.data.profile === null) issues.push('profile: missing')
   const active = b.data.settings?.activePlanId
   if (active && !planIds.has(active)) issues.push('settings.activePlanId: no such plan')
   const sessionIds = new Set(b.data.sessions.map((s) => s.id))

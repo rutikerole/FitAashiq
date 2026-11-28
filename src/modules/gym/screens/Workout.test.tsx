@@ -717,3 +717,70 @@ test(
     })
   },
 )
+
+test(
+  'swap sheet: tapping an option and then "Hamesha" in one double tap does not change the plan',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('empty day')
+    const name = exercise(slot.exerciseId).name
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: `Swap ${name}` }))
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 })
+    await new Promise((r) => setTimeout(r, SHEET_GUARD_MS + 50)) // reading the options
+    const option = dialog.querySelector<HTMLElement>('ul li button:not([aria-current])')
+    if (!option) throw new Error('no alternative')
+    const t = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
+    try {
+      fireEvent.click(option)
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: /Hamesha/ }, { timeout: 5000 }),
+      )
+      await new Promise((r) => setTimeout(r, 200))
+    } finally {
+      clock.mockRestore()
+    }
+    expect((await db.plans.get(plan.id))?.days[0]?.slots[0]?.exerciseId).toBe(slot.exerciseId)
+  },
+)
+
+test(
+  'the one-step "nothing logged" discard checks the database, not the screen',
+  { timeout: 30_000 },
+  async () => {
+    const profile = makeProfile({ nickname: 'Rutu', sessionMinutes: 60 })
+    await saveProfileAndPlan(profile)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    const discard = await screen.findByRole('button', { name: 'Haan, discard' }, { timeout: 5000 })
+    await new Promise((r) => setTimeout(r, SHEET_GUARD_MS + 50))
+    // A set exists in the database that this screen doesn't know about yet.
+    const row = (await db.sessions.toArray())[0]
+    const item = row?.items[0]
+    if (!row || !item) throw new Error('no session')
+    await db.sets.add({
+      id: 'x1',
+      sessionId: row.id,
+      exerciseId: item.exerciseId,
+      slotId: item.slotId,
+      order: 0,
+      kind: 'work',
+      kg: 20,
+      reps: 8,
+      sec: null,
+      rir: null,
+      doneAt: Date.now(),
+    })
+    fireEvent.click(discard)
+    await new Promise((r) => setTimeout(r, 300))
+    expect(await db.sessions.count()).toBe(1)
+    expect(await db.sets.count()).toBe(1)
+  },
+)

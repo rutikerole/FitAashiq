@@ -1,7 +1,7 @@
 import { useApp } from '../../../app/context.ts'
 import type { Blocker } from '../../../core/engine/context.ts'
 import { navigate } from '../../../app/router.ts'
-import { saveProfileAndPlan } from '../../../db/repo.ts'
+import { rebuildPlan } from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Card, Screen } from '../../../ui/components/Layout.tsx'
 import { SAFETY } from '../safety.ts'
@@ -22,7 +22,7 @@ export function Blocked({ reason }: { reason: Blocker }) {
           size="lg"
           block
           onClick={() => {
-            void saveProfileAndPlan({ ...profile, health: { ...profile.health, unwell: false } })
+            void rebuildPlan({ ...profile, health: { ...profile.health, unwell: false } })
           }}
         >
           I’m better now
@@ -50,7 +50,7 @@ export function Blocked({ reason }: { reason: Blocker }) {
         size="lg"
         block
         onClick={() => {
-          void saveProfileAndPlan({
+          void rebuildPlan({
             ...profile,
             health: { ...profile.health, clearedAt: Date.now() },
           })

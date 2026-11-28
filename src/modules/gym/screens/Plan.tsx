@@ -10,7 +10,7 @@ import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { Slot } from '../../../core/types.ts'
-import { saveProfileAndPlan, setSlotExercise, startManualDeload } from '../../../db/repo.ts'
+import { rebuildPlan, setSlotExercise, startManualDeload } from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
@@ -149,7 +149,7 @@ export function PlanScreen() {
               block
               onClick={() => {
                 const experience = profile.experience === 'beginner' ? 'intermediate' : 'advanced'
-                void saveProfileAndPlan({ ...profile, experience }).then(() => {
+                void rebuildPlan({ ...profile, experience }).then(() => {
                   toast('Level up! Naya plan, wahi pyaar.', 'gold')
                 })
               }}

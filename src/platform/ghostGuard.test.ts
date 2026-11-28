@@ -1,0 +1,40 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { armGhostGuard, GHOST_MS, ghostGuardActive, installGhostGuard } from './ghostGuard.ts'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+test('real taps right after the screen changed are ignored; later ones and synthetic ones pass', () => {
+  let t = 10_000
+  vi.spyOn(performance, 'now').mockImplementation(() => t)
+  const doc = document.implementation.createHTMLDocument('x')
+  const button = doc.createElement('button')
+  doc.body.append(button)
+  const onClick = vi.fn()
+  button.addEventListener('click', onClick)
+  // In jsdom every event is synthetic: treat clicks marked "real" as trusted.
+  installGhostGuard(doc, (e) => (e as MouseEvent).detail === 1)
+  const realTap = () => button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+  armGhostGuard()
+  expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
+  t += 80
+  realTap()
+  expect(onClick).not.toHaveBeenCalled() // the ghost tap
+  button.click() // a programmatic click (detail 0) is never a ghost tap
+  expect(onClick).toHaveBeenCalledTimes(1)
+  t += GHOST_MS
+  expect(ghostGuardActive()).toBe(false)
+  realTap()
+  expect(onClick).toHaveBeenCalledTimes(2)
+})
+
+test('the data-ghost marker clears once the window has passed', () => {
+  vi.useFakeTimers()
+  armGhostGuard(GHOST_MS, () => Date.now())
+  expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
+  vi.advanceTimersByTime(GHOST_MS + 1)
+  expect(document.documentElement.hasAttribute('data-ghost')).toBe(false)
+})

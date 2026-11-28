@@ -210,8 +210,25 @@ describe('backup — export / import (ADR-016)', () => {
     const target = fresh()
     const result = await importBackup(json, target)
     expect(result).toMatchObject({ ok: true, sessions: 2 })
-    expect(await exportData(target, T0)).toEqual(await exportData(source, T0))
+    const restored = await exportData(target, T0)
+    const original = await exportData(source, T0)
+    // Every row comes back exactly, except that the restored data now counts as backed up at
+    // the backup's own time (it is at least that recent).
+    expect(restored.data.settings?.lastBackupAt).toBe(T0)
+    expect({
+      ...restored,
+      data: { ...restored.data, settings: original.data.settings },
+    }).toEqual(original)
     expect(backupFileName(T0)).toBe('fitaashiq-backup-2026-11-02.json')
+  })
+
+  test('a backup without a profile is rejected, data untouched', async () => {
+    const d = await seeded()
+    const backup = await exportData(d, T0)
+    await expectRejected(
+      JSON.stringify({ ...backup, data: { ...backup.data, profile: null } }),
+      'invalid',
+    )
   })
 
   async function expectRejected(text: string, reason: string, size?: number) {

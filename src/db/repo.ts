@@ -205,12 +205,16 @@ export async function doneCount(planId: string, d: AppDB = defaultDb): Promise<n
 }
 
 export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
-  const plan = await d.plans.get(planId)
+  // A raise still owed for the block just finished comes first (a deload would void it).
+  await resumePendingAdvance(d)
+  // That may have rebuilt the plan: the deload goes on the plan that is active now.
+  const active = await getActivePlan(d)
+  const plan = active ?? (await d.plans.get(planId))
   if (!plan) throw new Error('startManualDeload: no such plan')
-  const done = await doneCount(planId, d)
+  const done = await doneCount(plan.id, d)
   // Remember which block this deload ends: an earlier early deload shifted the boundaries.
   const { block } = blockPosition(plan, done)
-  await d.plans.update(planId, {
+  await d.plans.update(plan.id, {
     manualDeloadAt: done + (plan.carriedSessions ?? 0),
     manualDeloadBlock: block,
   })
@@ -682,7 +686,7 @@ export class PlanUpdateError extends Error {
 /** A user-facing sentence for a failed finish (the workout may or may not be saved). */
 export function finishErrorText(e: unknown): string {
   return e instanceof PlanUpdateError
-    ? `Workout saved. Updating the plan for the next block failed (${e.message}); finish your next block to try again.`
+    ? `Workout saved. Updating the plan for the next block failed (${e.message}); it is retried the next time you open the app.`
     : `Workout save nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`
 }
 
@@ -758,6 +762,15 @@ export async function resumePendingAdvance(d: AppDB = defaultDb, now = Date.now(
     .filter((s) => s.status === 'done')
     .first()
   if (last) await advanceBlock(last.id, d, now)
+}
+
+/**
+ * Rebuilds the plan from a profile edit. A block raise still pending (the finish's plan update
+ * failed or was cut short) is completed first: the rebuild would otherwise throw it away.
+ */
+export async function rebuildPlan(profile: Profile, d: AppDB = defaultDb, now = Date.now()) {
+  await resumePendingAdvance(d, now)
+  return saveProfileAndPlan(profile, d, now)
 }
 
 /**

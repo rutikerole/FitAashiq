@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { armGhostGuard } from '../../platform/ghostGuard.ts'
 import { Icon } from './Icon.tsx'
 import styles from './Sheet.module.css'
 
@@ -32,6 +33,9 @@ export function Sheet({
       if (typeof el.showModal === 'function') el.showModal()
       else el.setAttribute('open', '')
     } else if (!open && el.open) {
+      // The sheet vanishes from under the finger: its double tap's second touch must not
+      // land on the screen beneath (a "Set done", a tab, a card).
+      armGhostGuard()
       if (typeof el.close === 'function') el.close()
       else el.removeAttribute('open')
     }

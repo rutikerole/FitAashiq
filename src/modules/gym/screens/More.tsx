@@ -8,7 +8,7 @@ import {
   importBackup,
   MAX_BACKUP_BYTES,
 } from '../../../db/backup.ts'
-import { deleteAllData, saveProfileAndPlan, updateSettings } from '../../../db/repo.ts'
+import { deleteAllData, rebuildPlan, updateSettings } from '../../../db/repo.ts'
 import { MODULES } from '../../registry.ts'
 import { downloadText, isPersisted, requestPersistence } from '../../../platform/storage.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -35,7 +35,17 @@ export function More() {
   const needsClearance =
     profile !== undefined && profile.health.clearanceAdvised && profile.health.clearedAt === null
 
+  const exporting = useRef(false)
   async function doExport() {
+    if (exporting.current) return // a double tap downloads one file
+    exporting.current = true
+    try {
+      await exportNow()
+    } finally {
+      exporting.current = false
+    }
+  }
+  async function exportNow() {
     const checked = await exportChecked()
     if (!checked.ok) {
       // Never hand over a backup that this app could not restore.
@@ -153,7 +163,7 @@ export function More() {
                 block
                 disabled={active !== undefined}
                 onClick={() => {
-                  void saveProfileAndPlan({
+                  void rebuildPlan({
                     ...profile,
                     health: { ...profile.health, clearedAt: Date.now() },
                   }).then(() => {
@@ -203,10 +213,18 @@ export function More() {
             <Button variant="secondary" onClick={() => void doExport()}>
               <Icon name="download" size={18} /> Export
             </Button>
-            <Button variant="secondary" onClick={() => file.current?.click()}>
+            <Button
+              variant="secondary"
+              // Import replaces everything, including a workout in progress: finish it first.
+              disabled={active !== undefined}
+              onClick={() => file.current?.click()}
+            >
               <Icon name="upload" size={18} /> Import
             </Button>
           </div>
+          {active ? (
+            <p className={styles.fine}>Finish or discard your current workout before importing.</p>
+          ) : null}
           <input
             ref={file}
             type="file"

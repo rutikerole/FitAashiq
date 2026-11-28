@@ -1,11 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
-import { guard, expectClean, quickWorkout, sheetSettled } from './helpers.ts'
+import { guard, expectClean, quickWorkout, sheetSettled, humanPace } from './helpers.ts'
 
 // Captures the key screens into docs/screens/ by driving the real app like a user would.
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `docs/screens/${name}.png`, animations: 'disabled' })
 
 test.setTimeout(180_000)
+
+test.beforeEach(({ page }) => {
+  humanPace(page)
+})
 
 test('key screens', async ({ page }) => {
   const g = guard(page)
