@@ -124,6 +124,7 @@ const REASONS = [
   'pregnancy',
   'beginner_days_cap',
   'age_days_cap',
+  'supersets',
   'not_used',
 ] as const
 const WARNINGS = [
@@ -135,6 +136,8 @@ const WARNINGS = [
 ] as const
 const reasonNote = v.strictObject({ id: v.picklist(REASONS), params })
 const warningNote = v.strictObject({ id: v.picklist(WARNINGS), params })
+/** Superset labels: 'A'…'J' (a session has at most 20 items). */
+const pairLabel = v.picklist(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'])
 const slot = v.strictObject({
   id: text(80),
   region: regionId,
@@ -143,6 +146,7 @@ const slot = v.strictObject({
   exerciseId,
   swapped: v.optional(v.boolean()),
   graduated: v.optional(v.boolean()),
+  pair: v.optional(pairLabel),
 })
 
 const planSchema = v.strictObject({
@@ -224,6 +228,7 @@ const sessionSchema = v.strictObject({
         target,
         extraSets: int(-10, 10),
         graduatedFrom: v.optional(exerciseId),
+        superset: v.optional(pairLabel),
       }),
     ),
     v.maxLength(20),

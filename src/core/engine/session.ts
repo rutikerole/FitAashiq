@@ -11,6 +11,7 @@ import type {
 import { candidates, cautionJoints, exclusionReason, exercise, hasExercise } from './candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from './context.ts'
 import { prescribe } from './prescribe.ts'
+import { withoutHalfPairs } from './superset.ts'
 
 export interface BlockPosition {
   /** 0-based training block (mesocycle) number. */
@@ -70,6 +71,8 @@ export interface PlannedExercise {
   role: SlotRole
   exerciseId: string
   prescription: Prescription
+  /** Superset label shared with exactly one other item of the session. */
+  superset?: string
 }
 
 export interface SessionPlan {
@@ -120,6 +123,7 @@ export function sessionPlan(
       region: slot.region,
       role: slot.role,
       exerciseId: pick.id,
+      ...(slot.pair ? { superset: slot.pair } : {}),
       prescription: prescribe(pick, slot.role, slot.sets, {
         goal: plan.goal,
         experience: plan.experience,
@@ -131,5 +135,5 @@ export function sessionPlan(
       }),
     })
   }
-  return { items, skipped }
+  return { items: withoutHalfPairs(items), skipped }
 }

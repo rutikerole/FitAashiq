@@ -20,13 +20,15 @@ import {
   exerciseType,
   generalWarmup,
   LOADING_WEEKS,
+  pairRoundMinutes,
   setMinutes,
   slotOverhead,
 } from './prescribe.ts'
 import { chooseSplit, DAY_MENUS } from './split.ts'
+import { pairLabel, pairUp, supersetsAllowed } from './superset.ts'
 import { groupSets, regionTargets } from './volume.ts'
 
-export const ENGINE_VERSION = 1
+export const ENGINE_VERSION = 2
 
 /** Fallbacks when a main region has no valid exercise for this person. */
 const SIBLING: Partial<Record<RegionId, RegionId[]>> = {
@@ -49,12 +51,63 @@ export const LIMITS = {
   maxDirectSetsPerRegionPerDay: 6,
 }
 
-/** Exercises per session: by experience and by session length, whichever is lower. */
-export function maxExercises(ctx: EngineContext): number {
+/**
+ * Session size limits. `stations` counts a superset pair once (one trip, one warm-up rhythm);
+ * `exercises` counts every exercise. Without supersets the two are the same number.
+ */
+export function sessionLimits(ctx: EngineContext): { exercises: number; stations: number } {
   const byExperience = { beginner: 6, intermediate: 8, advanced: 9 }[ctx.experience]
   const byMinutes = { 30: 4, 45: 5, 60: 7, 75: 8, 90: 9 }[ctx.minutes]
   const cap = ctx.modes.youth || ctx.modes.senior ? 6 : byExperience
-  return Math.min(cap, byMinutes)
+  const stations = Math.min(cap, byMinutes)
+  return { stations, exercises: supersetsAllowed(ctx) ? Math.min(cap, byMinutes + 2) : stations }
+}
+
+/** Exercises per session: by experience and by session length, whichever is lower. */
+export function maxExercises(ctx: EngineContext): number {
+  return sessionLimits(ctx).exercises
+}
+
+const ROLE_RANK: Record<SlotRole, number> = { main: 0, secondary: 1, accessory: 2 }
+const TYPE_RANK: Record<ExerciseType, number> = {
+  heavy: 0,
+  compound: 1,
+  bodyweight: 2,
+  isolation: 3,
+  timed: 4,
+}
+
+/**
+ * Session order (RESEARCH §A.7): main lifts first, then compounds, then isolation; then each
+ * superset partner moves up to sit right after its first exercise. Both the time budget and the
+ * final plan use this one function, so the plan never costs more time than was budgeted.
+ */
+function orderDay<
+  S extends { role: SlotRole; type: ExerciseType; menuIndex: number; region: RegionId },
+>(slots: readonly S[], supersets: boolean): { order: S[]; partner: Map<S, S> } {
+  const sorted = [...slots].sort(
+    (a, b) =>
+      ROLE_RANK[a.role] - ROLE_RANK[b.role] ||
+      TYPE_RANK[a.type] - TYPE_RANK[b.type] ||
+      a.menuIndex - b.menuIndex,
+  )
+  const partner = new Map<S, S>()
+  if (!supersets) return { order: sorted, partner }
+  for (const [i, j] of pairUp(sorted)) {
+    const a = sorted[i]
+    const b = sorted[j]
+    if (!a || !b) continue
+    partner.set(a, b)
+    partner.set(b, a)
+  }
+  const order: S[] = []
+  for (const s of sorted) {
+    if (order.includes(s)) continue
+    order.push(s)
+    const p = partner.get(s)
+    if (p && !order.includes(p)) order.push(p)
+  }
+  return { order, partner }
 }
 
 interface WorkSlot {
@@ -85,7 +138,8 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   const targets = regionTargets(ctx)
   const capacity = ctx.minutes - generalWarmup(ctx.minutes, ctx.modes.older)
   const days: WorkDay[] = kinds.map((kind) => ({ kind, slots: [] }))
-  const exerciseCap = maxExercises(ctx)
+  const limits = sessionLimits(ctx)
+  const supersets = supersetsAllowed(ctx)
 
   const optionCache = new Map<string, ExerciseDef[]>()
   const options = (r: RegionId, role: SlotRole) => {
@@ -98,14 +152,36 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     return list
   }
 
-  const minutesOf = (day: WorkDay) =>
-    day.slots.reduce(
-      (sum, s) =>
-        sum +
-        slotOverhead(s.type, ctx.minutes) +
-        s.sets * setMinutes(s.type, ctx.goal, ctx.minutes, s.uni),
-      0,
-    )
+  const straight = (s: WorkSlot, sets: number) =>
+    sets * setMinutes(s.type, ctx.goal, ctx.minutes, s.uni)
+  const minutesOf = (day: WorkDay) => {
+    const { partner } = orderDay(day.slots, supersets)
+    let sum = 0
+    const counted = new Set<WorkSlot>()
+    for (const s of day.slots) {
+      if (counted.has(s)) continue
+      counted.add(s)
+      sum += slotOverhead(s.type, ctx.minutes)
+      const p = partner.get(s)
+      if (!p) {
+        sum += straight(s, s.sets)
+        continue
+      }
+      counted.add(p)
+      const rounds = Math.min(s.sets, p.sets)
+      sum +=
+        slotOverhead(p.type, ctx.minutes) +
+        rounds * pairRoundMinutes(s, p, ctx.goal, ctx.minutes) +
+        straight(s, s.sets - rounds) +
+        straight(p, p.sets - rounds)
+    }
+    return sum
+  }
+  /** Pairs share a station, so a day with supersets has fewer stations than exercises. */
+  const fits = (day: WorkDay) =>
+    day.slots.length <= limits.exercises &&
+    day.slots.length - orderDay(day.slots, supersets).partner.size / 2 <= limits.stations &&
+    minutesOf(day) <= capacity
 
   const maxSets = (s: WorkSlot) =>
     s.role === 'main' && ctx.experience === 'advanced' ? LIMITS.maxSetsAdvancedMain : LIMITS.maxSets
@@ -120,7 +196,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     const item = DAY_MENUS[day.kind][menuIndex]
     if (!item) return false
     const existing = day.slots.filter((s) => s.region === r)
-    if (day.slots.length >= exerciseCap) return false
+    if (day.slots.length >= limits.exercises) return false
     if (existing.length >= LIMITS.maxSlotsPerRegionPerDay) return false
     if (directOnDay(day, r) + sets > LIMITS.maxDirectSetsPerRegionPerDay) return false
     // A second slot for the same region on one day is an accessory (e.g. leg extension after
@@ -135,22 +211,23 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     const first = list[0]
     if (!first) return false
     if (existing.length > 0 && list.length < 2) return false // same day needs a different exercise
-    const type = exerciseType(first, finalRole)
-    const cost =
-      slotOverhead(type, ctx.minutes) +
-      sets * setMinutes(type, ctx.goal, ctx.minutes, first.unilateral)
-    if (minutesOf(day) + cost > capacity) return false
+    // A second slot for this region today cannot reuse the first slot's exercise: budget it on
+    // its first option that is not the first slot's default, which is what it will be given.
+    const taken = new Set(existing.map((x) => x.options[0]?.id))
+    const timing = existing.length > 0 ? (list.find((e) => !taken.has(e.id)) ?? first) : first
     day.slots.push({
       region: r,
       role: finalRole,
       sets,
       options: list,
       g: guaranteed(list),
-      type,
-      uni: first.unilateral,
+      type: exerciseType(timing, finalRole),
+      uni: timing.unilateral,
       menuIndex,
     })
-    return true
+    if (fits(day)) return true
+    day.slots.pop()
+    return false
   }
 
   // 1. Seed each day with its main lifts. Short sessions start them at 2 sets so more regions fit.
@@ -206,9 +283,9 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     for (const { s, d } of existing) {
       if (s.sets >= maxSets(s)) continue
       if (directOnDay(d, r) + 1 > LIMITS.maxDirectSetsPerRegionPerDay) continue
-      if (minutesOf(d) + setMinutes(s.type, ctx.goal, ctx.minutes, s.uni) > capacity) continue
       s.sets += 1
-      return true
+      if (fits(d)) return true
+      s.sets -= 1
     }
     // Then spread to another day, then (experienced lifters) a second variation on the same day.
     for (const i of fresh) if (openSlot(i, r, LIMITS.minSets)) return true
@@ -231,22 +308,20 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     if (!needs.some((n) => tryAdd(n.r.id))) break
   }
 
-  // 3. Order each session: main lifts first, then compounds, then isolation (RESEARCH §A.7).
-  const roleRank: Record<SlotRole, number> = { main: 0, secondary: 1, accessory: 2 }
-  const typeRank: Record<ExerciseType, number> = {
-    heavy: 0,
-    compound: 1,
-    bodyweight: 2,
-    isolation: 3,
-    timed: 4,
+  // 3. Order each session and label its superset pairs (A, B, …).
+  const pairOf = new Map<WorkSlot, string>()
+  for (const day of days) {
+    const { order, partner } = orderDay(day.slots, supersets)
+    day.slots = order
+    let n = 0
+    for (const s of order) {
+      const p = partner.get(s)
+      if (!p || pairOf.has(s)) continue
+      const label = pairLabel(n++)
+      pairOf.set(s, label)
+      pairOf.set(p, label)
+    }
   }
-  for (const day of days)
-    day.slots.sort(
-      (a, b) =>
-        roleRank[a.role] - roleRank[b.role] ||
-        typeRank[a.type] - typeRank[b.type] ||
-        a.menuIndex - b.menuIndex,
-    )
 
   // 4. Default picks: vary the exercise for a region across the week when an almost-as-good
   //    option exists (within 1 ranking point), never repeat within a day.
@@ -260,15 +335,21 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
       slots: day.slots.map((s) => {
         const week = usedInWeek.get(s.region) ?? new Set<string>()
         const best = s.options[0] ? score(s.options[0], s.role, ctx) : 0
+        // The session was timed on the first option: a default pick costs the same time (same
+        // exercise type, same one-side-at-a-time flag), so the plan fits what was budgeted.
+        const sameTime = (e: ExerciseDef) =>
+          exerciseType(e, s.role) === s.type && e.unilateral === s.uni
         const pick =
           s.options.find(
             (e) =>
               !usedToday.has(e.id) &&
               !week.has(e.id) &&
+              sameTime(e) &&
               score(e, s.role, ctx) >= best - 1 &&
               e.level <= (s.options[0]?.level ?? 3) &&
               maxStress(e) <= maxStress(s.options[0]),
           ) ??
+          s.options.find((e) => !usedToday.has(e.id) && sameTime(e)) ??
           s.options.find((e) => !usedToday.has(e.id)) ??
           s.options[0]
         if (!pick) throw new Error(`Slot without options: ${s.region}`)
@@ -277,6 +358,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
         usedInWeek.set(s.region, week)
         const n = (counters.get(s.region) ?? 0) + 1
         counters.set(s.region, n)
+        const pair = pairOf.get(s)
         return {
           id: `d${di + 1}-${s.region}-${n}`,
           region: s.region,
@@ -284,6 +366,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
           sets: s.sets,
           exerciseId: pick.id,
           swapped: false,
+          ...(pair ? { pair } : {}),
         }
       }),
     }
@@ -303,7 +386,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     loadingWeeks: LOADING_WEEKS[ctx.experience],
     targets,
     modes: ctx.modes,
-    reasons: reasonsFor(profile, ctx, split, days, capacity),
+    reasons: reasonsFor(profile, ctx, split, days, capacity, pairOf.size / 2),
     warnings: warningsFor(ctx, targets, finalCov, hostDays),
   }
 }
@@ -324,6 +407,7 @@ function reasonsFor(
   split: Plan['split'],
   days: readonly WorkDay[],
   capacity: number,
+  pairs: number,
 ): Note<ReasonId>[] {
   const reasons: Note<ReasonId>[] = []
   const add = (id: ReasonId, params: Note<ReasonId>['params'] = {}) => reasons.push({ id, params })
@@ -347,6 +431,7 @@ function reasonsFor(
     sets: Math.round(totalSets / days.length),
     work: Math.round(capacity),
   })
+  if (pairs > 0) add('supersets', { pairs: Math.max(1, Math.round(pairs / days.length)) })
   add('equipment', { base: ctx.base })
   if (ctx.injuries.size > 0) add('injuries', { joints: [...ctx.injuries].join(', ') })
   if (ctx.modes.youth) add('youth', {})

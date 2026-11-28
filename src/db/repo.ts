@@ -9,6 +9,7 @@ import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
 import { blockPosition, sessionPlan } from '../core/engine/session.ts'
+import { withoutHalfPairs } from '../core/engine/superset.ts'
 import { detectPR, type PR } from '../core/stats/pr.ts'
 import type { Effort, EquipmentBase, EquipmentId, Plan, Profile, SetLog } from '../core/types.ts'
 import type { Units } from '../core/units.ts'
@@ -261,11 +262,24 @@ export async function startSession(
     equipment: atHome,
   })
   const items: SessionItem[] = []
+  // Quick workout: the 3 most important lifts by role (main lifts first), kept in session order.
+  // Supersets pull partners forward, so the first 3 in order could include an accessory.
+  const rank = { main: 0, secondary: 1, accessory: 2 } as const
+  const top = new Set(
+    [...planned.items]
+      .sort((a, b) => rank[a.role] - rank[b.role])
+      .slice(0, 3)
+      .map((i) => i.slotId),
+  )
   const chosen = quick
-    ? planned.items.slice(0, 3).map((i) => ({
-        ...i,
-        prescription: { ...i.prescription, sets: Math.min(2, i.prescription.sets) },
-      }))
+    ? withoutHalfPairs(
+        planned.items
+          .filter((i) => top.has(i.slotId))
+          .map((i) => ({
+            ...i,
+            prescription: { ...i.prescription, sets: Math.min(2, i.prescription.sets) },
+          })),
+      )
     : planned.items
   const base = contextFrom(profile)
   const ctx = atHome

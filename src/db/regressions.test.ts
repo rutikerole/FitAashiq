@@ -466,3 +466,48 @@ describe('verification 10b', () => {
     await d.delete()
   })
 })
+
+describe('supersets in stored sessions (ADR-025)', () => {
+  test('a quick workout never keeps half a pair, and a full session keeps both halves', async () => {
+    const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 45, experience: 'intermediate' })
+    for (const quick of [false, true]) {
+      const { d, plan } = await setup(profile)
+      const s = await startSession({ plan, profile, units: 'metric', quick }, d, T0)
+      const labels = s.items.flatMap((i) => (i.superset ? [i.superset] : []))
+      for (const l of labels) expect(labels.filter((x) => x === l)).toHaveLength(2)
+      if (!quick) expect(labels.length).toBeGreaterThan(0)
+    }
+  })
+
+  test('labels survive a backup round trip', async () => {
+    const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 45, experience: 'intermediate' })
+    const { d, plan } = await setup(profile)
+    expect(plan.days.some((day) => day.slots.some((sl) => sl.pair))).toBe(true)
+    const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+    const first = s.items[0]
+    if (!first) throw new Error('empty session')
+    await logSet(s, first, { kg: 40, reps: 8, sec: null, rir: null }, 'work', d, T0 + 60_000)
+    await finishSession(s.id, d, T0 + HOUR)
+    const checked = await exportChecked(d, T0 + HOUR)
+    expect(checked.ok).toBe(true)
+    if (!checked.ok) return
+    const target = fresh()
+    expect((await importBackup(JSON.stringify(checked.data), target)).ok).toBe(true)
+    const restored = await getActivePlan(target)
+    expect(restored?.days.map((x) => x.slots.map((sl) => sl.pair ?? null))).toEqual(
+      plan.days.map((x) => x.slots.map((sl) => sl.pair ?? null)),
+    )
+  })
+})
+
+test('the quick workout keeps the most important lifts by role, not the first three in order', async () => {
+  const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 45, experience: 'intermediate' })
+  const d = fresh()
+  const plan = await saveProfileAndPlan(profile, d, T0)
+  const s = await startSession({ plan, profile, units: 'metric', quick: true }, d, T0)
+  const day = plan.days[0]
+  if (!day) throw new Error('no day')
+  const rank = { main: 0, secondary: 1, accessory: 2 }
+  const best = [...day.slots].sort((a, b) => rank[a.role] - rank[b.role]).slice(0, 3)
+  expect(s.items.map((i) => i.slotId).sort()).toEqual(best.map((x) => x.id).sort())
+})

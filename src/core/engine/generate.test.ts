@@ -6,6 +6,7 @@ import { makeProfile } from '../test/fixtures.ts'
 import type {
   EquipmentBase,
   EquipmentId,
+  ExerciseType,
   Experience,
   Goal,
   JointId,
@@ -17,8 +18,15 @@ import type {
 import { candidates, exclusionReason, exercise, primaryRegion } from './candidates.ts'
 import { contextFrom, maxDaysFor, type EngineContext } from './context.ts'
 import { actualCoverage, guaranteedCoverage } from './coverage.ts'
-import { generatePlan, LIMITS, maxExercises } from './generate.ts'
-import { exerciseType, generalWarmup, setMinutes, slotOverhead } from './prescribe.ts'
+import { generatePlan, LIMITS, maxExercises, sessionLimits } from './generate.ts'
+import {
+  exerciseType,
+  generalWarmup,
+  pairRoundMinutes,
+  setMinutes,
+  slotOverhead,
+} from './prescribe.ts'
+import { competes, pairable, supersetsAllowed } from './superset.ts'
 import { DAY_MENUS } from './split.ts'
 
 const gen = (p: Profile) => generatePlan(p, { id: 'plan', now: 0 })
@@ -34,6 +42,7 @@ function assertInvariants(plan: Plan, profile: Profile) {
     expect(day.slots.length).toBeLessThanOrEqual(maxExercises(ctx))
     const seen = new Set<string>()
     let minutes = 0
+    const timed = new Map<string, { type: ExerciseType; uni: boolean; sets: number }>()
     const perRegion = new Map<RegionId, { slots: number; sets: number }>()
     for (const slot of day.slots) {
       const e = exercise(slot.exerciseId)
@@ -50,14 +59,40 @@ function assertInvariants(plan: Plan, profile: Profile) {
         expect(slot.sets).toBeLessThanOrEqual(LIMITS.maxSets)
       const r = perRegion.get(slot.region) ?? { slots: 0, sets: 0 }
       perRegion.set(slot.region, { slots: r.slots + 1, sets: r.sets + slot.sets })
-      // Time is planned on the slot's first option; any swap stays in the same time class.
-      const first = candidates(slot.region, slot.role, ctx)[0]
-      if (!first) throw new Error('slot without options')
-      const type = exerciseType(first, slot.role)
+      // Timed on the exercise actually picked: the default plan must fit the session.
+      const type = exerciseType(e, slot.role)
       minutes +=
         slotOverhead(type, ctx.minutes) +
-        slot.sets * setMinutes(type, ctx.goal, ctx.minutes, first.unilateral)
+        slot.sets * setMinutes(type, ctx.goal, ctx.minutes, e.unilateral)
+      if (slot.pair) timed.set(slot.id, { type, uni: e.unilateral, sets: slot.sets })
     }
+
+    // Supersets: only when allowed; exactly two adjacent, non-competing, non-main slots per label;
+    // each pair's shared rounds replace that many straight sets in the time budget.
+    const labels = [...new Set(day.slots.flatMap((s) => (s.pair ? [s.pair] : [])))]
+    if (!supersetsAllowed(ctx)) expect(labels).toEqual([])
+    for (const label of labels) {
+      const idx = day.slots.flatMap((s, i) => (s.pair === label ? [i] : []))
+      expect(idx).toHaveLength(2)
+      const [i, j] = idx as [number, number]
+      expect(j).toBe(i + 1)
+      const a = day.slots[i]
+      const b = day.slots[j]
+      if (!a || !b) throw new Error('pair index')
+      expect(competes(a.region, b.region)).toBe(false)
+      const ta = timed.get(a.id)
+      const tb = timed.get(b.id)
+      if (!ta || !tb) throw new Error('pair timing')
+      expect(pairable({ region: a.region, role: a.role, type: ta.type })).toBe(true)
+      expect(pairable({ region: b.region, role: b.role, type: tb.type })).toBe(true)
+      const rounds = Math.min(ta.sets, tb.sets)
+      minutes +=
+        rounds *
+        (pairRoundMinutes(ta, tb, ctx.goal, ctx.minutes) -
+          setMinutes(ta.type, ctx.goal, ctx.minutes, ta.uni) -
+          setMinutes(tb.type, ctx.goal, ctx.minutes, tb.uni))
+    }
+    expect(day.slots.length - labels.length).toBeLessThanOrEqual(sessionLimits(ctx).stations)
     for (const { slots, sets } of perRegion.values()) {
       expect(slots).toBeLessThanOrEqual(LIMITS.maxSlotsPerRegionPerDay)
       expect(sets).toBeLessThanOrEqual(LIMITS.maxDirectSetsPerRegionPerDay)

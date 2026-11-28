@@ -178,6 +178,8 @@ export interface Slot {
   swapped?: boolean
   /** The engine promoted this slot up a bodyweight ladder after the user earned it. */
   graduated?: boolean
+  /** Superset label ('A', 'B', …): the two slots of a day sharing it are done back to back. */
+  pair?: string
 }
 
 export interface PlanDay {
@@ -202,6 +204,7 @@ export type ReasonId =
   | 'pregnancy'
   | 'beginner_days_cap'
   | 'age_days_cap'
+  | 'supersets'
   | 'not_used'
 
 export type WarningId =

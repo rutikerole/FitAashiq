@@ -137,8 +137,40 @@ export function setMinutes(
   sessionMinutes: number,
   unilateral = false,
 ): number {
-  const work = (type === 'heavy' ? 0.75 : type === 'compound' ? 0.6 : 0.5) * (unilateral ? 1.8 : 1)
-  return restSeconds(type, goal, sessionMinutes) / 60 + work
+  return restSeconds(type, goal, sessionMinutes) / 60 + workMinutes(type, unilateral)
+}
+
+/** Time under the bar plus setup for one set, without rest. */
+export function workMinutes(type: ExerciseType, unilateral = false): number {
+  return (type === 'heavy' ? 0.75 : type === 'compound' ? 0.6 : 0.5) * (unilateral ? 1.8 : 1)
+}
+
+/** Walking from one superset station to the other. */
+export const SUPERSET_TRANSITION_MIN = 0.25
+
+export interface TimedSet {
+  type: ExerciseType
+  uni: boolean
+}
+
+/**
+ * Minutes one superset round costs: a set of A, the walk, a set of B, then the longer of the two
+ * rests (ADR-025). Each muscle still gets at least its own prescribed rest plus the other
+ * exercise's set, and the logger uses exactly this rule, so plan time and gym time agree.
+ */
+export function pairRoundMinutes(
+  a: TimedSet,
+  b: TimedSet,
+  goal: Goal,
+  sessionMinutes: number,
+): number {
+  return (
+    workMinutes(a.type, a.uni) +
+    workMinutes(b.type, b.uni) +
+    SUPERSET_TRANSITION_MIN +
+    Math.max(restSeconds(a.type, goal, sessionMinutes), restSeconds(b.type, goal, sessionMinutes)) /
+      60
+  )
 }
 
 /** Short sessions trade a little rest for a complete session (still ≥ 90 s on compounds, §A.6). */

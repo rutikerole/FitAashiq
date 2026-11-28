@@ -78,3 +78,8 @@
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent-glow);
 }
+
+/* Superset label (ADR-025). */
+.pairTag {
+  color: var(--gold-soft);
+}

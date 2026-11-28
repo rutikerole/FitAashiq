@@ -8,6 +8,7 @@ import type { Moment } from '../../../core/copy/types.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
+import { supersetTag } from '../../../core/engine/superset.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
 import { discardSession, finishSession, startSession } from '../../../db/repo.ts'
 import { Sheet } from '../../../ui/components/Sheet.tsx'
@@ -157,6 +158,16 @@ export function Home() {
             {day.slots.map((s) => (
               <li key={s.id}>
                 <span className={styles.sets}>{s.sets}×</span> {exercise(s.exerciseId).name}
+                {s.pair ? (
+                  <span className={styles.pairTag}>
+                    {' '}
+                    · Superset{' '}
+                    {supersetTag(
+                      day.slots.map((x) => ({ slotId: x.id, superset: x.pair })),
+                      s.id,
+                    )}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ol>

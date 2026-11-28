@@ -8,6 +8,7 @@ import { SPLIT_LABEL } from '../../../core/engine/explain.ts'
 import { prescribe } from '../../../core/engine/prescribe.ts'
 import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
+import { supersetTag } from '../../../core/engine/superset.ts'
 import type { Slot } from '../../../core/types.ts'
 import { saveProfileAndPlan, setSlotExercise, startManualDeload } from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -108,7 +109,19 @@ export function PlanScreen() {
                     }}
                   >
                     <span className={styles.slotText}>
-                      <span className={styles.region}>{regionInfo(slot.region).label}</span>
+                      <span className={styles.region}>
+                        {regionInfo(slot.region).label}
+                        {slot.pair ? (
+                          <span className={styles.pairTag}>
+                            {' '}
+                            · Superset{' '}
+                            {supersetTag(
+                              day.slots.map((x) => ({ slotId: x.id, superset: x.pair })),
+                              slot.id,
+                            )}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className={styles.name}>{e.name}</span>
                       <span className={styles.rx}>{rxLabel(rx)}</span>
                     </span>

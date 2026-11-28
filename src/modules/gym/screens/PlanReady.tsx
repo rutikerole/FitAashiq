@@ -42,7 +42,12 @@ export function PlanReady() {
               <div>
                 <h2 className={styles.dayName}>{DAY_NAMES[d.kind]}</h2>
                 <p className={styles.list}>
-                  {d.slots.map((s) => exercise(s.exerciseId).name).join(' · ')}
+                  {d.slots
+                    .map(
+                      (s, i) =>
+                        `${i > 0 && s.pair !== undefined && d.slots[i - 1]?.pair === s.pair ? '+ ' : i > 0 ? '· ' : ''}${exercise(s.exerciseId).name}`,
+                    )
+                    .join(' ')}
                 </p>
               </div>
             </li>

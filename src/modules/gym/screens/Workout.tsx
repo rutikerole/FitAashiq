@@ -9,6 +9,7 @@ import { contextFrom, equipmentFor, type EngineContext } from '../../../core/eng
 import { explainTarget } from '../../../core/engine/explain.ts'
 import { LIMITS, loadStep } from '../../../core/engine/progression.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
+import { afterSet, supersetTag } from '../../../core/engine/superset.ts'
 import { platesPerSide, warmups } from '../../../core/plates.ts'
 import type { PR } from '../../../core/stats/pr.ts'
 import { regionSets } from '../../../core/stats/volume.ts'
@@ -139,16 +140,41 @@ export function Workout({ session }: { session: SessionRow }) {
       .sort((a, b) => a.order - b.order)
   const bySlot = (slotId: string) => session.items.find((i) => i.slotId === slotId)
   const planned = (item: SessionItem) => Math.max(1, item.prescription.sets + item.extraSets)
+  /** The superset flow after a set on `slotId` (ADR-025); `doneNow` counts a set being logged. */
+  const flowAfter = (slotId: string, doneNow?: number) =>
+    afterSet(
+      session.items.map((i) => ({
+        slotId: i.slotId,
+        ...(i.superset === undefined ? {} : { superset: i.superset }),
+        restSec: i.prescription.restSec,
+        done: i.slotId === slotId && doneNow !== undefined ? doneNow : work(i).length,
+        planned: planned(i),
+      })),
+      slotId,
+    )
   const firstOpen = session.items.find((i) => work(i).length < planned(i))
+  const lastWork = sets
+    .filter((s) => s.kind === 'work')
+    .reduce<SetLog | undefined>((a, b) => (!a || b.doneAt > a.doneAt ? b : a), undefined)
+  // Rebuilt from the data, so a reload mid-superset still goes to A2 (focus state is lost then).
+  const resumed = lastWork && bySlot(lastWork.slotId) ? flowAfter(lastWork.slotId) : null
+  const isOpen = (i: SessionItem) => work(i).length < planned(i)
   const current =
-    session.items.find((i) => i.slotId === focus && work(i).length < planned(i)) ?? firstOpen
+    session.items.find((i) => i.slotId === focus && isOpen(i)) ??
+    session.items.find((i) => i.slotId === resumed?.next && isOpen(i)) ??
+    firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
-  // After a reload the ring's full length comes from the prescription, not a 90 s guess.
+  // After a reload the ring's full length comes from the prescription (a pair rests the longer
+  // of its two rests), not a 90 s guess.
   const lastItem =
     sets.length > 0
       ? bySlot(sets.reduce((a, b) => (b.doneAt > a.doneAt ? b : a)).slotId)
       : undefined
-  const restTotal = restTotalState ?? (lastItem ?? current)?.prescription.restSec ?? 90
+  const restTotal =
+    restTotalState ??
+    (resumed && resumed.restSec > 0 ? resumed.restSec : undefined) ??
+    (lastItem ?? current)?.prescription.restSec ??
+    90
   const restTotalMs = restTotalState ?? restTotal * 1000
 
   // The header map lights up as you train: this session's sets against a per-session share.
@@ -226,16 +252,20 @@ export function Workout({ session }: { session: SessionRow }) {
         const { [current.slotId]: _drop, ...rest } = d
         return rest
       })
-      if (!sessionDone) {
-        const ms = current.prescription.restSec * 1000
+      // Supersets (ADR-025): straight on to the partner, then one rest for the pair.
+      const flow = flowAfter(current.slotId, doneNow)
+      if (!sessionDone && flow.restSec > 0) {
+        const ms = flow.restSec * 1000
         setRestTotal(ms)
-        await setRest(session.id, Date.now() + ms, current.prescription.restSec)
+        await setRest(session.id, Date.now() + ms, flow.restSec)
       } else {
-        await setRest(session.id, null) // last set: no rest timer chiming over the finish panel
+        // Last set: no timer chiming over the finish panel. Mid-superset: no rest before A2.
+        await setRest(session.id, null)
       }
+      if (flow.next) setFocus(flow.next)
       if (lastOfExercise) {
         setEffortSlot(current.slotId)
-        setFocus(null)
+        if (!flow.next) setFocus(null)
         const line = await pick('last_set', { exercise: e.name })
         if (line && !pr) toast(line)
       }
@@ -315,6 +345,7 @@ export function Workout({ session }: { session: SessionRow }) {
           const done = work(item)
           const total = planned(item)
           const isCurrent = current?.slotId === item.slotId
+          const tag = supersetTag(session.items, item.slotId)
           const v = valuesFor(item)
           const step = loadStep(e, units)
           const warm =
@@ -329,7 +360,7 @@ export function Workout({ session }: { session: SessionRow }) {
           return (
             <section
               key={item.slotId}
-              className={`${styles.card} ${isCurrent ? styles.cardNow : ''} ${done.length >= total ? styles.cardDone : ''}`}
+              className={`${styles.card} ${isCurrent ? styles.cardNow : ''} ${done.length >= total ? styles.cardDone : ''} ${tag ? (tag.endsWith('1') ? styles.pairFirst : styles.pairSecond) : ''}`}
               aria-label={e.name}
             >
               <div className={styles.cardHead}>
@@ -342,6 +373,7 @@ export function Workout({ session }: { session: SessionRow }) {
                 >
                   <span className={styles.region}>
                     {String(idx + 1).padStart(2, '0')} · {regionInfo(item.region).label}
+                    {tag ? <span className={styles.pairTag}> · Superset {tag}</span> : null}
                   </span>
                   <span className={styles.name}>{e.name}</span>
                 </button>
@@ -494,6 +526,7 @@ export function Workout({ session }: { session: SessionRow }) {
             values={valuesFor(current)}
             setNo={work(current).length + 1}
             total={planned(current)}
+            tag={supersetTag(session.items, current.slotId)}
             units={units}
             onChange={(v) => {
               setDraft((d) => ({ ...d, [current.slotId]: v }))
@@ -739,6 +772,7 @@ function SetPanel({
   values,
   setNo,
   total,
+  tag,
   units,
   onChange,
   onPad,
@@ -748,6 +782,7 @@ function SetPanel({
   values: Values
   setNo: number
   total: number
+  tag: string | null
   units: Units
   onChange: (v: Values) => void
   onPad: (which: 'kg' | 'value') => void
@@ -766,7 +801,7 @@ function SetPanel({
       <p className={styles.panelHead}>
         <span className={styles.panelName}>{e.name}</span>
         <span className="num">
-          Set {setNo} of {total}
+          {tag ? `${tag} · ` : ''}Set {setNo} of {total}
           {e.unilateral ? ' · per side' : ''}
         </span>
       </p>
