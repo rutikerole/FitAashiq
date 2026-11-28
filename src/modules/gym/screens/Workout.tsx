@@ -44,6 +44,7 @@ import {
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
+import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { chime } from '../../../platform/sound.ts'
 import { useWakeLock } from '../../../platform/wakeLock.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -66,6 +67,9 @@ interface Values {
   kg: number | null
   value: number
 }
+
+/** Taps on the logger's main buttons this soon after one that counted are a double tap. */
+export const DOUBLE_TAP_MS = 350
 
 const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'easy', label: 'Aasaan' },
@@ -272,14 +276,46 @@ export function Workout({ session }: { session: SessionRow }) {
   // logs nothing. A tap made after the screen moved on (in a superset the panel switches to A2
   // the moment A1's set is written) is queued behind the first write, never dropped.
   const lastTap = useRef<{ slotId: string; sets: SetLog[] } | null>(null)
+  /** Counts the user's own exercise picks (tapping a card's set). */
+  const userPicks = useRef(0)
   const writes = useRef<Promise<void>>(Promise.resolve())
+  // On a real (slow) phone the screen updates 25–40 ms after a tap while a double tap's second
+  // touch lands 44–102 ms after the first, so the screen-state check alone misses it. No real
+  // set follows another within DOUBLE_TAP_MS (Android itself calls < 300 ms a double tap), so
+  // the logger's main buttons ignore taps for that long, and say so (aria-disabled, dimmed).
+  const [cooling, setCooling] = useState(false)
+  // Keyboard focus must never fall to <body> when the focused control disappears (the last
+  // set's "Set done", an answered effort question): it moves to the dock's first control.
+  const dock = useRef<HTMLDivElement>(null)
+  const refocus = useRef(false)
+  const focusDock = () => {
+    const el = dock.current
+    ;(el?.querySelector<HTMLElement>('button:not([disabled])') ?? el)?.focus()
+  }
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    const active = document.activeElement
+    if (active === null || active === document.body || !active.isConnected) focusDock()
+  })
+  const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
+  const cool = () => {
+    setCooling(true)
+    guard.arm(() => {
+      setCooling(false)
+    })
+  }
+  const isCooling = () => guard.active()
   function onSetDone() {
     const item = current
-    if (!item || !setsLoaded) return
+    if (!item || !setsLoaded || isCooling()) return
     if (lastTap.current?.slotId === item.slotId && lastTap.current.sets === sets) return
     lastTap.current = { slotId: item.slotId, sets }
+    const picks = userPicks.current
+    cool()
+    refocus.current = true
     writes.current = writes.current
-      .then(() => logOne(item))
+      .then(() => logOne(item, picks))
       .catch((err: unknown) => {
         lastTap.current = null // let the retry through
         toast(
@@ -289,7 +325,7 @@ export function Workout({ session }: { session: SessionRow }) {
       })
   }
 
-  async function logOne(item: SessionItem) {
+  async function logOne(item: SessionItem, picksAtTap: number) {
     const e = exercise(item.exerciseId)
     const v = valuesFor(item)
     const values =
@@ -321,19 +357,28 @@ export function Workout({ session }: { session: SessionRow }) {
       // Last set: no timer chiming over the finish panel. Mid-superset: no rest before A2.
       await setRest(session.id, null)
     }
-    if (flow.next) setFocus(flow.next)
-    if (lastOfExercise && !flow.next) setFocus(null)
+    // The flow only moves focus if the user hasn't picked an exercise since this tap: a card
+    // tapped while this set was saving wins over the superset's automatic next.
+    if (userPicks.current === picksAtTap) {
+      if (flow.next) setFocus(flow.next)
+      else if (lastOfExercise) setFocus(null)
+    }
     // Screen readers hear where the set panel went: in a superset it changes exercise.
-    const nextItem = flow.next ? bySlot(flow.next) : undefined
+    const doneOf = (i: SessionItem) => (i.slotId === item.slotId ? doneNow : work(i).length)
+    const nextItem = flow.next
+      ? bySlot(flow.next)
+      : doneNow < planned(item)
+        ? item
+        : session.items.find((i) => doneOf(i) < planned(i))
+    const what = nextItem
+      ? `${[supersetTag(session.items, nextItem.slotId), exercise(nextItem.exerciseId).name]
+          .filter(Boolean)
+          .join(' ')}, set ${String(doneOf(nextItem) + 1)} of ${String(planned(nextItem))}`
+      : ''
     if (sessionDone) say('All sets done.')
     else if (flow.restSec > 0)
-      say(
-        `Rest ${String(flow.restSec)} seconds.${nextItem ? ` Next: ${exercise(nextItem.exerciseId).name}.` : ''}`,
-      )
-    else if (nextItem)
-      say(
-        `Superset: now ${supersetTag(session.items, nextItem.slotId) ?? ''} ${exercise(nextItem.exerciseId).name}, no rest.`,
-      )
+      say(`Rest ${String(flow.restSec)} seconds.${what ? ` Next: ${what}.` : ''}`)
+    else if (nextItem) say(`Superset: now ${what}, no rest.`)
     // One celebration per exercise per session: three sets at a new best are one PR, not three.
     if (pr && !celebrated.current.has(e.id)) {
       celebrated.current.add(e.id)
@@ -351,7 +396,10 @@ export function Workout({ session }: { session: SessionRow }) {
       .sort((a, b) => b.at - a.at)[0]?.slotId ?? null
 
   function saveEffort(eff: Effort) {
-    if (!effortSlot) return
+    // The next question appears in the same place: a double tap must not answer it too.
+    if (!effortSlot || isCooling()) return
+    cool()
+    refocus.current = true
     void setEffort(session.id, effortSlot, eff)
     // Also record RIR on the exercise's last set, so progression can use it.
     const effortItem = bySlot(effortSlot)
@@ -408,6 +456,17 @@ export function Workout({ session }: { session: SessionRow }) {
         </Button>
       </header>
 
+      {/* Every card's buttons come before the set panel in tab order: skip straight to it. */}
+      <a
+        className={styles.skip}
+        href="#set-panel"
+        onClick={(ev) => {
+          ev.preventDefault()
+          focusDock()
+        }}
+      >
+        Skip to the set panel
+      </a>
       <p className="visually-hidden" aria-live="polite">
         {announce.text}
         {announce.n % 2 === 1 ? '\u00a0' : ''}
@@ -526,7 +585,10 @@ export function Workout({ session }: { session: SessionRow }) {
                         className={`${styles.set} ${s ? styles.setDone : ''} ${!s && isCurrent && i === done.length ? styles.setNow : ''}`}
                         onClick={() => {
                           if (s) setSheet({ kind: 'edit', set: s })
-                          else setFocus(item.slotId)
+                          else {
+                            userPicks.current += 1
+                            setFocus(item.slotId)
+                          }
                         }}
                         aria-label={
                           s
@@ -576,7 +638,12 @@ export function Workout({ session }: { session: SessionRow }) {
         })}
       </main>
 
-      <div className={`${styles.dock} ${resting ? styles.dockResting : ''}`}>
+      <div
+        ref={dock}
+        id="set-panel"
+        tabIndex={-1}
+        className={`${styles.dock} ${resting ? styles.dockResting : ''}`}
+      >
         {resting ? (
           <RestPanel
             remaining={remaining}
@@ -598,6 +665,7 @@ export function Workout({ session }: { session: SessionRow }) {
               void setRest(session.id, ends, applied)
             }}
             onSkip={() => void setRest(session.id, null)}
+            cooling={cooling}
           />
         ) : null}
         {current && setsLoaded ? (
@@ -607,6 +675,7 @@ export function Workout({ session }: { session: SessionRow }) {
             setNo={work(current).length + 1}
             total={planned(current)}
             tag={supersetTag(session.items, current.slotId)}
+            cooling={cooling}
             line={lastLine?.slotId === current.slotId && onLastSet ? lastLine.text : null}
             units={units}
             onChange={(v) => {
@@ -621,6 +690,7 @@ export function Workout({ session }: { session: SessionRow }) {
           <div className={styles.finishPanel}>
             {effortSlot && !session.effort[effortSlot] && !resting ? (
               <EffortAsk
+                cooling={cooling}
                 name={exercise(bySlot(effortSlot)?.exerciseId ?? '').name}
                 onEffort={(eff) => {
                   saveEffort(eff)
@@ -632,7 +702,10 @@ export function Workout({ session }: { session: SessionRow }) {
             <Button
               size="hero"
               block
+              aria-disabled={cooling}
               onClick={() => {
+                // A double tap on the last set must not open the finish sheet.
+                if (isCooling()) return
                 setSheet({ kind: 'finish' })
               }}
             >
@@ -864,6 +937,7 @@ function SetPanel({
   total,
   tag,
   line,
+  cooling,
   units,
   onChange,
   onPad,
@@ -874,6 +948,8 @@ function SetPanel({
   setNo: number
   total: number
   tag: string | null
+  /** Just logged a set: taps are ignored for a moment (double-tap guard). */
+  cooling: boolean
   /** A copy-bank line for the exercise's last set. */
   line: string | null
   units: Units
@@ -936,7 +1012,13 @@ function SetPanel({
       ) : item.target.rule === 'calibrate' && e.load !== 'reps' ? (
         <p className={styles.plates}>Pehli baar: start light, we calibrate from here.</p>
       ) : null}
-      <Button size="hero" block onClick={onDone} disabled={missingKg || values.value <= 0}>
+      <Button
+        size="hero"
+        block
+        onClick={onDone}
+        disabled={missingKg || values.value <= 0}
+        aria-disabled={cooling}
+      >
         <Icon name="check" /> Set done
       </Button>
     </div>
@@ -956,7 +1038,15 @@ const NON_STANDARD_BAR = new Set([
   'wide-grip-upright-row',
 ])
 
-function EffortAsk({ name, onEffort }: { name: string; onEffort: (e: Effort) => void }) {
+function EffortAsk({
+  name,
+  onEffort,
+  cooling,
+}: {
+  name: string
+  onEffort: (e: Effort) => void
+  cooling: boolean
+}) {
   return (
     <div className={styles.effort}>
       <p className={styles.effortQ}>{name} kaisa laga?</p>
@@ -966,6 +1056,7 @@ function EffortAsk({ name, onEffort }: { name: string; onEffort: (e: Effort) => 
             key={x.value}
             type="button"
             className={styles.effortBtn}
+            aria-disabled={cooling}
             onClick={() => {
               onEffort(x.value)
             }}
@@ -987,10 +1078,12 @@ function RestPanel({
   onEffort,
   onAdjust,
   onSkip,
+  cooling,
 }: {
   remaining: number
   total: number
   line: string | null
+  cooling: boolean
   effortFor: string | null
   onEffort: (e: Effort) => void
   onAdjust: (sec: number) => void
@@ -1000,7 +1093,7 @@ function RestPanel({
   return (
     <div className={styles.restPanel}>
       {effortFor ? (
-        <EffortAsk name={effortFor} onEffort={onEffort} />
+        <EffortAsk name={effortFor} onEffort={onEffort} cooling={cooling} />
       ) : line ? (
         <p className={styles.restLine}>{line}</p>
       ) : null}

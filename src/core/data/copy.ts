@@ -175,7 +175,7 @@ export const COPY: readonly CopyLine[] = [
   { id: 'rest-02', m: 'rest_timer', t: 'Rest bhi rishte ka hissa hai.' },
   { id: 'rest-03', m: 'rest_timer', t: 'Paani piyo. Ishq mein hydration zaroori hai.' },
   { id: 'rest-04', m: 'rest_timer', t: 'Sabar ka phal heavy hota hai.' },
-  { id: 'rest-05', m: 'rest_timer', t: 'Muscles charging… 80% ho gaya.' },
+  { id: 'rest-05', m: 'rest_timer', t: 'Muscles charging… thoda aur, phir agla round.' },
   { id: 'rest-06', m: 'rest_timer', t: 'Agla set: wahi josh, thoda aur hosh.' },
   { id: 'rest-07', m: 'rest_timer', t: 'Timer bajte hi… palat. Bench ki taraf.' },
   { id: 'rest-08', m: 'rest_timer', t: 'Rest utna hi, jitna rishte mein space. Na kam, na zyada.' },

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { REGIONS } from '../data/regions.ts'
 import { makeProfile } from '../test/fixtures.ts'
 import type { Plan, Profile, RegionId, SessionMinutes } from '../types.ts'
-import { candidates } from './candidates.ts'
+import { candidates, exercise } from './candidates.ts'
 import { contextFrom } from './context.ts'
 import { explainReason } from './explain.ts'
 import { generatePlan } from './generate.ts'
@@ -12,6 +12,7 @@ import { sessionPlan } from './session.ts'
 import {
   afterSet,
   competes,
+  needsWeights,
   pairUp,
   practical,
   supersetsAllowed,
@@ -90,11 +91,32 @@ describe('pairUp', () => {
                   region: x.region,
                   role: x.role,
                   type: x.prescription.type,
+                  loaded: needsWeights(exercise(x.exerciseId)),
                 })
                 expect(practical(ps(a), ps(b), base)).toBe(true)
               }
             }
         }
+  })
+
+  test('at home, the kit decides what is loaded: carries need dumbbells, bands do not', () => {
+    expect(needsWeights(exercise('farmer-carry'))).toBe(true)
+    expect(needsWeights({ equipment: ['band'] })).toBe(false)
+    expect(needsWeights({ equipment: [] })).toBe(false)
+    const carry: PairableSlot = {
+      region: 'forearms',
+      role: 'accessory',
+      type: 'timed',
+      loaded: true,
+    }
+    const band: PairableSlot = {
+      region: 'delt_rear',
+      role: 'accessory',
+      type: 'isolation',
+      loaded: false,
+    }
+    expect(practical(slot('chest_mid'), carry, 'home')).toBe(false)
+    expect(practical(slot('chest_mid'), band, 'home')).toBe(true)
   })
 
   test('heavy main lifts are never paired', () => {

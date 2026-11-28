@@ -69,7 +69,7 @@ test('key screens', async ({ page }) => {
 
   // Session 1: log a couple of sets and capture the logger.
   await page.getByRole('button', { name: 'Workout shuru karo' }).click()
-  await expect(page.getByText('Set 1 of')).toBeVisible()
+  await expect(page.getByText(/^Set 1 of \d+/)).toBeVisible()
   await shot(page, '10-workout-set')
   await page.getByRole('button', { name: /Set done/ }).click()
   await expect(page.getByRole('timer')).toBeVisible()

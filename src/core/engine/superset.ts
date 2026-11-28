@@ -1,6 +1,13 @@
 // Supersets for short sessions (ADR-025, RESEARCH §A.7 and §13.8): two non-competing exercises
 // done back to back, then one rest. Pure and deterministic; the generator and the logger share it.
-import type { EquipmentBase, ExerciseType, RegionId, SlotRole } from '../types.ts'
+import type {
+  EquipmentBase,
+  EquipmentId,
+  ExerciseDef,
+  ExerciseType,
+  RegionId,
+  SlotRole,
+} from '../types.ts'
 import type { EngineContext } from './context.ts'
 
 /** Muscles that work together. Two exercises from the same zone compete and are never paired. */
@@ -44,6 +51,21 @@ export interface PairableSlot {
   region: RegionId
   role: SlotRole
   type: ExerciseType
+  /** Needs weights (dumbbells, a bar, a stack). Defaults to "loaded unless bodyweight/timed". */
+  loaded?: boolean
+}
+
+const WEIGHTS: ReadonlySet<EquipmentId> = new Set([
+  'barbell',
+  'dumbbell',
+  'kettlebell',
+  'cable',
+  'machine',
+])
+
+/** A farmer carry is timed but needs dumbbells: what matters at home is the kit, not the type. */
+export function needsWeights(e: Pick<ExerciseDef, 'equipment'>): boolean {
+  return e.equipment.some((q) => WEIGHTS.has(q))
 }
 
 /**
@@ -70,7 +92,8 @@ const UNLOADED: ReadonlySet<ExerciseType> = new Set(['bodyweight', 'timed'])
  *   re-plating every round. At least one half is unloaded: bodyweight or timed.
  */
 export function practical(a: PairableSlot, b: PairableSlot, base: EquipmentBase = 'gym'): boolean {
-  if (base === 'home') return UNLOADED.has(a.type) || UNLOADED.has(b.type)
+  const unloaded = (s: PairableSlot) => (s.loaded === undefined ? UNLOADED.has(s.type) : !s.loaded)
+  if (base === 'home') return unloaded(a) || unloaded(b)
   return a.type !== 'compound' || b.type !== 'compound'
 }
 

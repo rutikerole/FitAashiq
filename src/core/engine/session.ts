@@ -11,7 +11,7 @@ import type {
 import { candidates, cautionJoints, exclusionReason, exercise, hasExercise } from './candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from './context.ts'
 import { prescribe } from './prescribe.ts'
-import { practical, withoutHalfPairs } from './superset.ts'
+import { needsWeights, practical, withoutHalfPairs } from './superset.ts'
 
 export interface BlockPosition {
   /** 0-based training block (mesocycle) number. */
@@ -159,6 +159,7 @@ function withoutImpracticalPairs(
       region: x.region,
       role: x.role,
       type: x.prescription.type,
+      loaded: needsWeights(exercise(x.exerciseId)),
     })
     if (!practical(slot(a), slot(b), base)) bad.add(label)
   }

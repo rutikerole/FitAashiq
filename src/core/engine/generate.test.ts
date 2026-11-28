@@ -26,7 +26,7 @@ import {
   setMinutes,
   slotOverhead,
 } from './prescribe.ts'
-import { competes, pairable, practical, supersetsAllowed } from './superset.ts'
+import { competes, needsWeights, pairable, practical, supersetsAllowed } from './superset.ts'
 import { DAY_MENUS } from './split.ts'
 
 const gen = (p: Profile) => generatePlan(p, { id: 'plan', now: 0 })
@@ -42,7 +42,10 @@ function assertInvariants(plan: Plan, profile: Profile) {
     expect(day.slots.length).toBeLessThanOrEqual(maxExercises(ctx))
     const seen = new Set<string>()
     let minutes = 0
-    const timed = new Map<string, { type: ExerciseType; uni: boolean; sets: number }>()
+    const timed = new Map<
+      string,
+      { type: ExerciseType; uni: boolean; sets: number; loaded: boolean }
+    >()
     const perRegion = new Map<RegionId, { slots: number; sets: number }>()
     for (const slot of day.slots) {
       const e = exercise(slot.exerciseId)
@@ -64,7 +67,8 @@ function assertInvariants(plan: Plan, profile: Profile) {
       minutes +=
         slotOverhead(type, ctx.minutes) +
         slot.sets * setMinutes(type, ctx.goal, ctx.minutes, e.unilateral)
-      if (slot.pair) timed.set(slot.id, { type, uni: e.unilateral, sets: slot.sets })
+      if (slot.pair)
+        timed.set(slot.id, { type, uni: e.unilateral, sets: slot.sets, loaded: needsWeights(e) })
     }
 
     // Supersets: only when allowed; exactly two adjacent, non-competing, non-main slots per label;
@@ -87,8 +91,8 @@ function assertInvariants(plan: Plan, profile: Profile) {
       expect(pairable({ region: b.region, role: b.role, type: tb.type })).toBe(true)
       expect(
         practical(
-          { region: a.region, role: a.role, type: ta.type },
-          { region: b.region, role: b.role, type: tb.type },
+          { region: a.region, role: a.role, type: ta.type, loaded: ta.loaded },
+          { region: b.region, role: b.role, type: tb.type, loaded: tb.loaded },
           ctx.base,
         ),
       ).toBe(true)

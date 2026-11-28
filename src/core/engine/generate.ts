@@ -26,7 +26,7 @@ import {
   slotOverhead,
 } from './prescribe.ts'
 import { chooseSplit, DAY_MENUS } from './split.ts'
-import { pairLabel, pairUp, supersetsAllowed } from './superset.ts'
+import { needsWeights, pairLabel, pairUp, supersetsAllowed } from './superset.ts'
 import { groupSets, maxVolumeStep, regionTargets } from './volume.ts'
 
 export const ENGINE_VERSION = 2
@@ -84,7 +84,13 @@ const TYPE_RANK: Record<ExerciseType, number> = {
  * final plan use this one function, so the plan never costs more time than was budgeted.
  */
 function orderDay<
-  S extends { role: SlotRole; type: ExerciseType; menuIndex: number; region: RegionId },
+  S extends {
+    role: SlotRole
+    type: ExerciseType
+    menuIndex: number
+    region: RegionId
+    loaded: boolean
+  },
 >(
   slots: readonly S[],
   supersets: boolean,
@@ -123,6 +129,8 @@ interface WorkSlot {
   g: Coverage
   type: ExerciseType
   uni: boolean
+  /** The budgeted exercise needs weights (home pairing keeps one half free of them). */
+  loaded: boolean
   menuIndex: number
 }
 
@@ -236,6 +244,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
       g: guaranteed(list),
       type: exerciseType(timing, finalRole),
       uni: timing.unilateral,
+      loaded: needsWeights(timing),
       menuIndex,
     })
     if (fits(day)) return true

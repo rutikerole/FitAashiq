@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../../app/App.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
@@ -10,6 +10,20 @@ beforeEach(async () => {
   await deleteAllData(db)
   window.location.hash = ''
 })
+
+/** Taps like a person: waits until the button accepts taps again (double-tap guard). */
+async function tapWhenReady(button: () => HTMLElement) {
+  await waitFor(
+    () => {
+      expect(button().getAttribute('aria-disabled')).not.toBe('true')
+    },
+    { timeout: 3000 },
+  )
+  fireEvent.click(button())
+}
+const setDone = () => screen.getByRole('button', { name: /Set done/ })
+const effortButton = (group: HTMLElement, label: string) => () =>
+  within(group).getByRole('button', { name: label })
 
 test('a superset goes A1 → A2 with no rest, then rests once and returns to A1', async () => {
   const plan = await saveProfileAndPlan(
@@ -26,11 +40,11 @@ test('a superset goes A1 → A2 with no rest, then rests once and returns to A1'
   fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
   await screen.findByText(/^A1 · Set 1 of/)
 
-  fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+  await tapWhenReady(setDone)
   await screen.findByText(/^A2 · Set 1 of/)
   expect(screen.queryByRole('timer')).toBeNull()
 
-  fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+  await tapWhenReady(setDone)
   await screen.findByText(/^A1 · Set 2 of/)
   await waitFor(() => {
     expect(screen.getByRole('timer')).toBeTruthy()
@@ -50,7 +64,7 @@ test('a reload after A1 still goes to A2 (the flow is rebuilt from the logged se
   const card = await screen.findByRole('region', { name: a1 })
   fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
   await screen.findByText(/^A1 · Set 1 of/)
-  fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+  await tapWhenReady(setDone)
   await screen.findByText(/^A2 · Set 1 of/)
 
   first.unmount() // the app is killed: in-memory focus is gone
@@ -85,18 +99,18 @@ test(
     const card = await screen.findByRole('region', { name: a1 })
     fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
     await screen.findByText(/^A1 · Set 1 of 1/)
-    fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+    await tapWhenReady(setDone)
     await screen.findByText(/^A2 · Set 1 of 1/)
-    fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+    await tapWhenReady(setDone)
 
     // Two IndexedDB writes (set, rest) happen first: give them more than the 1 s default.
     const slow = { timeout: 5000 }
     // Screen readers were told the rest started.
     expect(await screen.findByText(/^Rest \d+ seconds\./, {}, slow)).toBeTruthy()
     const first = await screen.findByRole('group', { name: `How hard was ${a2}` }, slow)
-    fireEvent.click(within(first).getByRole('button', { name: 'Sahi tha' }))
+    await tapWhenReady(effortButton(first, 'Sahi tha'))
     const second = await screen.findByRole('group', { name: `How hard was ${a1}` }, slow)
-    fireEvent.click(within(second).getByRole('button', { name: 'Mushkil' }))
+    await tapWhenReady(effortButton(second, 'Mushkil'))
     await waitFor(async () => {
       const row = (await db.sessions.toArray())[0]
       expect(Object.keys(row?.effort ?? {}).sort()).toEqual(pair.map((x) => x.id).sort())
@@ -116,7 +130,7 @@ test('a double tap on "Set done" logs one set; a tap after the screen moves on i
   await new Promise((r) => setTimeout(r, 200))
   expect(await db.sets.count()).toBe(1)
   await screen.findByText(/Set 2 of/, {}, { timeout: 5000 })
-  fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+  await tapWhenReady(setDone)
   await waitFor(async () => {
     expect(await db.sets.count()).toBe(2)
   })
@@ -138,7 +152,7 @@ test('an unanswered effort question survives a reload', { timeout: 30_000 }, asy
       expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
     })
   }
-  fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+  await tapWhenReady(setDone)
   await screen.findByRole('group', { name: `How hard was ${name}` }, { timeout: 5000 })
   first.unmount()
   render(<App />)
@@ -178,23 +192,75 @@ test('jumping between exercises never loses an effort question', { timeout: 30_0
     await waitFor(() => {
       expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(2)
     })
-    fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+    await tapWhenReady(setDone)
     await waitFor(async () => {
       expect((await db.sets.toArray()).filter((x) => x.slotId === slot.id)).toHaveLength(1)
     })
   }
-  // Answer whatever is asked until nothing is left: all three finished exercises get asked.
-  const asked = new Set<string>()
+  // Answer whatever is asked until nothing is left. Each answer rates exactly one exercise,
+  // and all three finished exercises end up rated: none of their questions was lost.
   for (let i = 0; i < 3; i++) {
     const group = await screen.findByRole('group', { name: /^How hard was / }, { timeout: 5000 })
-    asked.add(group.getAttribute('aria-label') ?? '')
-    fireEvent.click(within(group).getByRole('button', { name: 'Sahi tha' }))
+    await tapWhenReady(effortButton(group, 'Sahi tha'))
     await waitFor(async () => {
       const row = (await db.sessions.toArray())[0]
       expect(Object.keys(row?.effort ?? {})).toHaveLength(i + 1)
     })
   }
-  expect([...asked].sort()).toEqual(
-    order.map((x) => `How hard was ${exercise(x?.exerciseId ?? '').name}`).sort(),
-  )
+  const row = (await db.sessions.toArray())[0]
+  expect(Object.keys(row?.effort ?? {}).sort()).toEqual(order.map((x) => x?.id).sort())
+  // ...and the screen follows once the last rating has rendered.
+  await waitFor(() => {
+    expect(screen.queryByRole('group', { name: /^How hard was / })).toBeNull()
+  })
 })
+
+test(
+  'a double tap on an effort answer rates one exercise, not the next one too',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(
+      makeProfile({ nickname: 'Rutu', sessionMinutes: 45, experience: 'intermediate' }),
+    )
+    const pair = plan.days[0]?.slots.filter((s) => s.pair === 'A') ?? []
+    if (pair.length !== 2) throw new Error('day 1 should open with a superset A')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    for (const slot of pair) {
+      const name = exercise(slot.exerciseId).name
+      const card = await screen.findByRole('region', { name })
+      for (let left = slot.sets; left > 1; left--) {
+        fireEvent.click(within(card).getByRole('button', { name: `Remove a set from ${name}` }))
+        await waitFor(() => {
+          expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
+        })
+      }
+    }
+    const first = exercise(pair[0]?.exerciseId ?? '').name
+    const card = await screen.findByRole('region', { name: first })
+    fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await tapWhenReady(setDone)
+    await screen.findByText(/^A2 · Set 1 of 1/, {}, { timeout: 5000 })
+    await tapWhenReady(setDone)
+    const q1 = await screen.findByRole('group', { name: /^How hard was / }, { timeout: 5000 })
+    const firstLabel = q1.getAttribute('aria-label')
+    await tapWhenReady(effortButton(q1, 'Mushkil'))
+    // A real second touch lands after the next question has replaced the first (44–102 ms on
+    // a slow phone). Freeze the guard's clock so jsdom's speed can't decide the outcome.
+    const t = performance.now()
+    const frozen = vi.spyOn(performance, 'now').mockReturnValue(t)
+    try {
+      const q2 = await screen.findByRole(
+        'group',
+        { name: (n) => n.startsWith('How hard was ') && n !== firstLabel },
+        { timeout: 5000 },
+      )
+      fireEvent.click(within(q2).getByRole('button', { name: 'Mushkil' }))
+      await new Promise((r) => setTimeout(r, 200))
+      const row = (await db.sessions.toArray())[0]
+      expect(Object.keys(row?.effort ?? {})).toHaveLength(1)
+    } finally {
+      frozen.mockRestore()
+    }
+  },
+)
