@@ -317,6 +317,15 @@ The owner said "keep going", so I worked down the "Next steps" list in order. Ea
 
 Two runs failed only on time. A matrix test took 196 s instead of about 5 s, and an end-to-end test spent 13.9 minutes waiting on an onboarding control the change doesn't touch. Both passed unchanged on rerun, so I put them down to machine stalls and contention (a reviewer was running tests at the same time). I didn't raise any timeout.
 
-### Watch out
+### Verification passes 12–13 (both found problems, so the loop continued)
 
-- **Size budget.** Only **1.7 KB** of the 160 KB initial-JS budget is left. The next feature should lazy-load a screen, for example Progress or the Why screen, before adding code to the initial bundle.
+- **Pass 12** was a walkthrough of the real build in Chrome as a 45-minute lifter. The superset flow, reloads, quick workout, "Aaj ghar pe" and the volume card all worked. It found:
+  - The "Why this plan" _title_ still showed the raised target ("About 12 sets per muscle") after a raise. It now shows the start volume; the body reports the sets really added.
+  - The list never scrolled to the card being logged, which hid it behind the set panel in supersets. The current card now scrolls to just below the header (smoothly unless reduced motion is on).
+  - A swap dropped the user's added set. Added or removed sets are now kept for the slot.
+  - Some pairs needed two stations at once (barbell bench + row, pulldown + hip thrust). Two loaded compounds are no longer paired. At 30 minutes the warning rate went from 152 to 154 of 180 plans (11.0 → 10.8 sets/session); 45 minutes is unchanged.
+  - Wording: Plan Ready now explains "+"; the Plan screen joins the cards of a pair; the "Why" example pairings match the real ones.
+- **Pass 13** simulated 18,739 random sessions through the repository: random efforts, at-home and quick sessions, discards, deloads, swaps, profile edits and backup round trips. **No violations** of the superset or volume invariants. It found one bug that predated v1: an early ("I'm wrecked") deload in block 3 or later reset the block number shown on the Plan screen and stored on sessions. Fixed in `blockPosition`, with a test.
+- **Size budget.** The copy bank now loads on first use. Initial JS went from 158.3 KB to **148.5 / 160 KB** gzip, leaving 11.5 KB of headroom.
+
+`npm run check-all` exit 0: **559 tests**, coverage **96.1%**, **4/4** end-to-end tests.

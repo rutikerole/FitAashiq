@@ -267,6 +267,8 @@ Each record covers the context, the decision, the alternatives considered, and t
 - **Default picks match the budget.** This bug predated supersets. Default picks now have to match the budgeted exercise type and the one-side-at-a-time flag. A muscle's second slot on a day is budgeted on its first option that isn't the first slot's default. Before the fix, 295 of 3,780 days ran over by up to 9.5 minutes. The invariant test now times the exercises actually picked.
 - **Screen readers.** The labels read "· Superset A1" everywhere, including Home.
 
+**Pass 12 changes.** Two loaded compounds are never paired (`practical`): each would need its own station, held at once on a busy floor. At least one half is an isolation, bodyweight or timed exercise. Cost: at 30 minutes the "time is tight" rate goes from 152 to 154 of 180 plans; 45 minutes is unchanged.
+
 **Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.
 
 ## ADR-026 · Volume grows block by block, only when it is real
