@@ -410,8 +410,12 @@ function StepBody({
               maxLength={30}
               autoComplete="nickname"
               placeholder="Nickname"
+              enterKeyHint="next"
               onChange={(e) => {
                 set({ nickname: e.target.value })
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') advance() // the keyboard's "next" key moves on
               }}
             />
           </label>

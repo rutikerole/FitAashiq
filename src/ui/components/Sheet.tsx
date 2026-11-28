@@ -58,12 +58,12 @@ export function Sheet({
   }, [open])
 
   // A second step replaces the buttons under the finger, just like opening the sheet did.
-  const firstStep = useRef(true)
+  // Compared with the previous key, not a "first run" flag: React's StrictMode runs effects
+  // twice in development, which would otherwise arm the guard on every mount.
+  const lastStep = useRef(stepKey)
   useEffect(() => {
-    if (firstStep.current) {
-      firstStep.current = false
-      return
-    }
+    if (lastStep.current === stepKey) return
+    lastStep.current = stepKey
     openedAt.current = performance.now()
     armGhostGuard(SHEET_GUARD_MS)
   }, [stepKey])

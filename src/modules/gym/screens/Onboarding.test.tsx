@@ -101,4 +101,13 @@ describe('Onboarding', () => {
     expect(screen.queryByRole('button', { name: 'Aage chalo' })).toBeNull()
     expect(await db.profile.count()).toBe(0)
   })
+
+  test('Enter in the nickname field moves to the next step', async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    const name = await screen.findByRole('textbox', { name: 'Nickname' })
+    await user.type(name, 'Rutu{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Umar kitni hai?' })).toBeTruthy()
+  })
 })

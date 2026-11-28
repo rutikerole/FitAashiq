@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import {
@@ -47,6 +47,14 @@ export function AlternativesSheet({
   // The scope buttons appear where the option was: guard the double tap's second touch.
   const [guard] = useState(() => createTapGuard(350))
   const [stepping, setStepping] = useState(false)
+  // The tapped option (or "Back") is gone after the step changes: if focus fell to <body>,
+  // put it on the new step's first control.
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const active = document.activeElement
+    if (active === null || active === document.body)
+      body.current?.querySelector<HTMLElement>('button')?.focus()
+  }, [chosen])
   const info = regionInfo(region)
   const options = candidates(region, role, ctx).filter((e) => !exclude.includes(e.id))
   const close = () => {
@@ -54,8 +62,9 @@ export function AlternativesSheet({
     onClose()
   }
   return (
-    <Sheet open={open} onClose={close} title={`${info.label}: options`}>
-      <div className={styles.stack}>
+    // Options ⇄ "Swap for how long?" swaps the content in place, in both directions.
+    <Sheet open={open} onClose={close} title={`${info.label}: options`} stepKey={chosen ?? ''}>
+      <div className={styles.stack} ref={body}>
         <p className={styles.note}>
           {info.hint} Every option here trains the same region, so your plan stays balanced.
         </p>
@@ -69,8 +78,9 @@ export function AlternativesSheet({
               size="lg"
               block
               aria-disabled={stepping}
-              onClick={() => {
-                if (guard.active()) return
+              onClick={(ev) => {
+                // Keyboard clicks (detail 0) are deliberate, never a double tap's second touch.
+                if (ev.detail !== 0 && guard.active()) return
                 onPick(chosen, 'today')
                 close()
               }}
@@ -82,10 +92,11 @@ export function AlternativesSheet({
               size="lg"
               block
               aria-disabled={stepping}
-              onClick={() => {
+              onClick={(ev) => {
                 // "Hamesha" changes the plan for good: never on the second touch of the tap
-                // that picked the option (the buttons appear right under it).
-                if (guard.active()) return
+                // that picked the option (the buttons appear right under it). Keyboard clicks
+                // (detail 0) are deliberate.
+                if (ev.detail !== 0 && guard.active()) return
                 onPick(chosen, 'always')
                 close()
               }}

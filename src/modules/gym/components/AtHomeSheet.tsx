@@ -27,7 +27,8 @@ export function AtHomeSheet({
     initialExtras.length > 0 ? initialExtras : ['bench'],
   )
   return (
-    <Sheet open={open} onClose={onClose} title="Aaj ghar pe?">
+    // Choosing a kit shows or hides the extras and moves the content under the finger.
+    <Sheet open={open} onClose={onClose} title="Aaj ghar pe?" stepKey={base}>
       <div className={styles.stack}>
         <p className={styles.note}>
           Today’s workout keeps its muscle regions and swaps every exercise for one you can do with

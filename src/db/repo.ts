@@ -778,10 +778,16 @@ export async function rebuildPlan(profile: Profile, d: AppDB = defaultDb, now = 
  * deload): a failing raise must never block that action. The launch-time call retries it.
  */
 async function resumePendingAdvanceSafely(d: AppDB, now: number) {
-  try {
-    await resumePendingAdvance(d, now)
-  } catch {
-    // Retried on the next launch (resumePendingAdvance in App); the action goes ahead.
+  // Two tries. If storage fails both times, the person's action still goes ahead and that one
+  // block's raise is forgone: after a rebuild or a deload there is nothing left to retry
+  // against (OVERNIGHT_LOG, pass 31). Losing one +1-set step beats blocking a health update.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await resumePendingAdvance(d, now)
+      return
+    } catch {
+      // try once more
+    }
   }
 }
 

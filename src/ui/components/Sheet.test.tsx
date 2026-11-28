@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ghostGuardActive } from '../../platform/ghostGuard.ts'
 import { Sheet, SHEET_GUARD_MS } from './Sheet.tsx'
@@ -70,4 +71,18 @@ test('a sheet closed by unmounting it while open still arms the app-wide ghost g
   expect(ghostGuardActive()).toBe(false)
   view.unmount() // e.g. "Delete set": the parent stops rendering the sheet
   expect(ghostGuardActive()).toBe(true)
+})
+
+test('under StrictMode a closed sheet does not arm the guard on mount (effects run twice)', () => {
+  let t = 2e9
+  vi.spyOn(performance, 'now').mockImplementation(() => t)
+  t += 10_000 // well clear of any window an earlier test opened
+  render(
+    <StrictMode>
+      <Sheet open={false} title="Closed" onClose={() => undefined}>
+        <p>x</p>
+      </Sheet>
+    </StrictMode>,
+  )
+  expect(ghostGuardActive()).toBe(false)
 })

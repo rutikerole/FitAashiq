@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
+import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import styles from './PRCelebration.module.css'
 
 /**
@@ -40,6 +41,8 @@ export function PRCelebration({
     return () => {
       clearTimeout(timer)
       if (el?.open && typeof el.close === 'function') el.close()
+      // The overlay leaves from under the finger ("Aage badho"): guard the screen beneath.
+      armGhostGuard()
     }
   }, [])
 

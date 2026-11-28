@@ -737,9 +737,11 @@ test(
     const t = performance.now()
     const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
     try {
-      fireEvent.click(option)
+      // Pointer taps (detail 1): keyboard clicks (detail 0) are deliberately never guarded.
+      fireEvent.click(option, { detail: 1 })
       fireEvent.click(
         await within(dialog).findByRole('button', { name: /Hamesha/ }, { timeout: 5000 }),
+        { detail: 1 },
       )
       await new Promise((r) => setTimeout(r, 200))
     } finally {

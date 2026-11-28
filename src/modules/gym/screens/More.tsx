@@ -41,21 +41,29 @@ export function More() {
   // A double tap downloads one file: the first export can finish before the second touch, so
   // in-flight checking isn't enough. A repeat within EXPORT_REPEAT_MS is ignored.
   const [exportGuard] = useState(() => createTapGuard(EXPORT_REPEAT_MS))
+  const exporting = useRef(false)
   async function doExport() {
-    if (exportGuard.active()) return
-    exportGuard.arm(() => undefined)
-    await exportNow()
+    // Not while one is running (slow phones), nor right after one succeeded; a failed check
+    // can be retried at once.
+    if (exporting.current || exportGuard.active()) return
+    exporting.current = true
+    try {
+      if (await exportNow()) exportGuard.arm(() => undefined)
+    } finally {
+      exporting.current = false
+    }
   }
   async function exportNow() {
     const checked = await exportChecked()
     if (!checked.ok) {
       // Never hand over a backup that this app could not restore.
       toast('Backup check failed, so nothing was saved. Please report this.', 'plain')
-      return
+      return false
     }
     downloadText(backupFileName(), JSON.stringify(checked.data))
     await updateSettings({ lastBackupAt: Date.now() })
     toast('Backup saved. It contains health info: keep it private.', 'plain')
+    return true
   }
 
   return (

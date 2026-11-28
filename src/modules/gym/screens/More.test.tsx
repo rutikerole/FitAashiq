@@ -35,3 +35,20 @@ test('a double tap on Export saves one backup file, even if the first export alr
   await new Promise((r) => setTimeout(r, 300))
   expect(downloads.count).toBe(1)
 })
+
+test('a failed backup check can be retried at once (the repeat guard arms only on success)', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  const backup = await import('../../../db/backup.ts')
+  const spy = vi
+    .spyOn(backup, 'exportChecked')
+    .mockResolvedValueOnce({ ok: false, issues: ['simulated'] })
+  render(<App />)
+  const exportButton = await screen.findByRole('button', { name: /Export/ }, { timeout: 5000 })
+  fireEvent.click(exportButton)
+  await screen.findByText(/Backup check failed/, {}, { timeout: 5000 })
+  fireEvent.click(exportButton) // retry straight away
+  await waitFor(() => {
+    expect(downloads.count).toBe(1)
+  })
+  spy.mockRestore()
+})
