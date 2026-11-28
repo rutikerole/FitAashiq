@@ -168,9 +168,12 @@ export function Workout({ session }: { session: SessionRow }) {
   // Rebuilt from the data, so a reload mid-superset still goes to A2 (focus state is lost then).
   const resumed = lastWork && bySlot(lastWork.slotId) ? flowAfter(lastWork.slotId) : null
   const isOpen = (i: SessionItem) => work(i).length < planned(i)
+  // Focus is in-memory and lost on reload, so the fallbacks rebuild it from the data: the
+  // superset's next, then the exercise last worked on (if it still has sets), then the first open.
   const current =
     session.items.find((i) => i.slotId === focus && isOpen(i)) ??
     session.items.find((i) => i.slotId === resumed?.next && isOpen(i)) ??
+    session.items.find((i) => i.slotId === lastWork?.slotId && isOpen(i)) ??
     firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
   // A repeated message ("Rest 90 seconds." twice) must still be read out: alternate a trailing
@@ -287,16 +290,19 @@ export function Workout({ session }: { session: SessionRow }) {
   // Keyboard focus must never fall to <body> when the focused control disappears (the last
   // set's "Set done", an answered effort question): it moves to the dock's first control.
   const dock = useRef<HTMLDivElement>(null)
-  const refocus = useRef(false)
   const focusDock = () => {
     const el = dock.current
     ;(el?.querySelector<HTMLElement>('button:not([disabled])') ?? el)?.focus()
   }
+  // Whenever focus was inside the set panel and its control then disappeared (the last set,
+  // an answered question, a rest that ended or was skipped), it lands on <body>: bring it back.
+  // Checked after every render, which is when such controls unmount.
+  const focusWasInDock = useRef(false)
   useEffect(() => {
-    if (!refocus.current) return
-    refocus.current = false
     const active = document.activeElement
-    if (active === null || active === document.body || !active.isConnected) focusDock()
+    const lost = active === null || active === document.body
+    if (lost && focusWasInDock.current) focusDock()
+    focusWasInDock.current = dock.current?.contains(document.activeElement) ?? false
   })
   const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
   const cool = () => {
@@ -313,7 +319,6 @@ export function Workout({ session }: { session: SessionRow }) {
     lastTap.current = { slotId: item.slotId, sets }
     const picks = userPicks.current
     cool()
-    refocus.current = true
     writes.current = writes.current
       .then(() => logOne(item, picks))
       .catch((err: unknown) => {
@@ -375,9 +380,13 @@ export function Workout({ session }: { session: SessionRow }) {
           .filter(Boolean)
           .join(' ')}, set ${String(doneOf(nextItem) + 1)} of ${String(planned(nextItem))}`
       : ''
+    // If the user picked another card while this set saved, the panel follows the pick: don't
+    // announce the superset's automatic next.
+    const picked = userPicks.current !== picksAtTap
     if (sessionDone) say('All sets done.')
     else if (flow.restSec > 0)
-      say(`Rest ${String(flow.restSec)} seconds.${what ? ` Next: ${what}.` : ''}`)
+      say(`Rest ${String(flow.restSec)} seconds.${what && !picked ? ` Next: ${what}.` : ''}`)
+    else if (picked) say('Set saved.')
     else if (nextItem) say(`Superset: now ${what}, no rest.`)
     // One celebration per exercise per session: three sets at a new best are one PR, not three.
     if (pr && !celebrated.current.has(e.id)) {
@@ -399,7 +408,6 @@ export function Workout({ session }: { session: SessionRow }) {
     // The next question appears in the same place: a double tap must not answer it too.
     if (!effortSlot || isCooling()) return
     cool()
-    refocus.current = true
     void setEffort(session.id, effortSlot, eff)
     // Also record RIR on the exercise's last set, so progression can use it.
     const effortItem = bySlot(effortSlot)
@@ -431,6 +439,17 @@ export function Workout({ session }: { session: SessionRow }) {
 
   return (
     <div className={styles.page}>
+      {/* Every card's buttons come before the set panel in tab order: skip straight to it. */}
+      <a
+        className={styles.skipLink}
+        href="#set-panel"
+        onClick={(ev) => {
+          ev.preventDefault()
+          focusDock()
+        }}
+      >
+        Skip to the set panel
+      </a>
       <header className={styles.bar}>
         <div className={styles.barText}>
           <h1 className={styles.title}>{DAY_NAMES[session.kind]}</h1>
@@ -456,17 +475,6 @@ export function Workout({ session }: { session: SessionRow }) {
         </Button>
       </header>
 
-      {/* Every card's buttons come before the set panel in tab order: skip straight to it. */}
-      <a
-        className={styles.skip}
-        href="#set-panel"
-        onClick={(ev) => {
-          ev.preventDefault()
-          focusDock()
-        }}
-      >
-        Skip to the set panel
-      </a>
       <p className="visually-hidden" aria-live="polite">
         {announce.text}
         {announce.n % 2 === 1 ? '\u00a0' : ''}

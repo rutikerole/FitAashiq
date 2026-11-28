@@ -411,3 +411,23 @@
 .pairTag {
   color: var(--gold-soft);
 }
+
+/* Skip link: the first Tab stop, hidden until focused. */
+.skipLink {
+  position: absolute;
+  left: var(--gutter);
+  top: calc(var(--safe-top) + var(--space-2));
+  z-index: calc(var(--z-sticky) + 1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-1);
+  transform: translateY(-200%);
+}
+.skipLink:focus {
+  transform: none;
+}
+/* Double-tap guard: answers ignore taps for a moment, and look it. */
+.effortBtn[aria-disabled='true'] {
+  opacity: 0.4;
+}

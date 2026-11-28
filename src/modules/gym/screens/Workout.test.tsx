@@ -264,3 +264,122 @@ test(
     }
   },
 )
+
+test(
+  'after a reload the panel stays on the exercise in progress, not the first open one',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(
+      makeProfile({ nickname: 'Rutu', sessionMinutes: 45, experience: 'intermediate' }),
+    )
+    const b = plan.days[0]?.slots.filter((s) => s.pair === 'B') ?? []
+    const [b1, b2] = b
+    if (!b1 || !b2 || b1.sets < 2) throw new Error('day 1 should have a superset B')
+    const b2name = exercise(b2.exerciseId).name
+    const first = render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    const card = await screen.findByRole('region', { name: b2name })
+    for (let left = b2.sets; left > 1; left--) {
+      fireEvent.click(within(card).getByRole('button', { name: `Remove a set from ${b2name}` }))
+      await waitFor(() => {
+        expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
+      })
+    }
+    fireEvent.click(within(card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await screen.findByText(/^B2 · Set 1 of 1/, {}, { timeout: 5000 })
+    await tapWhenReady(setDone) // B2 finished: on to B1 with no rest
+    await screen.findByText(/^B1 · Set 1 of/, {}, { timeout: 5000 })
+    first.unmount()
+    render(<App />)
+    await screen.findByText(/^B1 · Set 1 of/, {}, { timeout: 5000 })
+    await tapWhenReady(setDone) // B1 set 1; its partner is done, so it rests as straight sets
+    expect(await screen.findByText(/^B1 · Set 2 of/, {}, { timeout: 5000 })).toBeTruthy()
+  },
+)
+
+test(
+  "a card picked while a set saves wins, and the announcement doesn't claim otherwise",
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(
+      makeProfile({ nickname: 'Rutu', sessionMinutes: 45, experience: 'intermediate' }),
+    )
+    const day = plan.days[0]
+    const a1 = day?.slots.find((s) => s.pair === 'A')
+    const b1 = day?.slots.find((s) => s.pair === 'B')
+    if (!a1 || !b1) throw new Error('day 1 should have supersets A and B')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    const a1card = await screen.findByRole('region', { name: exercise(a1.exerciseId).name })
+    fireEvent.click(within(a1card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await screen.findByText(/^A1 · Set 1 of/, {}, { timeout: 5000 })
+    await waitFor(() => {
+      expect(setDone().getAttribute('aria-disabled')).not.toBe('true')
+    })
+    const b1card = screen.getByRole('region', { name: exercise(b1.exerciseId).name })
+    // Same tick: the set is still saving when B1 is picked.
+    fireEvent.click(setDone())
+    fireEvent.click(within(b1card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await waitFor(async () => {
+      expect((await db.sets.toArray()).filter((x) => x.slotId === a1.id)).toHaveLength(1)
+    })
+    expect(await screen.findByText(/^B1 · Set 1 of/, {}, { timeout: 5000 })).toBeTruthy()
+    await screen.findByText('Set saved.', {}, { timeout: 5000 })
+    expect(screen.queryByText(/^Superset: now A2/)).toBeNull()
+  },
+)
+
+test(
+  'keyboard focus never falls to the page when a set-panel control disappears; the skip link comes first',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('empty day')
+    const name = exercise(slot.exerciseId).name
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    // The skip link precedes everything else focusable on the screen, the header included.
+    const skip = await screen.findByRole('link', { name: 'Skip to the set panel' })
+    const finish = screen.getByRole('button', { name: 'Finish' })
+    expect(skip.compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const card = await screen.findByRole('region', { name })
+    for (let left = slot.sets; left > 1; left--) {
+      fireEvent.click(within(card).getByRole('button', { name: `Remove a set from ${name}` }))
+      await waitFor(() => {
+        expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
+      })
+    }
+    await tapWhenReady(setDone)
+    const group = await screen.findByRole(
+      'group',
+      { name: `How hard was ${name}` },
+      { timeout: 5000 },
+    )
+    const answer = within(group).getByRole('button', { name: 'Sahi tha' })
+    await waitFor(() => {
+      expect(answer.getAttribute('aria-disabled')).not.toBe('true')
+    })
+    answer.focus()
+    fireEvent.click(answer)
+    // While the guard is on, the answers say so (dimmed via aria-disabled).
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: `How hard was ${name}` })).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body)
+      expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(true)
+    })
+    // Skipping the rest removes the button that had focus: focus stays in the panel.
+    const skipRest = screen.getByRole('button', { name: 'Skip: end rest now' })
+    skipRest.focus()
+    fireEvent.click(skipRest)
+    await waitFor(() => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(true)
+    })
+  },
+)
