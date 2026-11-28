@@ -269,6 +269,12 @@ Each record covers the context, the decision, the alternatives considered, and t
 
 **Pass 12 changes.** Two loaded compounds are never paired (`practical`): each would need its own station, held at once on a busy floor. At least one half is an isolation, bodyweight or timed exercise. Cost: at 30 minutes the "time is tight" rate goes from 152 to 154 of 180 plans; 45 minutes is unchanged.
 
+**Pass 14 changes.**
+
+- `practical()` takes the kit. At home at least one half of a pair is unloaded (bodyweight or timed), since most people have one set of adjustable dumbbells. The check also runs per session, so "Aaj ghar pe" drops a pair that re-picking made impractical.
+- Effort prompts queue (at most one pair), so A1 is asked as well as A2.
+- A live region announces superset moves and rests.
+
 **Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.
 
 ## ADR-026 · Volume grows block by block, only when it is real

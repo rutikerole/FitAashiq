@@ -329,3 +329,25 @@ Two runs failed only on time. A matrix test took 196 s instead of about 5 s, and
 - **Size budget.** The copy bank now loads on first use. Initial JS went from 158.3 KB to **148.5 / 160 KB** gzip, leaving 11.5 KB of headroom.
 
 `npm run check-all` exit 0: **559 tests**, coverage **96.1%**, **4/4** end-to-end tests.
+
+### Verification passes 14–15 (both found problems, so the loop continued)
+
+- **Pass 15** was an adversarial review of everything since v1. It confirmed several things hold:
+  - plans are deterministic across 2,250 profiles at every volume step;
+  - step-0 plans are byte-identical to before staged allocation;
+  - the time budget holds with actual picks across 9,150 plans;
+  - coverage never drops from step to step.
+
+  It found two problems:
+  - **A second early deload miscounted the block** (display only). `startManualDeload` now stores the block it ends (`manualDeloadBlock`).
+  - **A failed post-finish plan update was invisible.** Finish failures are now surfaced: `PlanUpdateError`, plus a toast saying whether the workout was saved.
+
+- **Pass 14** was a walkthrough of the real build. Offline, CSP, reduced motion, scroll and pair flow were all fine. It found:
+  - **Bug: A1 never got its effort question** (A2's prompt overwrote it), costing progression and volume evidence. Effort prompts are now a short queue, at most one pair.
+  - **Accessibility:** "+ Set" and "− Set" were both named "Set". They now say "Add a set to X" and "Remove a set from X". A polite live region announces "Superset: now A2 …, no rest" and "Rest 90 seconds. Next: …".
+  - **"Last set" hype lines came after the last set.** They now appear inside the set panel when an exercise's last set comes up, so no toast covers the card. One line implied the workout was over and was reworded.
+  - **Home pairs that need re-plating.** At home at least one half of a pair is unloaded (bodyweight or timed), with one set of adjustable dumbbells in mind. The same check runs on "Aaj ghar pe" sessions. Cost: at 45 minutes, home pairs drop from 1.9 to 1.2 per session (14.4 → 13.8 sets); the 30-minute warning rate improved slightly (56 → 54 of 60).
+  - **Nits:** swap options no longer repeat the exercise name (the demo is decorative there, and still poses are no longer called "animated"); the set-panel header no longer wraps; "Why" states the real pair range per session ("1–2 pairs").
+- **Found while testing the pass 14 fixes: a dropped tap.** In a superset the panel moves to A2 the moment A1's set is written, but the old "busy" guard ignored taps until the rest timer was saved too. A quick tap on A2 was silently lost. Now a second tap from the same screen state counts as a double tap and logs nothing, and any later tap is queued, never dropped. Save errors show a toast. Both directions are tested (each test fails without its fix). The rest clock is read in `startRest`, not in component code.
+
+`npm run check-all` exit 0: **567 tests**, coverage **96.1%**, initial JS **149.0 / 160 KB**, **4/4** end-to-end tests.
