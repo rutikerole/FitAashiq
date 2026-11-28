@@ -244,3 +244,27 @@ Each record covers the context, the decision, the alternatives considered, and t
   - range ordering;
   - `status: 'done'` only.
 - **Migrations.** Schema v2 (paused weeks keyed by local date) and backup format 2 both ship with migrations and tests.
+
+## ADR-025 · Supersets for short sessions
+
+**Context.** At 30 and 45 minutes, most plans warned "time is tight": 95% and 82% of a 900-profile matrix (5 lengths × 5 day counts × 4 goals × 3 levels × 3 kits). RESEARCH §A.7 and §13.8 call for supersets of non-competing work when time is short.
+
+**Decision.**
+
+- **When.** Sessions of 45 minutes or less (`SUPERSET_MAX_MINUTES`). Never in pregnancy mode or for 65+: the heart rate and the walking between stations stay calm. At 60 minutes, supersets would only cut the warning rate from 48% to 34%, and a 60-minute session has room for straight sets.
+- **What pairs.** Any slot that is not a main lift and not heavy. The two slots must come from different muscle zones (push, pull, side delts, legs incl. lower back, calves, core). Antagonists (push ↔ pull) are preferred; otherwise the first later non-competing slot is used. Pairing is greedy, order-preserving and deterministic (`src/core/engine/superset.ts`).
+- **Time model.** One round costs the work time of A and of B, plus a 0.25-minute walk, plus the _longer_ of the two rests. That is more conservative than Iversen's "about half the time": each muscle still gets at least its own prescribed rest. The logger uses exactly this rule (`afterSet`), so plan time and gym time agree.
+- **Limits.** A pair counts as one _station_ against the session-length cap; the exercise cap rises by up to 2 (still under the experience/age cap). Both the time budget and the final plan order come from one function (`orderDay`), so a plan never costs more time than was budgeted.
+- **Storage.** `Slot.pair` and `PlannedExercise.superset` hold a label ('A'…'J'); both are optional, so older plans and backups stay valid. A session keeps a pair only when both halves are present: "Aaj ghar pe" skips and the 3-exercise quick workout turn a lone half back into straight sets (`withoutHalfPairs`). `ENGINE_VERSION` is now 2.
+- **Logger.** After a set of A1, focus moves to A2 with no rest. After A2, one rest (the longer of the two), then back to A1. Whoever is behind goes next, so logging out of order still works. Cards are tagged "Superset A1/A2" and joined visually. The "Why this plan" screen explains supersets.
+
+**Result.** The "time is tight" rate drops to 84% at 30 minutes and 55% at 45. Working sets per session rise by 1.3 at 30 minutes (9.7 → 11.0) and by 1.8 at 45 (13.0 → 14.8). The 30-minute warnings that remain are honest: 2–3 short days cannot cover 24 regions.
+
+**Review fixes (a fresh reviewer read the diff).**
+
+- **Reload mid-superset.** The next exercise is rebuilt from the last logged set, not from React state, so a reload after A1 still goes to A2. The rest ring's full length is the pair's rest.
+- **Quick workout.** It picks its 3 lifts by role (main lifts first) and keeps them in session order. Pulling partners forward had let an accessory in.
+- **Default picks match the budget.** This bug predated supersets. Default picks now have to match the budgeted exercise type and the one-side-at-a-time flag. A muscle's second slot on a day is budgeted on its first option that isn't the first slot's default. Before the fix, 295 of 3,780 days ran over by up to 9.5 minutes. The invariant test now times the exercises actually picked.
+- **Screen readers.** The labels read "· Superset A1" everywhere, including Home.
+
+**Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.

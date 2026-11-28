@@ -255,7 +255,7 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 
 ## Next steps (in order of value)
 
-1. Supersets for 30–45-minute sessions (removes most "time is tight" warnings).
+1. ~~Supersets for 30–45-minute sessions~~: done after v1 (ADR-025).
 2. Volume progression across blocks (`max` sets are already in the tables).
 3. Strength-goal heavy/volume days for the main lifts. Senior power, balance and carry slot. A postpartum flag separate from pregnancy.
 4. Gym equipment profile (dumbbell steps, machine stack increments) for perfectly loadable targets.
