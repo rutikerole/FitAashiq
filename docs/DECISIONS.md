@@ -275,6 +275,14 @@ Each record covers the context, the decision, the alternatives considered, and t
 - Effort prompts are derived from saved data (pass 17): every finished, unrated exercise, most recent first. Reloads and out-of-order jumps never lose one. Ratings are stored per exercise (`slotId|exerciseId`, pass 23), so swaps never move or drop one; old per-slot keys are still read.
 - A live region announces superset moves and rests.
 
+**Ghost taps (passes 16–27).** A double tap's second touch lands 40–120 ms after the first, by which time the screen has often changed. The defences are layered:
+
+- **Logger buttons:** a 350 ms guard on the buttons that record something (Set done, effort answers, rest controls, finish), dimmed with `aria-disabled` while active.
+- **Sheets:** they swallow clicks for 350 ms after opening.
+- **App-wide:** for 350 ms after a sheet closes, the route changes or an onboarding step advances, trusted taps are ignored.
+
+No deliberate tap comes that fast: Android counts under 300 ms as a double tap, and tests showed every tap from 400 ms on counted. Programmatic clicks are never blocked.
+
 **Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.
 
 ## ADR-026 · Volume grows block by block, only when it is real

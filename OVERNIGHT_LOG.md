@@ -257,6 +257,8 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 
 ## Next steps (in order of value)
 
+0. From the verification loop: a "restore from backup" entry on the welcome screen, arrow-key radio groups, and real-phone checks of the double-tap guards (see "needs a human").
+
 1. ~~Supersets for 30–45-minute sessions~~: done after v1 (ADR-025).
 2. ~~Volume progression across blocks~~: done after v1 (ADR-026).
 3. Strength-goal heavy/volume days for the main lifts. Senior power, balance and carry slot. A postpartum flag separate from pregnancy.
@@ -468,3 +470,38 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it. The end-to-end specs now wait like a person (`sheetSettled`) before tapping inside a sheet they just opened.
 
 `npm run check-all` exit 0: **594 tests**, initial JS **149.5 / 160 KB**, **4/4** end-to-end tests. Five more full-suite runs under coverage passed, and end-to-end passed 3 more times.
+
+### Verification passes 26–27 (ghost taps app-wide)
+
+- **Pass 26** was the whole app on a throttled phone: every control double-tapped, deliberate taps measured, backup, keyboard, kills, offline. It showed ghost taps were **systemic**: whenever the screen changed under the finger, the second touch hit what was now there.
+  - The keypad's "Done" logged an unlifted set.
+  - "Delete set" was undone by a new set.
+  - Skip-sheet reasons paused the streak or started a quick workout.
+  - Onboarding double taps skipped or answered questions.
+  - Closing sheets opened tabs underneath.
+
+  **Fix: one app-wide guard** (`src/platform/ghostGuard.ts`). For 350 ms after a sheet closes, the route changes or an onboarding step advances, real (trusted) taps anywhere are ignored, marked by `<html data-ghost>`; programmatic clicks are never affected. An end-to-end test does real mouse clicks 80 ms apart on the keypad's Done: 0 sets logged with the guard, 1 without it. The E2E suite now waits like a person (`humanPace`, which waits for `data-ghost` to clear).
+
+  It also found, and these are fixed:
+  - **Import during an active workout** silently deleted it. Import is now disabled while a workout runs, with the reason shown.
+  - **Export double-tapped** downloaded twice. It now downloads once.
+  - **Keyboard users could finish with the last exercise unrated.** Focus recovery now prefers a waiting rating question.
+  - **A backup without a profile was accepted.** It's now rejected.
+  - **A restored backup showed "no backup yet".** It now shows the backup's date.
+
+  Verified fine:
+  - deliberate taps from 400 ms after a sheet opens always worked;
+  - every table round-tripped through backup, and 9 of 9 corrupted files were rejected with data untouched;
+  - the app works fully offline after the first load;
+  - 30 kills lost nothing.
+
+- **Pass 27** was fuzzing (30 UI sessions; block lifecycles with kills and relaunches matching normal runs exactly) plus a review. **0 violations.** The review found:
+  - **Bug: Finish before the logged sets loaded** (right after a relaunch) offered a one-step discard of a workout that had sets. Finish is now unavailable until the sets load, and that discard re-checks the database.
+  - **The swap sheet's second step** ("Sirf aaj / Hamesha") had no guard: one double tap could change the plan for good. It's guarded now.
+  - **A rebuild or early deload before the launch repair** voided an owed raise. `rebuildPlan` and `startManualDeload` now complete it first, and the error text is corrected.
+  - **A double tap on "Haan, finish karo"** finished twice (nothing was duplicated). It now finishes once. No test, since it has no observable outcome left.
+- **Deferred, logged here:**
+  - a "restore from backup" option on the welcome screen. On a new phone you currently have to finish onboarding before you can import;
+  - arrow-key navigation inside radio groups. Each option is currently its own Tab stop.
+
+`npm run check-all` exit 0: **600 tests**, initial JS **149.7 / 160 KB**, **5/5** end-to-end tests. Five more full-suite runs under coverage passed.
