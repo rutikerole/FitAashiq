@@ -379,3 +379,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each new test was checked to fail without its fix. The effort double-tap test freezes the guard's clock so jsdom's speed can't decide the result. Two flaky test assertions were traced to React reusing a DOM node, not to app behaviour, and rewritten to assert the real property. The full suite then passed 8 of 8 runs under coverage.
 
 `npm run check-all` exit 0: **573 tests**, coverage **96.1%**, initial JS **149.1 / 160 KB**, **4/4** end-to-end tests.
+
+### Verification passes 18–19 (no data bugs; small issues fixed)
+
+- **Pass 19** was model-based fuzzing again: 32 sessions, 1,610 actions, 207 deliberate double taps, 249 reloads (37 mid-write), plain and under coverage. **No violations** of any hard invariant: one set per accepted tap, on the right exercise; double taps add nothing; rest follows `afterSet`; every finished exercise gets rated; the guard always released (worst 364 ms). Two small inconsistencies, both fixed with tests that fail without the fix:
+  - After a reload the panel could leave a half-done exercise whose superset partner was already finished. It now resumes on the exercise last worked on while it still has sets.
+  - When the user picked a card while a set was saving, the live region still announced the superset's automatic next. It now says "Set saved.", and a rest announcement drops "Next".
+- **Pass 18** was the throttled real-phone re-run. Results:
+  - 15 double taps logged 15 sets.
+  - Effort double taps never rated the next exercise.
+  - All catch-up taps 400–600 ms apart counted; taps under about 330 ms were ignored _visibly_.
+  - Card taps during a save went where the screen showed.
+  - 66 forced Chrome kills lost or duplicated nothing.
+
+  It found three issues, all fixed:
+  - **Focus still fell to `<body>`** after the last set, the last effort answer, or skipping or ending a rest: the one-shot refocus flag was cleared too early. Focus recovery is now continuous: whenever focus was in the set panel and lands on `<body>`, it returns to the panel. The test fails without it.
+  - **Effort buttons didn't dim** during the guard window. A class-name clash (`.skip` already existed) had silently stopped that CSS from being added.
+  - **The skip link** is now the first Tab stop, before the header.
+
+`npm run check-all` exit 0: **576 tests**, **4/4** end-to-end tests. Five extra full-suite runs under coverage all passed.
