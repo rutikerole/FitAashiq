@@ -351,3 +351,15 @@ Two runs failed only on time. A matrix test took 196 s instead of about 5 s, and
 - **Found while testing the pass 14 fixes: a dropped tap.** In a superset the panel moves to A2 the moment A1's set is written, but the old "busy" guard ignored taps until the rest timer was saved too. A quick tap on A2 was silently lost. Now a second tap from the same screen state counts as a double tap and logs nothing, and any later tap is queued, never dropped. Save errors show a toast. Both directions are tested (each test fails without its fix). The rest clock is read in `startRest`, not in component code.
 
 `npm run check-all` exit 0: **567 tests**, coverage **96.1%**, initial JS **149.0 / 160 KB**, **4/4** end-to-end tests.
+
+### Verification pass 17: model-based fuzzing of the logger (found problems)
+
+Pass 17 drove the real workout screen in jsdom with random seeded action sequences against a reference model: 32 sessions, 816 actions, 73 reloads. As a control, it injected five wrong model behaviours, and each one was caught. There were **no violations** in set logging, double-tap handling, rest timing, `afterSet` flow, ring length or live-region text. It found:
+
+- **Effort questions were lost on reload** (66 of 73 reloads), and jumping out of order could push A1's question out of the two-item queue. Questions are now derived from saved data: every finished, unrated exercise stays askable, most recently finished first. They survive reloads, and nothing is dropped.
+- **Identical consecutive announcements** ("Rest 150 seconds." twice) were probably not re-read. The live region now alternates a trailing no-break space.
+- **Untested edge it flagged: right after a reload, the first render pointed at the first exercise** before the logged sets loaded, so a tap then could log on the wrong exercise. The set panel now renders only once the sets have loaded, and "Set done" is ignored until then.
+
+All three are covered by new logger tests: a reload keeps the question; an out-of-order A1 → B1 → B2 jump gets all three asked.
+
+`npm run check-all` exit 0: **569 tests**, **4/4** end-to-end tests.
