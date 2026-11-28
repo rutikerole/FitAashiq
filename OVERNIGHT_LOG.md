@@ -422,6 +422,26 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 
   Each fix has a test that fails without it.
 
-- **One end-to-end failure I couldn't explain.** The screenshot spec hung once inside `check-all`: 9.1 minutes, against a 3-minute limit, with a blank page after "Haan, finish karo". It then passed alone, in 3 full end-to-end runs in a row, and in 2 more full `check-all` runs. The stall matches the earlier machine stalls, but I couldn't prove that's the cause. I'm recording it rather than hiding it; watch for it.
+- **One end-to-end failure I couldn't explain at the time** (explained in passes 22–23: the finish race). The screenshot spec hung once inside `check-all`: 9.1 minutes, against a 3-minute limit, with a blank page after "Haan, finish karo". It then passed alone, in 3 full end-to-end runs in a row, and in 2 more full `check-all` runs. The stall matches the earlier machine stalls, but I couldn't prove that's the cause. I'm recording it rather than hiding it; watch for it.
 
 `npm run check-all` exit 0 twice in a row: **580 tests**, initial JS **149.2 / 160 KB**, **4/4** end-to-end tests. Five extra full-suite runs under coverage all passed.
+
+### Verification passes 22–23 (two real bugs, including the end-to-end hang)
+
+- **Pass 23** was model-based fuzzing (94 sessions over 3 runs, swaps, slow saves, double taps) plus a review. The logger core was clean. But the review showed that **per-slot ratings are the wrong data model for swaps**: each swap fix last round traded one loss for another.
+  - Clearing a slot's rating on swap hid a "fail" from the block-recovery check.
+  - Swapping X → Y → X lost X's rating.
+  - Rating, adding a set, then swapping lost the rating.
+
+  **Ratings are now keyed `slotId|exerciseId`** (`effortOf`), so a swap never touches anyone else's rating. Old sessions keyed by slot alone are still read correctly, and the backup schema accepts both. Pass 23 also found a focus race: a render before a 0 ms timeout pulled focus back after a deliberate move. Focus recovery now remembers the last focused control and acts only if that control was **removed** from the page. It runs as a layout effect, so nothing can interleave.
+
+- **Pass 22** was the throttled real phone with swaps. No data was lost or duplicated. It found:
+  - **Ghost taps:** the second touch of a double tap on Skip, or on a swap-sheet choice, landed on whatever was underneath (another card, which switched the exercise, or the weight keypad). Skip and sheet choices now arm the 350 ms guard, and the card controls, set tools and keypad-opening respect it. The ± steppers stay live: a stray step is visible and undone with one tap.
+  - **The Summary and history grouped sets by slot,** so a swapped-out exercise's sets showed under the new exercise's name. Rows are now per exercise actually trained.
+  - **A swapped-out exercise that was never rated could never be asked about.** Questions now cover every exercise trained in a slot.
+  - **Cold resume lost focus:** the route's heading focus stopped at the first heading found, even the outgoing screen's. It now re-runs when a workout is resumed, and for 1.5 s re-focuses the current heading whenever focus has fallen to `<body>`. It never takes focus from something the person has moved to.
+  - After the last effort answer, focus went to "−15". It now goes to the panel's primary action.
+- **Found while testing these: the finish race, and the cause of last round's end-to-end hang.** Finishing on `/workout` made the live "active workout" disappear before the finish handler (which first runs the block-advance step) had navigated to the Summary. `WaitForWorkout` then redirected home, so people could finish and land on Home instead of their Summary. A wider window on slow phones and at block boundaries matches the blank-page hang. When a workout finished in the last 10 s, `WaitForWorkout` now goes to its Summary (`justFinished`). The test fails with the old redirect.
+- All new tests were checked to fail without their fixes. Logger and app tests passed 8 of 8 runs under coverage; the full suite passed 5 more runs; end-to-end passed 3 of 3 plus `check-all`.
+
+`npm run check-all` exit 0: **588 tests**, initial JS **149.3 / 160 KB**, **4/4** end-to-end tests.

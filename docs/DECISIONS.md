@@ -272,7 +272,7 @@ Each record covers the context, the decision, the alternatives considered, and t
 **Pass 14 changes.**
 
 - `practical()` takes the kit. At home at least one half of a pair is unloaded (bodyweight or timed), since most people have one set of adjustable dumbbells. The check also runs per session, so "Aaj ghar pe" drops a pair that re-picking made impractical.
-- Effort prompts are derived from saved data (pass 17): every finished, unrated exercise, most recent first. Reloads and out-of-order jumps never lose one.
+- Effort prompts are derived from saved data (pass 17): every finished, unrated exercise, most recent first. Reloads and out-of-order jumps never lose one. Ratings are stored per exercise (`slotId|exerciseId`, pass 23), so swaps never move or drop one; old per-slot keys are still read.
 - A live region announces superset moves and rests.
 
 **Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.
