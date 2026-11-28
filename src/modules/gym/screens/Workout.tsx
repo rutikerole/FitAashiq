@@ -91,11 +91,14 @@ export function Workout({ session }: { session: SessionRow }) {
   const units = settings.units
   const toast = useToast()
   const pick = useCopyPicker()
-  const sets = useLiveQuery(
+  // Undefined until the logged sets have loaded: until then the logger can't know which set is
+  // next (after a reload the first render would point at the first exercise), so it shows none.
+  const loadedSets = useLiveQuery(
     () => db.sets.where('sessionId').equals(session.id).toArray(),
     [session.id],
-    [],
   )
+  const setsLoaded = loadedSets !== undefined
+  const sets = useMemo(() => loadedSets ?? [], [loadedSets])
   const [focus, setFocus] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, Values>>({})
   const [pad, setPad] = useState<null | 'kg' | 'value'>(null)
@@ -105,9 +108,6 @@ export function Workout({ session }: { session: SessionRow }) {
     | { kind: 'edit'; set: SetLog }
     | { kind: 'finish' }
   >(null)
-  // Exercises finished but not yet rated, oldest first. A superset finishes two in a row with
-  // no rest between them, so A2 must not overwrite A1's question; at most one pair waits.
-  const [effortQueue, setEffortQueue] = useState<string[]>([])
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [celebration, setCelebration] = useState<null | {
     value: string
@@ -169,7 +169,12 @@ export function Workout({ session }: { session: SessionRow }) {
     session.items.find((i) => i.slotId === resumed?.next && isOpen(i)) ??
     firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
-  const [announce, setAnnounce] = useState('')
+  // A repeated message ("Rest 90 seconds." twice) must still be read out: alternate a trailing
+  // no-break space so the live region's text really changes.
+  const [announce, setAnnounce] = useState({ text: '', n: 0 })
+  const say = (text: string) => {
+    setAnnounce((a) => ({ text, n: a.n + 1 }))
+  }
 
   // Keep the card being logged in view: in a superset the focus moves between two cards on
   // every set, and the set panel covers the bottom of the list. Not on a fresh start.
@@ -270,7 +275,7 @@ export function Workout({ session }: { session: SessionRow }) {
   const writes = useRef<Promise<void>>(Promise.resolve())
   function onSetDone() {
     const item = current
-    if (!item) return
+    if (!item || !setsLoaded) return
     if (lastTap.current?.slotId === item.slotId && lastTap.current.sets === sets) return
     lastTap.current = { slotId: item.slotId, sets }
     writes.current = writes.current
@@ -317,22 +322,16 @@ export function Workout({ session }: { session: SessionRow }) {
       await setRest(session.id, null)
     }
     if (flow.next) setFocus(flow.next)
-    if (lastOfExercise) {
-      const finished = item.slotId
-      setEffortQueue((q) =>
-        [...q.filter((x) => x !== finished && !session.effort[x]), finished].slice(-2),
-      )
-      if (!flow.next) setFocus(null)
-    }
+    if (lastOfExercise && !flow.next) setFocus(null)
     // Screen readers hear where the set panel went: in a superset it changes exercise.
     const nextItem = flow.next ? bySlot(flow.next) : undefined
-    if (sessionDone) setAnnounce('All sets done.')
+    if (sessionDone) say('All sets done.')
     else if (flow.restSec > 0)
-      setAnnounce(
+      say(
         `Rest ${String(flow.restSec)} seconds.${nextItem ? ` Next: ${exercise(nextItem.exerciseId).name}.` : ''}`,
       )
     else if (nextItem)
-      setAnnounce(
+      say(
         `Superset: now ${supersetTag(session.items, nextItem.slotId) ?? ''} ${exercise(nextItem.exerciseId).name}, no rest.`,
       )
     // One celebration per exercise per session: three sets at a new best are one PR, not three.
@@ -342,7 +341,14 @@ export function Workout({ session }: { session: SessionRow }) {
     }
   }
 
-  const effortSlot = effortQueue.find((x) => !session.effort[x]) ?? null
+  // Effort questions come from the data, so a reload keeps them: every finished exercise that
+  // is not rated yet, the most recently finished first. A superset finishes A1 and then A2 with
+  // no rest in between, and both are asked.
+  const effortSlot =
+    session.items
+      .filter((i) => !session.effort[i.slotId] && work(i).length > 0 && !isOpen(i))
+      .map((i) => ({ slotId: i.slotId, at: Math.max(...work(i).map((x) => x.doneAt)) }))
+      .sort((a, b) => b.at - a.at)[0]?.slotId ?? null
 
   function saveEffort(eff: Effort) {
     if (!effortSlot) return
@@ -351,8 +357,6 @@ export function Workout({ session }: { session: SessionRow }) {
     const effortItem = bySlot(effortSlot)
     const last = effortItem ? work(effortItem).pop() : undefined
     if (last) void updateSet(last.id, { rir: EFFORT_RIR[eff] })
-    const rated = effortSlot
-    setEffortQueue((q) => q.filter((x) => x !== rated))
   }
 
   async function celebrate(pr: PR, e: ExerciseDef) {
@@ -405,7 +409,8 @@ export function Workout({ session }: { session: SessionRow }) {
       </header>
 
       <p className="visually-hidden" aria-live="polite">
-        {announce}
+        {announce.text}
+        {announce.n % 2 === 1 ? '\u00a0' : ''}
       </p>
       <main className={styles.list} aria-label="Exercises">
         <LoveLine text={startLine} />
@@ -595,7 +600,7 @@ export function Workout({ session }: { session: SessionRow }) {
             onSkip={() => void setRest(session.id, null)}
           />
         ) : null}
-        {current ? (
+        {current && setsLoaded ? (
           <SetPanel
             item={current}
             values={valuesFor(current)}
@@ -612,7 +617,7 @@ export function Workout({ session }: { session: SessionRow }) {
               onSetDone()
             }}
           />
-        ) : (
+        ) : !setsLoaded ? null : (
           <div className={styles.finishPanel}>
             {effortSlot && !session.effort[effortSlot] && !resting ? (
               <EffortAsk
