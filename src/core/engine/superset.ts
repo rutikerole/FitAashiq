@@ -1,6 +1,6 @@
 // Supersets for short sessions (ADR-025, RESEARCH §A.7 and §13.8): two non-competing exercises
 // done back to back, then one rest. Pure and deterministic; the generator and the logger share it.
-import type { ExerciseType, RegionId, SlotRole } from '../types.ts'
+import type { EquipmentBase, ExerciseType, RegionId, SlotRole } from '../types.ts'
 import type { EngineContext } from './context.ts'
 
 /** Muscles that work together. Two exercises from the same zone compete and are never paired. */
@@ -59,12 +59,18 @@ export function pairable(s: PairableSlot): boolean {
   return s.role !== 'main' && s.type !== 'heavy'
 }
 
+const UNLOADED: ReadonlySet<ExerciseType> = new Set(['bodyweight', 'timed'])
+
 /**
- * Two loaded compounds would each need their own station (a barbell bench and a bent-over row,
- * a pulldown and a hip thrust), held at once on a busy gym floor. At least one half of a pair is
- * a quick-to-set-up exercise: isolation, bodyweight or timed.
+ * Whether a pair can actually be run back to back with this kit.
+ * - Gym: two loaded compounds would each need their own station (a barbell bench and a
+ *   bent-over row, a pulldown and a hip thrust), held at once on a busy floor. At least one half
+ *   is quick to set up: isolation, bodyweight or timed.
+ * - Home: most people own one set of (adjustable) dumbbells, so two loaded halves would mean
+ *   re-plating every round. At least one half is unloaded: bodyweight or timed.
  */
-export function practical(a: PairableSlot, b: PairableSlot): boolean {
+export function practical(a: PairableSlot, b: PairableSlot, base: EquipmentBase = 'gym'): boolean {
+  if (base === 'home') return UNLOADED.has(a.type) || UNLOADED.has(b.type)
   return a.type !== 'compound' || b.type !== 'compound'
 }
 
@@ -77,7 +83,10 @@ export function competes(a: RegionId, b: RegionId): boolean {
  * slot from its preferred zone, or else the first later free slot that does not compete.
  * Returns index pairs [first, second] into `slots`.
  */
-export function pairUp(slots: readonly PairableSlot[]): [number, number][] {
+export function pairUp(
+  slots: readonly PairableSlot[],
+  base: EquipmentBase = 'gym',
+): [number, number][] {
   const taken = new Set<number>()
   const pairs: [number, number][] = []
   slots.forEach((a, i) => {
@@ -86,7 +95,11 @@ export function pairUp(slots: readonly PairableSlot[]): [number, number][] {
       .map((b, j) => ({ b, j }))
       .filter(
         ({ b, j }) =>
-          j > i && !taken.has(j) && pairable(b) && !competes(a.region, b.region) && practical(a, b),
+          j > i &&
+          !taken.has(j) &&
+          pairable(b) &&
+          !competes(a.region, b.region) &&
+          practical(a, b, base),
       )
     const want = PREFERRED[ZONE[a.region]]
     const partner = free.find(({ b }) => ZONE[b.region] === want) ?? free[0]

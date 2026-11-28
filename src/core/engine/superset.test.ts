@@ -13,6 +13,7 @@ import {
   afterSet,
   competes,
   pairUp,
+  practical,
   supersetsAllowed,
   supersetTag,
   type PairableSlot,
@@ -51,6 +52,51 @@ describe('pairUp', () => {
     ).toEqual([[0, 1]])
   })
 
+  test('at home at least one half is unloaded (one set of adjustable dumbbells)', () => {
+    const loaded = slot('chest_mid')
+    const pushup: PairableSlot = { region: 'lats', role: 'secondary', type: 'bodyweight' }
+    const plank: PairableSlot = { region: 'abs', role: 'accessory', type: 'timed' }
+    expect(practical(loaded, slot('upper_back'), 'home')).toBe(false)
+    expect(practical(loaded, pushup, 'home')).toBe(true)
+    expect(practical(loaded, plank, 'home')).toBe(true)
+    expect(practical(loaded, slot('upper_back'), 'gym')).toBe(true)
+    expect(pairUp([loaded, slot('upper_back')], 'home')).toEqual([])
+  })
+
+  test('every session pair is practical for the kit it is trained with', () => {
+    for (const equipment of ['gym', 'home', 'bodyweight'] as const)
+      for (const daysPerWeek of [2, 3, 4, 5])
+        for (const sessionMinutes of [30, 45] as const) {
+          const profile = makeProfile({
+            equipment,
+            daysPerWeek,
+            sessionMinutes,
+            experience: 'intermediate',
+          })
+          const plan = gen(profile)
+          for (const day of plan.days)
+            for (const override of [undefined, 'home', 'bodyweight'] as const) {
+              const base = override ?? equipment
+              const today = sessionPlan(plan, day, profile, {
+                week: 0,
+                deload: false,
+                ...(override ? { equipment: { base: override, extras: [] } } : {}),
+              })
+              for (const a of today.items) {
+                if (!a.superset) continue
+                const b = today.items.find((x) => x.superset === a.superset && x !== a)
+                if (!b) throw new Error('half a pair in a session')
+                const ps = (x: typeof a) => ({
+                  region: x.region,
+                  role: x.role,
+                  type: x.prescription.type,
+                })
+                expect(practical(ps(a), ps(b), base)).toBe(true)
+              }
+            }
+        }
+  })
+
   test('heavy main lifts are never paired', () => {
     expect(pairUp([slot('quads', 'main'), slot('lats')])).toEqual([])
     expect(pairUp([{ region: 'quads', role: 'secondary', type: 'heavy' }, slot('lats')])).toEqual(
@@ -80,7 +126,20 @@ describe('supersets in generated plans (ADR-025)', () => {
       expect(pairsIn(plan).length).toBeGreaterThan(0)
       const reason = plan.reasons.find((r) => r.id === 'supersets')
       expect(reason).toBeDefined()
-      if (reason) expect(explainReason(reason).body).toMatch(/full rest/)
+      if (reason) {
+        expect(explainReason(reason).body).toMatch(/full rest/)
+        // The count states the real range across the week's days, never a rounded average.
+        const perDay = plan.days.map((d) => d.slots.filter((x) => x.pair).length / 2)
+        const [lo, hi] = [Math.min(...perDay), Math.max(...perDay)]
+        const unit = hi === 1 ? 'pair' : 'pairs'
+        const expected =
+          lo === hi
+            ? `${String(hi)} ${unit}`
+            : lo === 0
+              ? `Up to ${String(hi)} ${unit}`
+              : `${String(lo)}–${String(hi)} ${unit}`
+        expect(explainReason(reason).body.startsWith(`${expected} per session`)).toBe(true)
+      }
     }
     for (const minutes of [60, 75, 90] as SessionMinutes[]) {
       const plan = gen(makeProfile({ sessionMinutes: minutes, experience: 'advanced' }))

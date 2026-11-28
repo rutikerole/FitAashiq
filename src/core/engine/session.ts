@@ -11,7 +11,7 @@ import type {
 import { candidates, cautionJoints, exclusionReason, exercise, hasExercise } from './candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from './context.ts'
 import { prescribe } from './prescribe.ts'
-import { withoutHalfPairs } from './superset.ts'
+import { practical, withoutHalfPairs } from './superset.ts'
 
 export interface BlockPosition {
   /** 0-based training block (mesocycle) number. */
@@ -138,5 +138,33 @@ export function sessionPlan(
       }),
     })
   }
-  return { items: withoutHalfPairs(items), skipped }
+  return { items: withoutHalfPairs(withoutImpracticalPairs(items, ctx.base)), skipped }
+}
+
+/**
+ * "Aaj ghar pe" re-picks exercises for today's kit, which can turn a fine gym pair into two
+ * loaded halves at home. Such a pair trains as straight sets today.
+ */
+function withoutImpracticalPairs(
+  items: readonly PlannedExercise[],
+  base: EquipmentBase,
+): PlannedExercise[] {
+  const bad = new Set<string>()
+  for (const a of items) {
+    const label = a.superset
+    if (label === undefined || bad.has(label)) continue
+    const b = items.find((x) => x.superset === label && x.slotId !== a.slotId)
+    if (!b) continue
+    const slot = (x: PlannedExercise) => ({
+      region: x.region,
+      role: x.role,
+      type: x.prescription.type,
+    })
+    if (!practical(slot(a), slot(b), base)) bad.add(label)
+  }
+  return items.map((x) => {
+    if (x.superset === undefined || !bad.has(x.superset)) return x
+    const { superset: _drop, ...rest } = x
+    return rest
+  })
 }

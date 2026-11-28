@@ -476,6 +476,16 @@ export async function setRest(
     })
 }
 
+/** Starts a rest of `sec` seconds from now (the clock is read here, not in render code). */
+export async function startRest(
+  sessionId: string,
+  sec: number,
+  d: AppDB = defaultDb,
+  now = Date.now(),
+) {
+  await setRest(sessionId, now + sec * 1000, sec, d)
+}
+
 export async function setEffort(
   sessionId: string,
   slotId: string,

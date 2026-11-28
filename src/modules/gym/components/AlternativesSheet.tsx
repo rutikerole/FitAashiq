@@ -112,7 +112,7 @@ export function AlternativesSheet({
                     }}
                   >
                     <span className={styles.thumb}>
-                      <ExerciseDemo exercise={e} size={64} playing={false} />
+                      <ExerciseDemo exercise={e} size={64} playing={false} decorative />
                     </span>
                     <span className={styles.optionText}>
                       <span className={styles.optionName}>{e.name}</span>

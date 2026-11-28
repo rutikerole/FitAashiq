@@ -233,7 +233,7 @@ export const COPY: readonly CopyLine[] = [
   { id: 'last-02', m: 'last_set', t: 'Last set, last dance. Dil se.' },
   { id: 'last-03', m: 'last_set', t: 'Jaan laga do, phir chhutti.' },
   { id: 'last-04', m: 'last_set', t: 'Yeh wala set yaad rehna chahiye.' },
-  { id: 'last-05', m: 'last_set', t: 'Aakhri set. Iske baad sirf protein aur aaram.' },
+  { id: 'last-05', m: 'last_set', t: 'Aakhri set. Iske baad thoda aaram, phir agla.' },
   { id: 'last-06', m: 'last_set', t: '{exercise} ka last set. Isse yaadgaar banao.' },
   { id: 'last-07', m: 'last_set', t: 'Bas ek aur. Itna toh mehbooba ke liye banta hai.' },
   { id: 'last-08', m: 'last_set', t: 'Itni door aa {g:gaye|gayi} ho. Ab bas ek set.' },

@@ -6,7 +6,12 @@ const ExerciseDemo = lazy(() =>
   import('./ExerciseDemo.tsx').then((m) => ({ default: m.ExerciseDemo })),
 )
 
-export function Demo(props: { exercise: ExerciseDef; size?: number; playing?: boolean }) {
+export function Demo(props: {
+  exercise: ExerciseDef
+  size?: number
+  playing?: boolean
+  decorative?: boolean
+}) {
   const size = props.size ?? 200
   return (
     <Suspense fallback={<div style={{ width: size, height: size }} aria-hidden="true" />}>

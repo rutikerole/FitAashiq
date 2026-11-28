@@ -204,7 +204,18 @@
   color: var(--text-3);
   font-size: var(--fs-sm);
 }
+.panelLine {
+  font-family: var(--font-love);
+  font-style: italic;
+  color: var(--text-display);
+  line-height: 1.25;
+}
+.panelHead > :last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .panelName {
+  min-width: 0;
   color: var(--text-1);
   font-weight: var(--fw-semibold);
   overflow: hidden;

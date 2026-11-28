@@ -27,6 +27,14 @@ export const GOAL_LABEL: Record<Goal, string> = {
 
 const s = (v: string | number | undefined) => String(v ?? '')
 
+/** "1 pair", "2 pairs", "1–2 pairs", "Up to 2 pairs": the real range across the week's days. */
+function pairCount(min: number, max: number): string {
+  const unit = max === 1 ? 'pair' : 'pairs'
+  if (min === max) return `${String(max)} ${unit}`
+  if (min === 0) return `Up to ${String(max)} ${unit}`
+  return `${String(min)}–${String(max)} ${unit}`
+}
+
 export function explainReason(note: Note<ReasonId>): Explanation {
   const p = note.params
   switch (note.id) {
@@ -84,7 +92,7 @@ export function explainReason(note: Note<ReasonId>): Explanation {
     case 'supersets':
       return {
         title: 'Supersets save time',
-        body: `About ${s(p.pairs)} ${Number(p.pairs) === 1 ? 'pair' : 'pairs'} per session are supersets: one set of each, back to back, then a single rest. They only pair muscles that don't compete (a push with a pull, or shoulders, calves or core with something else), and at least one of the two is quick to set up, so each muscle still gets its full rest. Main lifts always keep their own rest.`,
+        body: `${pairCount(Number(p.min), Number(p.max))} per session ${Number(p.max) === 1 ? 'is a superset' : 'are supersets'}: one set of each, back to back, then a single rest. They only pair muscles that don't compete (a push with a pull, or shoulders, calves or core with something else), and at least one of the two is quick to set up, so each muscle still gets its full rest. Main lifts always keep their own rest.`,
       }
     case 'equipment':
       return {

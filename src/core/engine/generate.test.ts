@@ -89,6 +89,7 @@ function assertInvariants(plan: Plan, profile: Profile) {
         practical(
           { region: a.region, role: a.role, type: ta.type },
           { region: b.region, role: b.role, type: tb.type },
+          ctx.base,
         ),
       ).toBe(true)
       const rounds = Math.min(ta.sets, tb.sets)

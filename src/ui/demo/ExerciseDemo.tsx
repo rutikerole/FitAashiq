@@ -10,6 +10,8 @@ export interface ExerciseDemoProps {
   size?: number
   /** Default true. When false, a static mid-movement pose is shown. */
   playing?: boolean
+  /** Inside a control that already names the exercise: hidden from screen readers. */
+  decorative?: boolean
 }
 
 const render = (items: Item[]): React.ReactNode[] =>
@@ -23,8 +25,15 @@ const render = (items: Item[]): React.ReactNode[] =>
   )
 
 /** Original, parametric exercise demo: one rig, key poses per movement pattern (rig.ts). */
-export function ExerciseDemo({ exercise, size = 200, playing = true }: ExerciseDemoProps) {
+export function ExerciseDemo({
+  exercise,
+  size = 200,
+  playing = true,
+  decorative = false,
+}: ExerciseDemoProps) {
   const { pattern, name } = exercise
+  const a11y = (label: string) =>
+    decorative ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': label }
   const params = useMemo(() => paramsOf(exercise), [exercise])
   const [reduced] = useState(prefersReducedMotion)
   const group = useRef<SVGGElement>(null)
@@ -78,8 +87,7 @@ export function ExerciseDemo({ exercise, size = 200, playing = true }: ExerciseD
         viewBox="0 0 420 200"
         width={size * 2.1}
         height={size}
-        role="img"
-        aria-label={`Start and end positions of ${name}`}
+        {...a11y(`Start and end positions of ${name}`)}
       >
         <g data-figure="start">{render(draw(solveAt(pattern, 0, params)))}</g>
         <path className={styles.arrow} d="M200 100h18m-6-6 6 6-6 6" />
@@ -96,8 +104,7 @@ export function ExerciseDemo({ exercise, size = 200, playing = true }: ExerciseD
       viewBox="0 0 200 200"
       width={size}
       height={size}
-      role="img"
-      aria-label={`Animated demo of ${name}`}
+      {...a11y(playing ? `Animated demo of ${name}` : `Demo pose of ${name}`)}
     >
       <g ref={group} data-figure="animated">
         {render(items)}

@@ -37,6 +37,7 @@ import {
   PlanUpdateError,
   setEffort,
   setRest,
+  startRest,
   setSlotExercise,
   swapInSession,
   updateSet,
@@ -104,7 +105,9 @@ export function Workout({ session }: { session: SessionRow }) {
     | { kind: 'edit'; set: SetLog }
     | { kind: 'finish' }
   >(null)
-  const [effortSlot, setEffortSlot] = useState<string | null>(null)
+  // Exercises finished but not yet rated, oldest first. A superset finishes two in a row with
+  // no rest between them, so A2 must not overwrite A1's question; at most one pair waits.
+  const [effortQueue, setEffortQueue] = useState<string[]>([])
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [celebration, setCelebration] = useState<null | {
     value: string
@@ -115,7 +118,6 @@ export function Workout({ session }: { session: SessionRow }) {
   const [restTotalState, setRestTotal] = useState<number | null>(null)
   const prCount = useRef(0)
   const celebrated = useRef(new Set<string>())
-  const busy = useRef(false)
   useWakeLock(true)
   const resting = session.restEndsAt !== null
   const now = useNow(resting ? 250 : 1000)
@@ -167,6 +169,7 @@ export function Workout({ session }: { session: SessionRow }) {
     session.items.find((i) => i.slotId === resumed?.next && isOpen(i)) ??
     firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
+  const [announce, setAnnounce] = useState('')
 
   // Keep the card being logged in view: in a superset the focus moves between two cards on
   // every set, and the set panel covers the bottom of the list. Not on a fresh start.
@@ -180,6 +183,24 @@ export function Workout({ session }: { session: SessionRow }) {
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     })
   }, [currentSlot, hasLogged])
+
+  // "Aakhri set" hype lines belong before the last set, once per exercise. They sit in the set
+  // panel, next to what is about to be lifted: a toast would cover the card just scrolled to.
+  const lastAnnounced = useRef(new Set<string>())
+  const [lastLine, setLastLine] = useState<{ slotId: string; text: string } | null>(null)
+  const onLastSet = current
+    ? planned(current) > 1 && work(current).length + 1 === planned(current)
+    : false
+  useEffect(() => {
+    if (!current || !onLastSet || lastAnnounced.current.has(current.slotId)) return
+    const slotId = current.slotId
+    lastAnnounced.current.add(slotId)
+    void pick('last_set', { exercise: exercise(current.exerciseId).name }).then((text) => {
+      if (text) setLastLine({ slotId, text })
+    })
+    // Fire when the panel reaches an exercise's last set; pick/toast identity is irrelevant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSlot, onLastSet])
   // After a reload the ring's full length comes from the prescription (a pair rests the longer
   // of its two rests), not a 90 s guess.
   const lastItem =
@@ -242,58 +263,86 @@ export function Workout({ session }: { session: SessionRow }) {
     [draft, sets, units],
   )
 
-  async function onSetDone() {
-    if (!current || busy.current) return
-    busy.current = true
-    try {
-      const e = exercise(current.exerciseId)
-      const v = valuesFor(current)
-      const values =
-        e.load === 'time'
-          ? { kg: v.kg, reps: null, sec: Math.round(v.value), rir: null }
-          : {
-              kg: e.load === 'weight' ? v.kg : v.kg && v.kg > 0 ? v.kg : null,
-              reps: Math.round(v.value),
-              sec: null,
-              rir: null,
-            }
-      const { pr } = await logSet(session, current, values, 'work')
-      haptic(pr && !celebrated.current.has(e.id) ? 'pr' : 'success')
-      const doneNow = work(current).length + 1
-      const lastOfExercise = doneNow >= planned(current)
-      const sessionDone =
-        lastOfExercise &&
-        session.items.every((i) => i.slotId === current.slotId || work(i).length >= planned(i))
-      setDraft((d) => {
-        const { [current.slotId]: _drop, ...rest } = d
-        return rest
+  // Double taps: a second tap from the same screen state (same slot, same `sets` snapshot)
+  // logs nothing. A tap made after the screen moved on (in a superset the panel switches to A2
+  // the moment A1's set is written) is queued behind the first write, never dropped.
+  const lastTap = useRef<{ slotId: string; sets: SetLog[] } | null>(null)
+  const writes = useRef<Promise<void>>(Promise.resolve())
+  function onSetDone() {
+    const item = current
+    if (!item) return
+    if (lastTap.current?.slotId === item.slotId && lastTap.current.sets === sets) return
+    lastTap.current = { slotId: item.slotId, sets }
+    writes.current = writes.current
+      .then(() => logOne(item))
+      .catch((err: unknown) => {
+        lastTap.current = null // let the retry through
+        toast(
+          `Set save nahi hua (${err instanceof Error ? err.message : String(err)}). Dobara try karo.`,
+          'plain',
+        )
       })
-      // Supersets (ADR-025): straight on to the partner, then one rest for the pair.
-      const flow = flowAfter(current.slotId, doneNow)
-      if (!sessionDone && flow.restSec > 0) {
-        const ms = flow.restSec * 1000
-        setRestTotal(ms)
-        await setRest(session.id, Date.now() + ms, flow.restSec)
-      } else {
-        // Last set: no timer chiming over the finish panel. Mid-superset: no rest before A2.
-        await setRest(session.id, null)
-      }
-      if (flow.next) setFocus(flow.next)
-      if (lastOfExercise) {
-        setEffortSlot(current.slotId)
-        if (!flow.next) setFocus(null)
-        const line = await pick('last_set', { exercise: e.name })
-        if (line && !pr) toast(line)
-      }
-      // One celebration per exercise per session: three sets at a new best are one PR, not three.
-      if (pr && !celebrated.current.has(e.id)) {
-        celebrated.current.add(e.id)
-        await celebrate(pr, e)
-      }
-    } finally {
-      busy.current = false
+  }
+
+  async function logOne(item: SessionItem) {
+    const e = exercise(item.exerciseId)
+    const v = valuesFor(item)
+    const values =
+      e.load === 'time'
+        ? { kg: v.kg, reps: null, sec: Math.round(v.value), rir: null }
+        : {
+            kg: e.load === 'weight' ? v.kg : v.kg && v.kg > 0 ? v.kg : null,
+            reps: Math.round(v.value),
+            sec: null,
+            rir: null,
+          }
+    const { pr } = await logSet(session, item, values, 'work')
+    haptic(pr && !celebrated.current.has(e.id) ? 'pr' : 'success')
+    const doneNow = work(item).length + 1
+    const lastOfExercise = doneNow >= planned(item)
+    const sessionDone =
+      lastOfExercise &&
+      session.items.every((i) => i.slotId === item.slotId || work(i).length >= planned(i))
+    setDraft((d) => {
+      const { [item.slotId]: _drop, ...rest } = d
+      return rest
+    })
+    // Supersets (ADR-025): straight on to the partner, then one rest for the pair.
+    const flow = flowAfter(item.slotId, doneNow)
+    if (!sessionDone && flow.restSec > 0) {
+      setRestTotal(flow.restSec * 1000)
+      await startRest(session.id, flow.restSec)
+    } else {
+      // Last set: no timer chiming over the finish panel. Mid-superset: no rest before A2.
+      await setRest(session.id, null)
+    }
+    if (flow.next) setFocus(flow.next)
+    if (lastOfExercise) {
+      const finished = item.slotId
+      setEffortQueue((q) =>
+        [...q.filter((x) => x !== finished && !session.effort[x]), finished].slice(-2),
+      )
+      if (!flow.next) setFocus(null)
+    }
+    // Screen readers hear where the set panel went: in a superset it changes exercise.
+    const nextItem = flow.next ? bySlot(flow.next) : undefined
+    if (sessionDone) setAnnounce('All sets done.')
+    else if (flow.restSec > 0)
+      setAnnounce(
+        `Rest ${String(flow.restSec)} seconds.${nextItem ? ` Next: ${exercise(nextItem.exerciseId).name}.` : ''}`,
+      )
+    else if (nextItem)
+      setAnnounce(
+        `Superset: now ${supersetTag(session.items, nextItem.slotId) ?? ''} ${exercise(nextItem.exerciseId).name}, no rest.`,
+      )
+    // One celebration per exercise per session: three sets at a new best are one PR, not three.
+    if (pr && !celebrated.current.has(e.id)) {
+      celebrated.current.add(e.id)
+      await celebrate(pr, e)
     }
   }
+
+  const effortSlot = effortQueue.find((x) => !session.effort[x]) ?? null
 
   function saveEffort(eff: Effort) {
     if (!effortSlot) return
@@ -302,7 +351,8 @@ export function Workout({ session }: { session: SessionRow }) {
     const effortItem = bySlot(effortSlot)
     const last = effortItem ? work(effortItem).pop() : undefined
     if (last) void updateSet(last.id, { rir: EFFORT_RIR[eff] })
-    setEffortSlot(null)
+    const rated = effortSlot
+    setEffortQueue((q) => q.filter((x) => x !== rated))
   }
 
   async function celebrate(pr: PR, e: ExerciseDef) {
@@ -354,6 +404,9 @@ export function Workout({ session }: { session: SessionRow }) {
         </Button>
       </header>
 
+      <p className="visually-hidden" aria-live="polite">
+        {announce}
+      </p>
       <main className={styles.list} aria-label="Exercises">
         <LoveLine text={startLine} />
         {session.items.map((item, idx) => {
@@ -493,6 +546,7 @@ export function Workout({ session }: { session: SessionRow }) {
                   type="button"
                   className={styles.tool}
                   onClick={() => void addExtraSet(session.id, item.slotId, 1)}
+                  aria-label={`Add a set to ${e.name}`}
                 >
                   <Icon name="plus" size={16} /> Set
                 </button>
@@ -501,6 +555,7 @@ export function Workout({ session }: { session: SessionRow }) {
                     type="button"
                     className={styles.tool}
                     onClick={() => void addExtraSet(session.id, item.slotId, -1)}
+                    aria-label={`Remove a set from ${e.name}`}
                   >
                     <Icon name="minus" size={16} /> Set
                   </button>
@@ -547,12 +602,15 @@ export function Workout({ session }: { session: SessionRow }) {
             setNo={work(current).length + 1}
             total={planned(current)}
             tag={supersetTag(session.items, current.slotId)}
+            line={lastLine?.slotId === current.slotId && onLastSet ? lastLine.text : null}
             units={units}
             onChange={(v) => {
               setDraft((d) => ({ ...d, [current.slotId]: v }))
             }}
             onPad={setPad}
-            onDone={() => void onSetDone()}
+            onDone={() => {
+              onSetDone()
+            }}
           />
         ) : (
           <div className={styles.finishPanel}>
@@ -800,6 +858,7 @@ function SetPanel({
   setNo,
   total,
   tag,
+  line,
   units,
   onChange,
   onPad,
@@ -810,6 +869,8 @@ function SetPanel({
   setNo: number
   total: number
   tag: string | null
+  /** A copy-bank line for the exercise's last set. */
+  line: string | null
   units: Units
   onChange: (v: Values) => void
   onPad: (which: 'kg' | 'value') => void
@@ -832,6 +893,7 @@ function SetPanel({
           {e.unilateral ? ' · per side' : ''}
         </span>
       </p>
+      {line ? <p className={styles.panelLine}>{line}</p> : null}
       {showKg ? (
         <Stepper
           label="Weight"

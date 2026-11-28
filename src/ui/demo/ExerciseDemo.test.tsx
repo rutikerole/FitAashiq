@@ -32,9 +32,16 @@ describe('ExerciseDemo', () => {
   it('renders a static pose at the requested size when not playing', () => {
     const e = ex('barbell-bench-press')
     render(<ExerciseDemo exercise={e} size={64} playing={false} />)
-    expect(
-      screen.getByRole('img', { name: `Animated demo of ${e.name}` }).getAttribute('height'),
-    ).toBe('64')
+    expect(screen.getByRole('img', { name: `Demo pose of ${e.name}` }).getAttribute('height')).toBe(
+      '64',
+    )
+  })
+
+  it('is hidden from screen readers inside a control that already names the exercise', () => {
+    const e = ex('barbell-bench-press')
+    const { container } = render(<ExerciseDemo exercise={e} size={64} playing={false} decorative />)
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
   })
 
   it('shows start and end positions side by side with reduced motion', () => {

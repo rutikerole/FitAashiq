@@ -2,6 +2,7 @@ import { EXERCISES } from '../data/exercises.ts'
 import { REGIONS, region as regionInfo } from '../data/regions.ts'
 import type {
   DayKind,
+  EquipmentBase,
   EquipmentId,
   ExerciseDef,
   ExerciseType,
@@ -84,7 +85,11 @@ const TYPE_RANK: Record<ExerciseType, number> = {
  */
 function orderDay<
   S extends { role: SlotRole; type: ExerciseType; menuIndex: number; region: RegionId },
->(slots: readonly S[], supersets: boolean): { order: S[]; partner: Map<S, S> } {
+>(
+  slots: readonly S[],
+  supersets: boolean,
+  base: EquipmentBase,
+): { order: S[]; partner: Map<S, S> } {
   const sorted = [...slots].sort(
     (a, b) =>
       ROLE_RANK[a.role] - ROLE_RANK[b.role] ||
@@ -93,7 +98,7 @@ function orderDay<
   )
   const partner = new Map<S, S>()
   if (!supersets) return { order: sorted, partner }
-  for (const [i, j] of pairUp(sorted)) {
+  for (const [i, j] of pairUp(sorted, base)) {
     const a = sorted[i]
     const b = sorted[j]
     if (!a || !b) continue
@@ -162,7 +167,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   const straight = (s: WorkSlot, sets: number) =>
     sets * setMinutes(s.type, ctx.goal, ctx.minutes, s.uni)
   const minutesOf = (day: WorkDay) => {
-    const { partner } = orderDay(day.slots, supersets)
+    const { partner } = orderDay(day.slots, supersets, ctx.base)
     let sum = 0
     const counted = new Set<WorkSlot>()
     for (const s of day.slots) {
@@ -187,7 +192,8 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   /** Pairs share a station, so a day with supersets has fewer stations than exercises. */
   const fits = (day: WorkDay) =>
     day.slots.length <= limits.exercises &&
-    day.slots.length - orderDay(day.slots, supersets).partner.size / 2 <= limits.stations &&
+    day.slots.length - orderDay(day.slots, supersets, ctx.base).partner.size / 2 <=
+      limits.stations &&
     minutesOf(day) <= capacity
 
   const maxSets = (s: WorkSlot) =>
@@ -322,7 +328,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   // 3. Order each session and label its superset pairs (A, B, …).
   const pairOf = new Map<WorkSlot, string>()
   for (const day of days) {
-    const { order, partner } = orderDay(day.slots, supersets)
+    const { order, partner } = orderDay(day.slots, supersets, ctx.base)
     day.slots = order
     let n = 0
     for (const s of order) {
@@ -404,7 +410,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
       split,
       days,
       capacity,
-      pairOf.size / 2,
+      days.map((d) => d.slots.filter((x) => pairOf.has(x)).length / 2),
       volumeStep,
       // What earned volume really delivers on top of the start-volume plan.
       totalSets(days) - setsAtStart,
@@ -435,7 +441,7 @@ function reasonsFor(
   split: Plan['split'],
   days: readonly WorkDay[],
   capacity: number,
-  pairs: number,
+  pairsPerDay: readonly number[],
   volumeStep: number,
   extraSets: number,
 ): Note<ReasonId>[] {
@@ -467,7 +473,8 @@ function reasonsFor(
     sets: Math.round(totalSets / days.length),
     work: Math.round(capacity),
   })
-  if (pairs > 0) add('supersets', { pairs: Math.max(1, Math.round(pairs / days.length)) })
+  if (pairsPerDay.some((n) => n > 0))
+    add('supersets', { min: Math.min(...pairsPerDay), max: Math.max(...pairsPerDay) })
   add('equipment', { base: ctx.base })
   if (ctx.injuries.size > 0) add('injuries', { joints: [...ctx.injuries].join(', ') })
   if (ctx.modes.youth) add('youth', {})
