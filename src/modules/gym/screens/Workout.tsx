@@ -40,6 +40,7 @@ import {
   updateSet,
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
+import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { chime } from '../../../platform/sound.ts'
 import { useWakeLock } from '../../../platform/wakeLock.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -164,6 +165,19 @@ export function Workout({ session }: { session: SessionRow }) {
     session.items.find((i) => i.slotId === resumed?.next && isOpen(i)) ??
     firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
+
+  // Keep the card being logged in view: in a superset the focus moves between two cards on
+  // every set, and the set panel covers the bottom of the list. Not on a fresh start.
+  const cardRefs = useRef(new Map<string, HTMLElement>())
+  const currentSlot = current?.slotId
+  const hasLogged = loggedCount > 0
+  useEffect(() => {
+    if (!currentSlot || !hasLogged) return
+    cardRefs.current.get(currentSlot)?.scrollIntoView({
+      block: 'start',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
+  }, [currentSlot, hasLogged])
   // After a reload the ring's full length comes from the prescription (a pair rests the longer
   // of its two rests), not a 90 s guess.
   const lastItem =
@@ -360,6 +374,10 @@ export function Workout({ session }: { session: SessionRow }) {
           return (
             <section
               key={item.slotId}
+              ref={(el) => {
+                if (el) cardRefs.current.set(item.slotId, el)
+                else cardRefs.current.delete(item.slotId)
+              }}
               className={`${styles.card} ${isCurrent ? styles.cardNow : ''} ${done.length >= total ? styles.cardDone : ''} ${tag ? (tag.endsWith('1') ? styles.pairFirst : styles.pairSecond) : ''}`}
               aria-label={e.name}
             >

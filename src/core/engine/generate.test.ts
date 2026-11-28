@@ -26,7 +26,7 @@ import {
   setMinutes,
   slotOverhead,
 } from './prescribe.ts'
-import { competes, pairable, supersetsAllowed } from './superset.ts'
+import { competes, pairable, practical, supersetsAllowed } from './superset.ts'
 import { DAY_MENUS } from './split.ts'
 
 const gen = (p: Profile) => generatePlan(p, { id: 'plan', now: 0 })
@@ -85,6 +85,12 @@ function assertInvariants(plan: Plan, profile: Profile) {
       if (!ta || !tb) throw new Error('pair timing')
       expect(pairable({ region: a.region, role: a.role, type: ta.type })).toBe(true)
       expect(pairable({ region: b.region, role: b.role, type: tb.type })).toBe(true)
+      expect(
+        practical(
+          { region: a.region, role: a.role, type: ta.type },
+          { region: b.region, role: b.role, type: tb.type },
+        ),
+      ).toBe(true)
       const rounds = Math.min(ta.sets, tb.sets)
       minutes +=
         rounds *

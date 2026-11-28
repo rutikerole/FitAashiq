@@ -84,7 +84,7 @@ export function explainReason(note: Note<ReasonId>): Explanation {
     case 'supersets':
       return {
         title: 'Supersets save time',
-        body: `About ${s(p.pairs)} ${Number(p.pairs) === 1 ? 'pair' : 'pairs'} per session are supersets: one set of each, back to back, then a single rest. They only pair muscles that don't compete (push with pull, arms with legs), so each muscle still gets its full rest. Main lifts always keep their own rest.`,
+        body: `About ${s(p.pairs)} ${Number(p.pairs) === 1 ? 'pair' : 'pairs'} per session are supersets: one set of each, back to back, then a single rest. They only pair muscles that don't compete (a push with a pull, or shoulders, calves or core with something else), and at least one of the two is quick to set up, so each muscle still gets its full rest. Main lifts always keep their own rest.`,
       }
     case 'equipment':
       return {

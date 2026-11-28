@@ -54,6 +54,11 @@ export function PlanReady() {
           )
         })}
       </ol>
+      {plan.days.some((d) => d.slots.some((s) => s.pair !== undefined)) ? (
+        <p className={styles.note}>
+          “+” marks a superset: one set of each, back to back, then a single rest.
+        </p>
+      ) : null}
       {plan.warnings.length > 0 ? (
         <ul className={styles.warnings}>
           {plan.warnings.map((w, i) => {

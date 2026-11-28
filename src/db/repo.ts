@@ -1,6 +1,6 @@
 // All reads and writes go through here. Every write that matters mid-workout is a single
 // transaction, so a crash, reload or OS kill loses at most what was being typed.
-import { pickLine, type CopyContext } from '../core/copy/pick.ts'
+import type { CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
 import { dayKey, weekKey } from '../core/dates.ts'
 import { candidates, cautionJoints, exercise, hasExercise } from '../core/engine/candidates.ts'
@@ -545,7 +545,8 @@ export async function swapInSession(
     .modify((row) => {
       row.items = row.items.map((i) =>
         i.slotId === slotId
-          ? { ...i, exerciseId, prescription, target, extraSets: 0, graduatedFrom: undefined }
+          ? // Added or removed sets are the user's choice for the slot: they survive a swap.
+            { ...i, exerciseId, prescription, target, graduatedFrom: undefined }
           : i,
       )
     })
@@ -681,7 +682,12 @@ export async function nextCopy(
   d: AppDB = defaultDb,
   rand = Math.random(),
 ): Promise<string | null> {
-  const state = await d.copyState.get(moment)
+  // The 355-line copy bank loads on first use, keeping ~10 KB out of the initial download
+  // (it is precached for offline use like every other chunk).
+  const [{ pickLine }, state] = await Promise.all([
+    import('../core/copy/pick.ts'),
+    d.copyState.get(moment),
+  ])
   const pick = pickLine(moment, ctx, state?.recent ?? [], rand)
   if (!pick) return null
   await d.copyState.put({ moment, recent: pick.recent })

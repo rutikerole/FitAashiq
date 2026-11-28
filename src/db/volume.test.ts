@@ -86,6 +86,10 @@ describe('volume rules', () => {
     const extra = weeklySets(plan) - weeklySets(base)
     expect(extra).toBeGreaterThan(0)
     expect(explainReason(reason).body).toContain(`${String(extra)} more working sets a week`)
+    // The headline never claims the raised target as if it were delivered.
+    const baseReason = base.reasons.find((r) => r.id === 'volume')
+    if (!baseReason) throw new Error('volume reason')
+    expect(explainReason(reason).title).toBe(explainReason(baseReason).title)
   })
 
   test('a step must really train more; full sessions do not pretend to grow', () => {

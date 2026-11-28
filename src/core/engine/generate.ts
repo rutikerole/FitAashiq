@@ -452,7 +452,8 @@ function reasonsFor(
     })
   if (ctx.days >= 2) add('frequency', {})
   add('volume', {
-    sets: groupSets(ctx, volumeStep),
+    // The headline is the evidence-based start; earned volume is reported as delivered sets.
+    sets: groupSets(ctx),
     goal: ctx.goal,
     experience: ctx.experience,
     ...(volumeStep > 0 && extraSets > 0 ? { extra: extraSets } : {}),

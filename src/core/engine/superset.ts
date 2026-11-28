@@ -59,6 +59,15 @@ export function pairable(s: PairableSlot): boolean {
   return s.role !== 'main' && s.type !== 'heavy'
 }
 
+/**
+ * Two loaded compounds would each need their own station (a barbell bench and a bent-over row,
+ * a pulldown and a hip thrust), held at once on a busy gym floor. At least one half of a pair is
+ * a quick-to-set-up exercise: isolation, bodyweight or timed.
+ */
+export function practical(a: PairableSlot, b: PairableSlot): boolean {
+  return a.type !== 'compound' || b.type !== 'compound'
+}
+
 export function competes(a: RegionId, b: RegionId): boolean {
   return ZONE[a] === ZONE[b]
 }
@@ -75,7 +84,10 @@ export function pairUp(slots: readonly PairableSlot[]): [number, number][] {
     if (taken.has(i) || !pairable(a)) return
     const free = slots
       .map((b, j) => ({ b, j }))
-      .filter(({ b, j }) => j > i && !taken.has(j) && pairable(b) && !competes(a.region, b.region))
+      .filter(
+        ({ b, j }) =>
+          j > i && !taken.has(j) && pairable(b) && !competes(a.region, b.region) && practical(a, b),
+      )
     const want = PREFERRED[ZONE[a.region]]
     const partner = free.find(({ b }) => ZONE[b.region] === want) ?? free[0]
     if (!partner) return

@@ -3,6 +3,7 @@ import { makeProfile } from '../core/test/fixtures.ts'
 import { backupFileName, exportData, importBackup, MAX_BACKUP_BYTES } from './backup.ts'
 import { openDb, type AppDB } from './db.ts'
 import {
+  addExtraSet,
   deleteAllData,
   discardSession,
   doneCount,
@@ -159,9 +160,14 @@ describe('repo — the core loop against a real IndexedDB (fake-indexeddb)', () 
     const s = await startSession({ plan, profile: makeProfile(), units: 'metric' }, d, T0)
     const item = s.items[0]
     if (!item) throw new Error('no item')
-    await swapInSession(s, plan, item.slotId, 'goblet-squat', 'metric', d)
+    await addExtraSet(s.id, item.slotId, 1, d)
+    const withExtra = await getActiveSession(d)
+    if (!withExtra) throw new Error('no session')
+    await swapInSession(withExtra, plan, item.slotId, 'goblet-squat', 'metric', d)
     const updated = await getActiveSession(d)
     expect(updated?.items[0]?.exerciseId).toBe('goblet-squat')
+    // The set the user added is a choice for the slot: it survives the swap.
+    expect(updated?.items[0]?.extraSets).toBe(1)
     expect((await getActivePlan(d))?.days[0]?.slots[0]?.exerciseId).toBe(item.exerciseId)
 
     await setSlotExercise(plan.id, item.slotId, 'goblet-squat', d)

@@ -34,6 +34,8 @@
   padding: var(--space-4) var(--gutter) 460px;
 }
 .card {
+  /* Scrolled to just below the sticky header. */
+  scroll-margin-top: calc(var(--safe-top) + 84px);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--line-hair);

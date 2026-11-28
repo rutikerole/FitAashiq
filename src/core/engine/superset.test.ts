@@ -38,6 +38,19 @@ describe('pairUp', () => {
     expect(pairUp([slot('chest_mid'), slot('triceps_short')])).toEqual([])
   })
 
+  test('two loaded compounds are never paired (two stations at once on a busy floor)', () => {
+    const compound = (region: RegionId): PairableSlot => ({
+      region,
+      role: 'secondary',
+      type: 'compound',
+    })
+    expect(pairUp([compound('chest_mid'), compound('upper_back')])).toEqual([])
+    expect(pairUp([compound('chest_mid'), slot('upper_back')])).toEqual([[0, 1]])
+    expect(
+      pairUp([compound('chest_mid'), { region: 'lats', role: 'secondary', type: 'bodyweight' }]),
+    ).toEqual([[0, 1]])
+  })
+
   test('heavy main lifts are never paired', () => {
     expect(pairUp([slot('quads', 'main'), slot('lats')])).toEqual([])
     expect(pairUp([{ region: 'quads', role: 'secondary', type: 'heavy' }, slot('lats')])).toEqual(

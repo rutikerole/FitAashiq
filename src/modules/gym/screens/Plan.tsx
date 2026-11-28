@@ -103,7 +103,7 @@ export function PlanScreen() {
                 <li key={slot.id}>
                   <button
                     type="button"
-                    className={styles.slot}
+                    className={`${styles.slot} ${slot.pair ? styles.paired : ''}`}
                     onClick={() => {
                       setEditing(slot)
                     }}

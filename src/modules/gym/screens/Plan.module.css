@@ -111,3 +111,8 @@
 .pairTag {
   color: var(--gold-soft);
 }
+
+/* The two exercises of a superset share a gold edge, as on the workout screen. */
+.paired {
+  box-shadow: inset 3px 0 0 var(--gold);
+}

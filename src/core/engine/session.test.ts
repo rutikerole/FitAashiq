@@ -24,6 +24,19 @@ describe('blockPosition (ADR-008)', () => {
     })
   })
 
+  test('an early deload in a later block keeps the blocks already done', () => {
+    // 18-session blocks: session 40 is block 2, week 1. Deload there, then block 3 starts.
+    const p = { ...plan, manualDeloadAt: 40 }
+    expect(blockPosition(p, 40)).toMatchObject({ block: 2, deload: true })
+    expect(blockPosition(p, 43)).toMatchObject({
+      block: 3,
+      week: 0,
+      deload: false,
+      blockJustCompleted: true,
+    })
+    expect(blockPosition(p, 43 + 18)).toMatchObject({ block: 4, blockJustCompleted: true })
+  })
+
   test('a manual deload takes one rotation, then a fresh block starts', () => {
     const p = { ...plan, manualDeloadAt: 7 }
     expect(blockPosition(p, 6).deload).toBe(false)

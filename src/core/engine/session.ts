@@ -36,9 +36,11 @@ export function blockPosition(plan: Plan, doneOnThisPlan: number): BlockPosition
   const dayIndex = done % d
   const manual = plan.manualDeloadAt
   if (manual !== undefined && done >= manual) {
+    // The early deload ends the block it started in; blocks already finished still count.
+    const cut = Math.floor(manual / blockLen)
     if (done < manual + d) {
       return {
-        block: 0,
+        block: cut,
         week: plan.loadingWeeks,
         deload: true,
         dayIndex,
@@ -48,7 +50,7 @@ export function blockPosition(plan: Plan, doneOnThisPlan: number): BlockPosition
     const n = done - manual - d
     const week = Math.floor((n % blockLen) / d)
     return {
-      block: 1 + Math.floor(n / blockLen),
+      block: cut + 1 + Math.floor(n / blockLen),
       week,
       deload: week === plan.loadingWeeks,
       dayIndex,

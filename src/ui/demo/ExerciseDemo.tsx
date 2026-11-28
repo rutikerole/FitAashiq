@@ -1,6 +1,7 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import type { ExerciseDef } from '../../core/types.ts'
 import { cycleSeconds, draw, paramsOf, solve, solveAt, type Item } from './rig.ts'
+import { prefersReducedMotion } from '../../platform/motion.ts'
 import styles from './ExerciseDemo.module.css'
 
 export interface ExerciseDemoProps {
@@ -9,17 +10,6 @@ export interface ExerciseDemoProps {
   size?: number
   /** Default true. When false, a static mid-movement pose is shown. */
   playing?: boolean
-}
-
-/** OS preference unless the user forced full motion; or the in-app setting (tokens.css). */
-function prefersReducedMotion(): boolean {
-  const mode = document.documentElement.dataset.motion
-  if (mode === 'reduced') return true
-  if (mode === 'full') return false
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
 }
 
 const render = (items: Item[]): React.ReactNode[] =>
