@@ -2,11 +2,14 @@
 import { Dexie } from 'dexie'
 import { afterEach, describe, expect, test } from 'vitest'
 import { EXERCISES } from '../core/data/exercises.ts'
+import { candidates } from '../core/engine/candidates.ts'
+import { contextFrom } from '../core/engine/context.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup, migrate } from './backup.ts'
 import { openDb, type AppDB } from './db.ts'
 import {
   addExtraSet,
+  setEffort,
   exerciseHistory,
   finishErrorText,
   finishSession,
@@ -547,4 +550,38 @@ test('a failed finish says whether the workout was saved', () => {
     /^Workout saved\. Updating the plan .*disk full/,
   )
   expect(finishErrorText(new Error('quota'))).toMatch(/^Workout save nahi hua \(quota\)/)
+})
+
+test('a swap gives the new exercise its own rating; the old one keeps its rating via RIR', async () => {
+  const profile = makeProfile({ daysPerWeek: 3, sessionMinutes: 60 })
+  const d = fresh()
+  const plan = await saveProfileAndPlan(profile, d, T0)
+  const s = await startSession({ plan, profile, units: 'metric' }, d, T0)
+  const item = s.items[0]
+  if (!item) throw new Error('empty session')
+  const oldId = item.exerciseId
+  const { set } = await logSet(
+    s,
+    item,
+    { kg: 40, reps: 8, sec: null, rir: null },
+    'work',
+    d,
+    T0 + 1,
+  )
+  // What the logger does on "Fail hua": rate the slot and record RIR 0 on the last set.
+  await setEffort(s.id, item.slotId, 'fail', d)
+  await d.sets.update(set.id, { rir: 0 })
+  const alt = candidates(item.region, item.role, contextFrom(profile)).find((e) => e.id !== oldId)
+  if (!alt) throw new Error('no alternative')
+  const row = await getActiveSession(d)
+  if (!row) throw new Error('no session')
+  await swapInSession(row, plan, item.slotId, alt.id, 'metric', d)
+  expect((await getActiveSession(d))?.effort[item.slotId]).toBeUndefined() // the new one is asked
+  const swapped = (await getActiveSession(d))?.items[0]
+  if (!swapped) throw new Error('no item')
+  await logSet(row, swapped, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, T0 + 2)
+  await setEffort(s.id, item.slotId, 'right', d)
+  await finishSession(s.id, d, T0 + HOUR)
+  expect((await exerciseHistory(oldId, 1, d))[0]?.effort).toBe('fail')
+  expect((await exerciseHistory(alt.id, 1, d))[0]?.effort).toBe('right')
 })

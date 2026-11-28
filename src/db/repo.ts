@@ -13,7 +13,15 @@ import { withoutHalfPairs } from '../core/engine/superset.ts'
 import { maxVolumeStep } from '../core/engine/volume.ts'
 import { nextVolumeStep } from '../core/engine/blocks.ts'
 import { detectPR, type PR } from '../core/stats/pr.ts'
-import type { Effort, EquipmentBase, EquipmentId, Plan, Profile, SetLog } from '../core/types.ts'
+import {
+  EFFORT_RIR,
+  type Effort,
+  type EquipmentBase,
+  type EquipmentId,
+  type Plan,
+  type Profile,
+  type SetLog,
+} from '../core/types.ts'
 import type { Units } from '../core/units.ts'
 import {
   db as defaultDb,
@@ -209,6 +217,12 @@ export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
 }
 
 // ---------- History ----------
+/** The plain-word effort a RIR was recorded from (EFFORT_RIR in reverse), if it was one. */
+function effortFromRir(rir: number | null): Effort | null {
+  const hit = (Object.entries(EFFORT_RIR) as [Effort, number][]).find(([, r]) => r === rir)
+  return hit ? hit[0] : null
+}
+
 /** Past sessions of an exercise, most recent first: working sets + effort (for progression). */
 export async function exerciseHistory(
   exerciseId: string,
@@ -238,7 +252,13 @@ export async function exerciseHistory(
     if (session?.status !== 'done' || session.deload) continue
     const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
     const slotId = logged[0]?.slotId ?? ''
-    out.push({ at: session.startedAt, sets: logged, effort: session.effort[slotId] ?? null })
+    // The slot's rating is this exercise's only if the slot still holds it; an exercise swapped
+    // out mid-session keeps the rating it got as the RIR on its last set.
+    const stillHere = session.items.some((i) => i.slotId === slotId && i.exerciseId === exerciseId)
+    const effort = stillHere
+      ? (session.effort[slotId] ?? null)
+      : effortFromRir(logged[logged.length - 1]?.rir ?? null)
+    out.push({ at: session.startedAt, sets: logged, effort })
     if (out.length >= limit) break
   }
   return out
@@ -570,6 +590,10 @@ export async function swapInSession(
             { ...i, exerciseId, prescription, target, graduatedFrom: undefined }
           : i,
       )
+      // A rating belongs to the exercise it was given for: the new one gets its own question.
+      // (The old one keeps its rating as the RIR on its last set; see exerciseHistory.)
+      const { [slotId]: _old, ...rest } = row.effort
+      row.effort = rest
     })
 }
 

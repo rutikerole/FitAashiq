@@ -431,3 +431,9 @@
 .effortBtn[aria-disabled='true'] {
   opacity: 0.4;
 }
+
+/* Rest controls appear under the finger right after "Set done": they share the guard. */
+.adjust[aria-disabled='true'],
+.skip[aria-disabled='true'] {
+  opacity: 0.4;
+}

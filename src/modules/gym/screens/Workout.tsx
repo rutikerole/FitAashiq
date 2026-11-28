@@ -298,11 +298,33 @@ export function Workout({ session }: { session: SessionRow }) {
   // an answered question, a rest that ended or was skipped), it lands on <body>: bring it back.
   // Checked after every render, which is when such controls unmount.
   const focusWasInDock = useRef(false)
+  // Track focus as it moves, not only at renders: a control focused and activated between two
+  // renders (Skip rest) still counts as "in the panel". A control the user leaves on purpose
+  // (it is still on the page) doesn't: their focus is not pulled back.
+  useEffect(() => {
+    const onIn = (ev: FocusEvent) => {
+      focusWasInDock.current =
+        ev.target instanceof Node && (dock.current?.contains(ev.target) ?? false)
+    }
+    const onOut = (ev: FocusEvent) => {
+      const left = ev.target
+      if (!(left instanceof Element) || !dock.current?.contains(left)) return
+      window.setTimeout(() => {
+        if (left.isConnected)
+          focusWasInDock.current = dock.current?.contains(document.activeElement) ?? false
+      }, 0)
+    }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+    }
+  }, [])
   useEffect(() => {
     const active = document.activeElement
     const lost = active === null || active === document.body
     if (lost && focusWasInDock.current) focusDock()
-    focusWasInDock.current = dock.current?.contains(document.activeElement) ?? false
   })
   const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
   const cool = () => {
@@ -344,17 +366,37 @@ export function Workout({ session }: { session: SessionRow }) {
           }
     const { pr } = await logSet(session, item, values, 'work')
     haptic(pr && !celebrated.current.has(e.id) ? 'pr' : 'success')
-    const doneNow = work(item).length + 1
-    const lastOfExercise = doneNow >= planned(item)
-    const sessionDone =
-      lastOfExercise &&
-      session.items.every((i) => i.slotId === item.slotId || work(i).length >= planned(i))
+    // Counts come from the database, not from the render this tap was made in: a tap queued
+    // behind a slow save would otherwise miss the set saved just before it.
+    const [row, logged] = await Promise.all([
+      db.sessions.get(session.id),
+      db.sets.where('sessionId').equals(session.id).toArray(),
+    ])
+    const items = row?.items ?? session.items
+    const doneOf = (i: SessionItem) =>
+      logged.filter(
+        (x) => x.slotId === i.slotId && x.exerciseId === i.exerciseId && x.kind === 'work',
+      ).length
+    const plannedOf = (i: SessionItem) => Math.max(1, i.prescription.sets + i.extraSets)
+    const me = items.find((i) => i.slotId === item.slotId) ?? item
+    const doneNow = doneOf(me)
+    const lastOfExercise = doneNow >= plannedOf(me)
+    const sessionDone = items.every((i) => doneOf(i) >= plannedOf(i))
     setDraft((d) => {
       const { [item.slotId]: _drop, ...rest } = d
       return rest
     })
     // Supersets (ADR-025): straight on to the partner, then one rest for the pair.
-    const flow = flowAfter(item.slotId, doneNow)
+    const flow = afterSet(
+      items.map((i) => ({
+        slotId: i.slotId,
+        ...(i.superset === undefined ? {} : { superset: i.superset }),
+        restSec: i.prescription.restSec,
+        done: doneOf(i),
+        planned: plannedOf(i),
+      })),
+      item.slotId,
+    )
     if (!sessionDone && flow.restSec > 0) {
       setRestTotal(flow.restSec * 1000)
       await startRest(session.id, flow.restSec)
@@ -369,23 +411,28 @@ export function Workout({ session }: { session: SessionRow }) {
       else if (lastOfExercise) setFocus(null)
     }
     // Screen readers hear where the set panel went: in a superset it changes exercise.
-    const doneOf = (i: SessionItem) => (i.slotId === item.slotId ? doneNow : work(i).length)
     const nextItem = flow.next
-      ? bySlot(flow.next)
-      : doneNow < planned(item)
-        ? item
-        : session.items.find((i) => doneOf(i) < planned(i))
+      ? items.find((i) => i.slotId === flow.next)
+      : doneNow < plannedOf(me)
+        ? me
+        : items.find((i) => doneOf(i) < plannedOf(i))
     const what = nextItem
-      ? `${[supersetTag(session.items, nextItem.slotId), exercise(nextItem.exerciseId).name]
+      ? `${[supersetTag(items, nextItem.slotId), exercise(nextItem.exerciseId).name]
           .filter(Boolean)
-          .join(' ')}, set ${String(doneOf(nextItem) + 1)} of ${String(planned(nextItem))}`
+          .join(' ')}, set ${String(doneOf(nextItem) + 1)} of ${String(plannedOf(nextItem))}`
       : ''
     // If the user picked another card while this set saved, the panel follows the pick: don't
     // announce the superset's automatic next.
     const picked = userPicks.current !== picksAtTap
-    if (sessionDone) say('All sets done.')
+    // The effort question shows up silently otherwise: lead with it when this set finished an
+    // exercise that isn't rated yet (rest and finish panels are where it is asked).
+    const ask =
+      lastOfExercise && !row?.effort[me.slotId] && (sessionDone || flow.restSec > 0)
+        ? `${exercise(me.exerciseId).name} kaisa laga? `
+        : ''
+    if (sessionDone) say(`${ask}All sets done.`)
     else if (flow.restSec > 0)
-      say(`Rest ${String(flow.restSec)} seconds.${what && !picked ? ` Next: ${what}.` : ''}`)
+      say(`${ask}Rest ${String(flow.restSec)} seconds.${what && !picked ? ` Next: ${what}.` : ''}`)
     else if (picked) say('Set saved.')
     else if (nextItem) say(`Superset: now ${what}, no rest.`)
     // One celebration per exercise per session: three sets at a new best are one PR, not three.
@@ -398,11 +445,12 @@ export function Workout({ session }: { session: SessionRow }) {
   // Effort questions come from the data, so a reload keeps them: every finished exercise that
   // is not rated yet, the most recently finished first. A superset finishes A1 and then A2 with
   // no rest in between, and both are asked.
-  const effortSlot =
-    session.items
-      .filter((i) => !session.effort[i.slotId] && work(i).length > 0 && !isOpen(i))
-      .map((i) => ({ slotId: i.slotId, at: Math.max(...work(i).map((x) => x.doneAt)) }))
-      .sort((a, b) => b.at - a.at)[0]?.slotId ?? null
+  const pendingEffort = session.items
+    .filter((i) => !session.effort[i.slotId] && work(i).length > 0 && !isOpen(i))
+    .map((i) => ({ slotId: i.slotId, at: Math.max(...work(i).map((x) => x.doneAt)) }))
+    .sort((a, b) => b.at - a.at)
+    .map((x) => x.slotId)
+  const effortSlot = pendingEffort[0] ?? null
 
   function saveEffort(eff: Effort) {
     // The next question appears in the same place: a double tap must not answer it too.
@@ -413,6 +461,12 @@ export function Workout({ session }: { session: SessionRow }) {
     const effortItem = bySlot(effortSlot)
     const last = effortItem ? work(effortItem).pop() : undefined
     if (last) void updateSet(last.id, { rir: EFFORT_RIR[eff] })
+    // The next waiting question replaces this one in place: say so.
+    const rated = effortSlot
+    const nextAsk = pendingEffort.find((x) => x !== rated)
+    say(
+      nextAsk ? `Saved. ${exercise(bySlot(nextAsk)?.exerciseId ?? '').name} kaisa laga?` : 'Saved.',
+    )
   }
 
   async function celebrate(pr: PR, e: ExerciseDef) {
@@ -439,17 +493,6 @@ export function Workout({ session }: { session: SessionRow }) {
 
   return (
     <div className={styles.page}>
-      {/* Every card's buttons come before the set panel in tab order: skip straight to it. */}
-      <a
-        className={styles.skipLink}
-        href="#set-panel"
-        onClick={(ev) => {
-          ev.preventDefault()
-          focusDock()
-        }}
-      >
-        Skip to the set panel
-      </a>
       <header className={styles.bar}>
         <div className={styles.barText}>
           <h1 className={styles.title}>{DAY_NAMES[session.kind]}</h1>
@@ -459,6 +502,18 @@ export function Workout({ session }: { session: SessionRow }) {
             {session.atHome ? ' · ghar pe' : ''}
           </p>
         </div>
+        {/* Right after the heading (where focus lands on a new screen) and before every other
+              control: every card's buttons come before the set panel, so skip straight to it. */}
+        <a
+          className={styles.skipLink}
+          href="#set-panel"
+          onClick={(ev) => {
+            ev.preventDefault()
+            focusDock()
+          }}
+        >
+          Skip to the set panel
+        </a>
         <MuscleMap
           heat={sessionHeat}
           size="sm"
@@ -1124,8 +1179,9 @@ function RestPanel({
         <button
           type="button"
           className={styles.adjust}
+          aria-disabled={cooling}
           onClick={() => {
-            onAdjust(-15)
+            if (!cooling) onAdjust(-15)
           }}
           aria-label="−15: rest 15 seconds less"
         >
@@ -1134,8 +1190,9 @@ function RestPanel({
         <button
           type="button"
           className={styles.adjust}
+          aria-disabled={cooling}
           onClick={() => {
-            onAdjust(15)
+            if (!cooling) onAdjust(15)
           }}
           aria-label="+15: rest 15 seconds more"
         >
@@ -1144,7 +1201,10 @@ function RestPanel({
         <button
           type="button"
           className={styles.skip}
-          onClick={onSkip}
+          aria-disabled={cooling}
+          onClick={() => {
+            if (!cooling) onSkip()
+          }}
           aria-label="Skip: end rest now"
         >
           Skip

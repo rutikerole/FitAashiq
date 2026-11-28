@@ -106,7 +106,7 @@ test(
     // Two IndexedDB writes (set, rest) happen first: give them more than the 1 s default.
     const slow = { timeout: 5000 }
     // Screen readers were told the rest started.
-    expect(await screen.findByText(/^Rest \d+ seconds\./, {}, slow)).toBeTruthy()
+    expect(await screen.findByText(/Rest \d+ seconds\./, {}, slow)).toBeTruthy()
     const first = await screen.findByRole('group', { name: `How hard was ${a2}` }, slow)
     await tapWhenReady(effortButton(first, 'Sahi tha'))
     const second = await screen.findByRole('group', { name: `How hard was ${a1}` }, slow)
@@ -373,6 +373,9 @@ test(
     })
     // Skipping the rest removes the button that had focus: focus stays in the panel.
     const skipRest = screen.getByRole('button', { name: 'Skip: end rest now' })
+    await waitFor(() => {
+      expect(skipRest.getAttribute('aria-disabled')).not.toBe('true') // the guard has passed
+    })
     skipRest.focus()
     fireEvent.click(skipRest)
     await waitFor(() => {
@@ -381,5 +384,138 @@ test(
     await waitFor(() => {
       expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(true)
     })
+  },
+)
+
+test(
+  'a set queued behind a slow save is counted with the set before it (rest follows afterSet)',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(
+      makeProfile({ nickname: 'Rutu', sessionMinutes: 45, experience: 'intermediate' }),
+    )
+    const pair = plan.days[0]?.slots.filter((s) => s.pair === 'A') ?? []
+    const [a1, a2] = pair
+    if (!a1 || !a2) throw new Error('day 1 should open with a superset A')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    const a1card = await screen.findByRole('region', { name: exercise(a1.exerciseId).name })
+    fireEvent.click(within(a1card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+    await screen.findByText(/^A1 · Set 1 of/, {}, { timeout: 5000 })
+    await waitFor(() => {
+      expect(setDone().getAttribute('aria-disabled')).not.toBe('true')
+    })
+    // A1's save is still in flight when the guard window "passes" and A2 is tapped: the second
+    // tap is queued and must see A1's set.
+    const t = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
+    try {
+      fireEvent.click(setDone())
+      clock.mockReturnValue(t + 1000)
+      const a2card = screen.getByRole('region', { name: exercise(a2.exerciseId).name })
+      fireEvent.click(within(a2card).getAllByRole('button', { name: /: set 1$/ })[0] as HTMLElement)
+      fireEvent.click(setDone())
+      await waitFor(async () => {
+        expect(await db.sets.count()).toBe(2)
+      })
+    } finally {
+      clock.mockRestore()
+    }
+    // Both halves did one set: the pair rests once (afterSet), so a timer must be running.
+    expect(await screen.findByRole('timer', {}, { timeout: 5000 })).toBeTruthy()
+    const row = (await db.sessions.toArray())[0]
+    expect(row?.restEndsAt).not.toBeNull()
+  },
+)
+
+test(
+  'focus: Skip rest activated between renders keeps focus in the panel; leaving on purpose is respected',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await tapWhenReady(setDone)
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    // Focus starts outside the panel, then Skip is focused and activated in the same tick.
+    const skip = screen.getByRole('button', { name: 'Skip: end rest now' })
+    await waitFor(() => {
+      expect(skip.getAttribute('aria-disabled')).not.toBe('true') // the guard has passed
+    })
+    screen.getByRole('button', { name: 'Finish' }).focus()
+    skip.focus()
+    fireEvent.click(skip)
+    await waitFor(() => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(true)
+    })
+    // The user leaves the panel on purpose (blank page): focus is not pulled back on re-render.
+    ;(document.activeElement as HTMLElement).blur()
+    await new Promise((r) => setTimeout(r, 1500)) // several re-renders (the clock ticks)
+    expect(document.getElementById('set-panel')?.contains(document.activeElement)).toBe(false)
+  },
+)
+
+test(
+  'the skip link follows the heading; rest controls share the guard; effort questions are announced',
+  { timeout: 30_000 },
+  async () => {
+    const plan = await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    const slot = plan.days[0]?.slots[0]
+    if (!slot) throw new Error('empty day')
+    const name = exercise(slot.exerciseId).name
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    // Focus lands on the heading on a new screen: the very next Tab stop is the skip link.
+    // The workout screen loads lazily: wait for it before reading its heading.
+    const skip = await screen.findByRole('link', { name: 'Skip to the set panel' })
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const between = [...document.querySelectorAll<HTMLElement>('a[href], button')].filter(
+      (el) =>
+        heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        el.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(between).toEqual([])
+
+    const card = await screen.findByRole('region', { name })
+    for (let left = slot.sets; left > 1; left--) {
+      fireEvent.click(within(card).getByRole('button', { name: `Remove a set from ${name}` }))
+      await waitFor(() => {
+        expect(within(card).getAllByRole('button', { name: /: set \d+$/ })).toHaveLength(left - 1)
+      })
+    }
+    const t = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(t)
+    try {
+      fireEvent.click(setDone())
+      // The rest bar appears under the finger: a tap on −15 inside the window does nothing.
+      const minus = await screen.findByRole(
+        'button',
+        { name: '−15: rest 15 seconds less' },
+        {
+          timeout: 5000,
+        },
+      )
+      const before = (await db.sessions.toArray())[0]?.restEndsAt
+      expect(minus.getAttribute('aria-disabled')).toBe('true')
+      fireEvent.click(minus)
+      await new Promise((r) => setTimeout(r, 150))
+      expect((await db.sessions.toArray())[0]?.restEndsAt).toBe(before)
+    } finally {
+      clock.mockRestore()
+    }
+    // The question that just appeared is announced with the rest.
+    expect(
+      await screen.findByText(
+        new RegExp(`^${name} kaisa laga\\? Rest \\d+ seconds`),
+        {},
+        {
+          timeout: 5000,
+        },
+      ),
+    ).toBeTruthy()
   },
 )
