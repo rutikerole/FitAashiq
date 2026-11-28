@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { ghostGuardActive } from '../../platform/ghostGuard.ts'
 import { Sheet, SHEET_GUARD_MS } from './Sheet.tsx'
 
 afterEach(() => {
@@ -19,12 +20,54 @@ test('clicks inside a sheet right after it opens are the double tap that opened 
     </Sheet>,
   )
   const del = screen.getByRole('button', { name: 'Delete', hidden: true })
-  t += 80 // the second touch of the double tap
-  fireEvent.click(del)
-  fireEvent.click(del.closest('dialog') as HTMLElement) // ...or the backdrop
+  t += 80 // the second touch of the double tap (a pointer click: detail 1)
+  fireEvent.click(del, { detail: 1 })
+  fireEvent.click(del.closest('dialog') as HTMLElement, { detail: 1 }) // ...or the backdrop
   expect(onDelete).not.toHaveBeenCalled()
   expect(onClose).not.toHaveBeenCalled()
-  t += SHEET_GUARD_MS // a deliberate tap, after reading
-  fireEvent.click(del)
+  // A keyboard Enter (detail 0) inside the window is deliberate, never a ghost tap.
+  fireEvent.click(del, { detail: 0 })
   expect(onDelete).toHaveBeenCalledTimes(1)
+  t += SHEET_GUARD_MS // a deliberate tap, after reading
+  fireEvent.click(del, { detail: 1 })
+  expect(onDelete).toHaveBeenCalledTimes(2)
+})
+
+test('a second step swapped in place is guarded like a fresh open', () => {
+  let t = 90_000
+  vi.spyOn(performance, 'now').mockImplementation(() => t)
+  const onGo = vi.fn()
+  const view = render(
+    <Sheet open title="Kya hua?" stepKey="reasons" onClose={() => undefined}>
+      <button type="button">Party thi</button>
+    </Sheet>,
+  )
+  t += 1000 // the reasons have been read; the person picks one
+  view.rerender(
+    <Sheet open title="Kya hua?" stepKey="party" onClose={() => undefined}>
+      <button type="button" onClick={onGo}>
+        Chhoti si date
+      </button>
+    </Sheet>,
+  )
+  t += 80 // the second touch of the double tap lands on the follow-up button
+  fireEvent.click(screen.getByRole('button', { name: 'Chhoti si date', hidden: true }), {
+    detail: 1,
+  })
+  expect(onGo).not.toHaveBeenCalled()
+})
+
+test('a sheet closed by unmounting it while open still arms the app-wide ghost guard', () => {
+  // The guard's window is module state: start well after any window earlier tests opened.
+  let t = 1e9
+  vi.spyOn(performance, 'now').mockImplementation(() => t)
+  const view = render(
+    <Sheet open title="Edit set" onClose={() => undefined}>
+      <p>edit</p>
+    </Sheet>,
+  )
+  t += 1000
+  expect(ghostGuardActive()).toBe(false)
+  view.unmount() // e.g. "Delete set": the parent stops rendering the sheet
+  expect(ghostGuardActive()).toBe(true)
 })

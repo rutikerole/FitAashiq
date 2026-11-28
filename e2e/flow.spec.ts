@@ -160,3 +160,45 @@ test("a double tap on the keypad's Done never logs a set underneath it (ghost ta
   )
   expect(sets).toBe(0)
 })
+
+test('a double tap on "Delete set" deletes the set and logs nothing new (ghost tap)', async ({
+  page,
+}) => {
+  await onboard(page)
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Workout shuru karo' }).click()
+  await expect(page.getByText(/^Set 1 of \d+/)).toBeVisible()
+  await page.getByRole('button', { name: /Set done/ }).click()
+  // The logger ignores list taps for a moment after a set (its own double-tap guard).
+  await expect(page.getByRole('button', { name: /Set done/ })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await page.getByRole('button', { name: /set 1 done, tap to edit/ }).click()
+  await sheetSettled(page)
+  const del = page.getByRole('dialog').getByRole('button', { name: /Delete set/ })
+  const box = await del.boundingBox()
+  if (!box) throw new Error('no Delete button')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(80)
+  await page.mouse.click(x, y) // lands wherever the sheet was: often on "Set done"
+  await page.waitForTimeout(600)
+  const sets = await page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('fitaashiq')
+        open.onerror = () => {
+          reject(new Error('no db'))
+        }
+        open.onsuccess = () => {
+          const req = open.result.transaction('sets').objectStore('sets').count()
+          req.onsuccess = () => {
+            resolve(req.result)
+          }
+        }
+      }),
+  )
+  expect(sets).toBe(0)
+})

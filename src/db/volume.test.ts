@@ -307,3 +307,29 @@ test('a rebuild or an early deload after a cut-short finish completes the owed r
     if (action === 'deload') expect(after?.manualDeloadAt, action).toBeDefined()
   }
 })
+
+test("a failing owed raise never blocks the person's own rebuild", async () => {
+  const d = fresh()
+  const profile = lifter()
+  await saveProfileAndPlan(profile, d, T0)
+  await train(d, profile, 17, () => 'right')
+  const plan = await getActivePlan(d)
+  if (!plan) throw new Error('no plan')
+  const at = T0 + 40 * DAY
+  const s = await startSession({ plan, profile, units: 'metric' }, d, at)
+  for (const item of s.items) {
+    await logSet(s, item, { kg: 20, reps: 10, sec: null, rir: null }, 'work', d, at + 60_000)
+    await setEffort(s.id, item.slotId, item.exerciseId, 'right', d)
+  }
+  await d.sessions.update(s.id, { status: 'done', endedAt: at + 3_600_000, restEndsAt: null })
+  // The raise's plan write fails once (e.g. storage hiccup).
+  let failOnce = true
+  d.plans.hook('creating', () => {
+    if (failOnce) {
+      failOnce = false
+      throw new Error('disk hiccup')
+    }
+  })
+  await rebuildPlan({ ...profile, weightKg: 81 }, d, at + 7_200_000)
+  expect((await d.profile.get('me'))?.weightKg).toBe(81) // the person's edit went through
+})

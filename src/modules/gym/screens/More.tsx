@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
+import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyPicker } from '../../../app/useCopy.ts'
 import {
@@ -20,6 +21,8 @@ import { useToast } from '../../../ui/components/toastContext.ts'
 import { SAFETY } from '../safety.ts'
 import styles from './More.module.css'
 
+const EXPORT_REPEAT_MS = 1500
+
 export function More() {
   const { settings, profile, plan, active } = useApp()
   const toast = useToast()
@@ -35,15 +38,13 @@ export function More() {
   const needsClearance =
     profile !== undefined && profile.health.clearanceAdvised && profile.health.clearedAt === null
 
-  const exporting = useRef(false)
+  // A double tap downloads one file: the first export can finish before the second touch, so
+  // in-flight checking isn't enough. A repeat within EXPORT_REPEAT_MS is ignored.
+  const [exportGuard] = useState(() => createTapGuard(EXPORT_REPEAT_MS))
   async function doExport() {
-    if (exporting.current) return // a double tap downloads one file
-    exporting.current = true
-    try {
-      await exportNow()
-    } finally {
-      exporting.current = false
-    }
+    if (exportGuard.active()) return
+    exportGuard.arm(() => undefined)
+    await exportNow()
   }
   async function exportNow() {
     const checked = await exportChecked()

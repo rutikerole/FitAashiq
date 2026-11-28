@@ -23,7 +23,7 @@ test('real taps right after the screen changed are ignored; later ones and synth
   t += 80
   realTap()
   expect(onClick).not.toHaveBeenCalled() // the ghost tap
-  button.click() // a programmatic click (detail 0) is never a ghost tap
+  button.click() // a programmatic or keyboard click (detail 0) is never a ghost tap
   expect(onClick).toHaveBeenCalledTimes(1)
   t += GHOST_MS
   expect(ghostGuardActive()).toBe(false)

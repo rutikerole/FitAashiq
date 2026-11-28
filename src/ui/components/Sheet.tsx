@@ -4,7 +4,7 @@ import { Icon } from './Icon.tsx'
 import styles from './Sheet.module.css'
 
 /** Clicks inside a sheet this soon after it opened are the second touch of a double tap. */
-export const SHEET_GUARD_MS = 350
+export const SHEET_GUARD_MS = 250
 
 /**
  * Bottom sheet on the native <dialog>: focus trapping, Esc to close, inert background and the
@@ -15,21 +15,37 @@ export function Sheet({
   onClose,
   title,
   children,
+  stepKey,
 }: {
   open: boolean
   onClose: () => void
   title: string
   children: ReactNode
+  /** Changes when the content is swapped in place (a second step): treated like a fresh open. */
+  stepKey?: string | number
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const openedAt = useRef(-Infinity)
+  // Many sheets are closed by unmounting them while still open (no open → false change):
+  // that, too, takes the sheet from under the finger.
+  const isOpen = useRef(open)
+  useEffect(() => {
+    isOpen.current = open
+  }, [open])
+  useEffect(
+    () => () => {
+      if (isOpen.current) armGhostGuard()
+    },
+    [],
+  )
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
     if (open && !el.open) {
       openedAt.current = performance.now()
+      armGhostGuard(SHEET_GUARD_MS) // one marker (<html data-ghost>) for every guard window
       if (typeof el.showModal === 'function') el.showModal()
       else el.setAttribute('open', '')
     } else if (!open && el.open) {
@@ -41,6 +57,17 @@ export function Sheet({
     }
   }, [open])
 
+  // A second step replaces the buttons under the finger, just like opening the sheet did.
+  const firstStep = useRef(true)
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false
+      return
+    }
+    openedAt.current = performance.now()
+    armGhostGuard(SHEET_GUARD_MS)
+  }, [stepKey])
+
   // A sheet opens under the finger: the second touch of the double tap that opened it must not
   // press whatever is now there (a delete link, the backdrop, an option). For SHEET_GUARD_MS
   // after opening, clicks inside the sheet are swallowed before React or the backdrop sees them.
@@ -48,7 +75,8 @@ export function Sheet({
     const el = ref.current
     if (!el) return
     const onCapture = (e: MouseEvent) => {
-      if (performance.now() - openedAt.current < SHEET_GUARD_MS) {
+      // Keyboard-activated clicks (detail 0) are deliberate, never a double tap's second touch.
+      if (e.detail !== 0 && performance.now() - openedAt.current < SHEET_GUARD_MS) {
         e.stopImmediatePropagation()
         e.preventDefault()
       }

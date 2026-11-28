@@ -206,7 +206,7 @@ export async function doneCount(planId: string, d: AppDB = defaultDb): Promise<n
 
 export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
   // A raise still owed for the block just finished comes first (a deload would void it).
-  await resumePendingAdvance(d)
+  await resumePendingAdvanceSafely(d, Date.now())
   // That may have rebuilt the plan: the deload goes on the plan that is active now.
   const active = await getActivePlan(d)
   const plan = active ?? (await d.plans.get(planId))
@@ -769,8 +769,20 @@ export async function resumePendingAdvance(d: AppDB = defaultDb, now = Date.now(
  * failed or was cut short) is completed first: the rebuild would otherwise throw it away.
  */
 export async function rebuildPlan(profile: Profile, d: AppDB = defaultDb, now = Date.now()) {
-  await resumePendingAdvance(d, now)
+  await resumePendingAdvanceSafely(d, now)
   return saveProfileAndPlan(profile, d, now)
+}
+
+/**
+ * Best effort before a person's own action (a profile edit, "I'm better now", an early
+ * deload): a failing raise must never block that action. The launch-time call retries it.
+ */
+async function resumePendingAdvanceSafely(d: AppDB, now: number) {
+  try {
+    await resumePendingAdvance(d, now)
+  } catch {
+    // Retried on the next launch (resumePendingAdvance in App); the action goes ahead.
+  }
 }
 
 /**

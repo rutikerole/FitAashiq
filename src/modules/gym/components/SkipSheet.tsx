@@ -54,7 +54,7 @@ export function SkipSheet({
     onClose()
   }
   return (
-    <Sheet open={open} onClose={close} title="Kya hua?">
+    <Sheet open={open} onClose={close} title="Kya hua?" stepKey={excuse ?? 'reasons'}>
       <div className={styles.stack}>
         <Choice label="Reason for skipping" value={excuse} onChange={setExcuse} options={EXCUSES} />
         {excuse ? (

@@ -1,0 +1,37 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, expect, test, vi } from 'vitest'
+
+const downloads = vi.hoisted(() => ({ count: 0 }))
+vi.mock('../../../platform/storage.ts', async (orig) => {
+  const real = await orig<typeof import('../../../platform/storage.ts')>()
+  return {
+    ...real,
+    downloadText: () => {
+      downloads.count += 1
+    },
+  }
+})
+
+const { App } = await import('../../../app/App.tsx')
+const { makeProfile } = await import('../../../core/test/fixtures.ts')
+const { db } = await import('../../../db/db.ts')
+const { deleteAllData, saveProfileAndPlan } = await import('../../../db/repo.ts')
+
+beforeEach(async () => {
+  await deleteAllData(db)
+  downloads.count = 0
+  window.location.hash = '#/more'
+})
+
+test('a double tap on Export saves one backup file, even if the first export already finished', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  render(<App />)
+  const exportButton = await screen.findByRole('button', { name: /Export/ }, { timeout: 5000 })
+  fireEvent.click(exportButton)
+  await waitFor(() => {
+    expect(downloads.count).toBe(1) // the first export has finished
+  })
+  fireEvent.click(exportButton) // the second touch of the double tap, after it
+  await new Promise((r) => setTimeout(r, 300))
+  expect(downloads.count).toBe(1)
+})
