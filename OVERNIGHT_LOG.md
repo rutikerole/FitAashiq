@@ -505,3 +505,25 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - arrow-key navigation inside radio groups. Each option is currently its own Tab stop.
 
 `npm run check-all` exit 0: **600 tests**, initial JS **149.7 / 160 KB**, **5/5** end-to-end tests. Five more full-suite runs under coverage passed.
+
+### Verification passes 28–29 (ghost-guard gaps closed, guard costs reduced)
+
+- **Pass 29** was fuzzing (32 sessions, 16 block boundaries, kills plus relaunches) and a review. **0 invariant violations.** Two bugs:
+  - **Sheets closed by unmounting them** (Edit set, exercise info, swap) never armed the app-wide guard. "Delete set" followed by a ghost tap on "Set done" still undid the deletion, the very case the last commit claimed to fix. Sheets now arm the guard when unmounted while open. An end-to-end test with real mouse clicks proves it: 0 sets with the fix, 1 without.
+  - **One failing owed raise blocked every profile rebuild,** including "I'm better now". Completing an owed raise before a person's own action is now best effort; the launch-time repair still retries it.
+- **Pass 28** was the whole app on a throttled phone, every control double-tapped, deliberate taps timed, keyboard and screen reader. It confirmed the two bugs above and found:
+  - **The Skip sheet's second step** (content swapped in place) let the second touch start a quick workout or pause the streak. Sheets now take a `stepKey`; a change is guarded like a fresh open.
+  - **Export double-tapped** still saved two files: the first export finished before the second touch. A repeat within 1.5 s is now ignored.
+  - **The guard's cost:**
+    - Deliberate taps 300 ms after a screen change were eaten. The app-wide and sheet windows are now 250 ms; every measured double tap's second touch came 40–135 ms after the first.
+    - Keyboard Enter was eaten too. Keyboard-activated clicks (`detail === 0`) are now exempt from both; the logger's own 350 ms guard still stops Enter auto-repeat from logging duplicates.
+  - Sheets now also set the shared `<html data-ghost>` marker, so every guard window is visible to tests, and the end-to-end specs pace themselves automatically.
+  - Verified fine:
+    - 40–120 ms double taps on tabs, Back, Set done, effort, delete-all, import, the Finish/Discard confirms and "Sirf aaj";
+    - backup → delete-all → onboard → import round trip;
+    - offline reload;
+    - a kill 60 ms after "Set done" keeps the set;
+    - no unnamed controls.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **604 tests**, initial JS **149.9 / 160 KB**, **6/6** end-to-end tests. Five more full-suite runs under coverage passed, and end-to-end passed 3 more times.

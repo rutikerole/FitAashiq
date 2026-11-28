@@ -278,8 +278,8 @@ Each record covers the context, the decision, the alternatives considered, and t
 **Ghost taps (passes 16–27).** A double tap's second touch lands 40–120 ms after the first, by which time the screen has often changed. The defences are layered:
 
 - **Logger buttons:** a 350 ms guard on the buttons that record something (Set done, effort answers, rest controls, finish), dimmed with `aria-disabled` while active.
-- **Sheets:** they swallow clicks for 350 ms after opening.
-- **App-wide:** for 350 ms after a sheet closes, the route changes or an onboarding step advances, trusted taps are ignored.
+- **Sheets:** they swallow clicks for 250 ms after opening or after a second step is swapped in (`stepKey`).
+- **App-wide:** for 250 ms after a sheet closes (or unmounts while open), the route changes or an onboarding step advances, trusted pointer taps are ignored. Keyboard-activated clicks are exempt.
 
 No deliberate tap comes that fast: Android counts under 300 ms as a double tap, and tests showed every tap from 400 ms on counted. Programmatic clicks are never blocked.
 
