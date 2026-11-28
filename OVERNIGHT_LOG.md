@@ -191,8 +191,8 @@ Handled and tested:
 
 These are real improvements that didn't fit tonight; none is a safety issue.
 
-1. **Supersets** (antagonist pairing) to pack more volume into 30–45-minute sessions. They would remove most "time is tight" warnings for 1–2 days a week.
-2. **Volume progression across blocks.** Weekly sets currently stay at the evidence-based _start_ value; the `max` column is there for a +1–2 sets per block rule.
+1. ~~**Supersets**~~ (done after v1, ADR-025) (antagonist pairing) to pack more volume into 30–45-minute sessions. They would remove most "time is tight" warnings for 1–2 days a week.
+2. ~~**Volume progression across blocks.**~~ (done after v1, ADR-026) Weekly sets currently stay at the evidence-based _start_ value; the `max` column is there for a +1–2 sets per block rule.
 3. **Strength-goal specificity.** Bench and squat run heavy once a week; a heavy day plus a volume day would be better.
 4. **Senior extras.** Power cues ("up fast, down slow") and one balance or carry slot.
 5. **A separate postpartum flag.** Currently it is treated like pregnancy, which is conservative.
@@ -256,7 +256,7 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 ## Next steps (in order of value)
 
 1. ~~Supersets for 30–45-minute sessions~~: done after v1 (ADR-025).
-2. Volume progression across blocks (`max` sets are already in the tables).
+2. ~~Volume progression across blocks~~: done after v1 (ADR-026).
 3. Strength-goal heavy/volume days for the main lifts. Senior power, balance and carry slot. A postpartum flag separate from pregnancy.
 4. Gym equipment profile (dumbbell steps, machine stack increments) for perfectly loadable targets.
 5. A Capacitor wrapper for background rest alerts and native haptics, and a Play Store listing (or TWA via Bubblewrap).
@@ -274,3 +274,49 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 - The production build passes the budget: initial JS **156.3 / 160 KB** gzip, precache **811 KB**.
 - **4/4 Playwright E2E** specs pass, and screenshots were regenerated.
 - `npm audit --omit=dev`: **0 vulnerabilities**.
+
+---
+
+## After v1: continued session (2026-11-28)
+
+The owner said "keep going", so I worked down the "Next steps" list in order. Each change followed the same loop: build, test, review by a fresh subagent given only the diff, fix, then a full `check-all`.
+
+### 1. Supersets for short sessions (ADR-025)
+
+- **What changed.** Plans of 45 minutes or less pair exercises that don't compete. Main lifts are never paired, and pairs are off in pregnancy mode and for 65+. The logger runs A1 → A2 with no rest, then one rest for the pair.
+- **Result.** Measured on 900 profiles:
+
+  | Session length | "Time is tight" before | After | Working sets/session |
+  | -------------- | ---------------------- | ----- | -------------------- |
+  | 30 min         | 95%                    | 84%   | 9.7 → 11.0           |
+  | 45 min         | 82%                    | 55%   | 13.0 → 14.8          |
+
+- **Review found:**
+  - a reload after A1 lost the A2 focus;
+  - the quick workout picked an accessory;
+  - the rest ring was the wrong length after a reload;
+  - screen-reader labels ran together.
+
+  All are fixed and covered by regression tests. The reload test was checked to fail without the fix.
+
+- **Bug that predated supersets.** Default exercise picks could cost more time than budgeted: 295 of 3,780 plan days were over by up to 9.5 minutes. Picks now match the budgeted time class, and the invariant test times the actual picks.
+
+### 2. Volume progression across blocks (ADR-026)
+
+- **What changed.** A recovered block raises weekly volume, but only if the sessions have room. Growth is additive: a step never takes sets from any muscle, and a property test checks this across 125 profiles × every step.
+- **Result.** 50–127 of 150 profiles per session length can grow, by +2.5 (30 min) to +17.5 (90 min) sets a week at full growth. Full sessions stay as they are and claim nothing.
+- **Review found** that the first version claimed sets it didn't add, let a mid-block rebuild hide "fail" ratings, treated unrated blocks as recovered, and rebuilt twice on a double tap. All are fixed and tested.
+
+### Checks
+
+`npm run check-all` exit 0:
+
+- **557 tests**, statement coverage **96.1%**;
+- initial JS **158.3 / 160 KB** gzip;
+- **4/4** end-to-end tests.
+
+Two runs failed only on time. A matrix test took 196 s instead of about 5 s, and an end-to-end test spent 13.9 minutes waiting on an onboarding control the change doesn't touch. Both passed unchanged on rerun, so I put them down to machine stalls and contention (a reviewer was running tests at the same time). I didn't raise any timeout.
+
+### Watch out
+
+- **Size budget.** Only **1.7 KB** of the 160 KB initial-JS budget is left. The next feature should lazy-load a screen, for example Progress or the Why screen, before adding code to the initial bundle.

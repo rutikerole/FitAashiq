@@ -268,3 +268,53 @@ Each record covers the context, the decision, the alternatives considered, and t
 - **Screen readers.** The labels read "· Superset A1" everywhere, including Home.
 
 **Not done.** There is no user toggle for supersets. Users can still do the sets in any order by tapping a set. If people ask for straight sets in short sessions, add `profile.supersets` and a setting that rebuilds the plan.
+
+## ADR-026 · Volume grows block by block, only when it is real
+
+**Context.** The plan's weekly sets stayed at the table's _start_ forever, although the tables already held a _max_ (RESEARCH §13.5: "start, then +1 set/muscle/week if recovered, up to max"; "the next mesocycle starts at the previous one's week-2 volume").
+
+**Decision.**
+
+- **One raise per block, not per week.** The app can't see soreness, so it moves only on evidence from a whole block.
+- **"Recovered"** means all three of these:
+  - no early ("I'm wrecked") deload inside the block;
+  - effort ratings on at least half of the block's loading sessions (no evidence, no raise);
+  - fewer than 25% of rated exercises were "fail".
+  - The block is the last _block-length_ finished sessions, whichever plan they were on. A rebuild in the middle of a block (body weight, clearance) carries the block, so it carries the evidence too.
+- **Who.** Beginners progress load, not volume, and they level up after 36 sessions anyway. Youth, 65+, conservative and pregnancy modes stay at their start volume.
+- **Growth is additive (`generatePlan`, staged allocation).** The generator first allocates against the start targets exactly as before, so step-0 plans are unchanged. Then it keeps allocating from that result for each earned step. The plan for step _k_ is the plan for step _k − 1_ plus whatever more fits, so a step can never take sets from any muscle. A property test checks this across 125 profiles × every step.
+- **Only real steps are taken (`nextVolumeStep`).** Sessions are time-capped, so a higher target often changes nothing. The block raise picks the smallest step whose plan asks for more weekly sets with no coverage loss; if none does, nothing changes and nothing is claimed.
+- **Warnings stay honest.** "Time is tight" is measured against the person's _start_ volume. Earned extra volume is a bonus, never a reason to warn.
+- **How it's applied.**
+  - When the session that completes a block is finished, `advanceBlock` rebuilds the plan through `saveProfileAndPlan`. Swaps, graduations and the block position (`carriedSessions`) carry over as for any rebuild.
+  - Calls are serialized, so a double-tapped finish rebuilds once.
+  - Profile edits keep the earned step; a new goal or level restarts at that table's start.
+- **Storage.** `Plan.volumeStep` and `Plan.volumeRaised` (`{ by: sessionId, sets }`) are optional, so old plans and backups stay valid.
+- **Shown to the user.** That session's Summary shows "Naya block, zyada pyaar" with the weekly sets really added. "Why this plan" states how many working sets a week the plan has above the start-volume plan. Both report delivered sets, never targets.
+
+**Result.** Across 750 intermediate/advanced profiles:
+
+| Session length | Plans that can grow | Average raises | Average extra sets/week at full growth |
+| -------------- | ------------------- | -------------- | -------------------------------------- |
+| 30 min         | 50/150              | 1.2            | +2.5                                   |
+| 45 min         | 93/150              | 1.9            | +5.9                                   |
+| 60 min         | 90/150              | 2.1            | +6.7                                   |
+| 75 min         | 110/150             | 2.7            | +12.0                                  |
+| 90 min         | 127/150             | 3.4            | +17.5                                  |
+
+Plans whose sessions are already full stay as they are.
+
+**Review fixes (a fresh reviewer read the first version).** The first version raised the _target_ and rebuilt from scratch:
+
+- 17 of 125 configs gained nothing, and 36 lost coverage somewhere, while the app said "the new sets are already in your plan".
+- A rebuild in the middle of a block hid the block's "fail" ratings.
+- An unrated block counted as recovered.
+- A double-tapped finish rebuilt twice.
+
+All four are fixed above and covered by `src/db/volume.test.ts`.
+
+**Not done.**
+
+- Volume never steps back down. A failed block holds volume; reactive deloads still handle fatigue.
+- There are no per-muscle steps (e.g. growing only lagging muscles).
+- The Summary card shows only on the Summary of the session that earned it. A stale workout finished from Home raises volume without that card; "Why this plan" still explains it.
