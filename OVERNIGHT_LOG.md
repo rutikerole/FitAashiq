@@ -7,7 +7,7 @@ Newest phases are appended at the bottom.
 
 - **Branch:** `overnight/fitaashiq-v1`. `main` is the empty baseline. Nothing pushed or deployed.
 - **Verification:** 70 verification passes. Each finding was fixed with a test that fails without it, or recorded below. The latest results are at the end of this file.
-- **`npm run check-all`:** about 726 tests, 7 end-to-end specs (including an offline cold start), and initial JS of about 153.5 / 160 KB gzip.
+- **`npm run check-all`:** about 727 tests, 7 end-to-end specs (including an offline cold start), and initial JS of about 153.5 / 160 KB gzip.
 - **Open items:** see "What's blocked / needs a human" and "Next steps" below. Both are updated as the work goes on.
 
 ---
@@ -1250,3 +1250,26 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **Test fixed: the "finished elsewhere" test passed on the old code.** Starting the workout swapped Home's card and hid the race. The test now writes the finished workout in one write, so Home never sees it running (another tab's changes arriving together, or an import). It fails on the pre-fix Home (checked) and passes now.
 
 `npm run check-all` exit 0: **726 tests**, **7/7** end-to-end tests.
+
+### Verification passes 68 and 70 (throttled phone, `4c65de5` and `4dc4912`)
+
+- **Pass 68** (ran before pass 67's fix landed): its one finding was the missing `aria-busy`, already fixed in `1c0842d`. Everything else was clean:
+  - progression 78/78;
+  - 4 flash recordings, each correct from the first frame;
+  - placeholder 0.2–0.4 s, never stuck: finish, discard, "Purana hai" and a two-tab finish;
+  - double taps, held keys, `kbdfocus` and the offline cold start;
+  - 22 of ~30 kill points.
+- **Pass 70: nothing new from this round's changes.**
+  - 5 flash recordings each show a single correct card state.
+  - `aria-busy` reaches the DOM.
+  - The placeholder shows for 160–380 ms in 7 flows on the 2-year history and is never stuck.
+  - Progression 78/78; the sweeps are clean, including 30 kill points.
+- **Pass 70 found one older flash, now fixed.** After a discard from the Workout screen, Home painted "Workout chal raha hai / Resume karo" for 30–70 ms, because the app's `active` live query hadn't seen the delete yet. The `dc2d190` build does the same.
+  - **Fix:** `discardSession` remembers ids discarded in this tab (session ids are never reused), and `useApp` treats such a session as gone at once.
+  - **Test:** watches every DOM change on Home after the discard; it fails without the fix.
+  - **Device:** pass 70's recorder shows 0 stale frames in 6/6 runs, down from 7/7.
+- **Not changed:**
+  - The 280 px placeholder grows into the real card (a layout shift once, on load).
+  - A throwing `previewSession` reaches the error boundary rather than leaving the placeholder stuck (pass 67: dexie-react-hooks rethrows in render).
+
+`npm run check-all` exit 0: **727 tests**, initial JS **152.3 / 160 KB**, **7/7** end-to-end tests.

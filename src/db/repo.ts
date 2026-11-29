@@ -1001,11 +1001,17 @@ export async function justFinished(
     : undefined
 }
 
+// Sessions this tab discarded. Session ids are never reused, so one listed here is gone for good,
+// even in the beat before the live query that feeds the app's `active` sees the delete (pass 70).
+const discarded = new Set<string>()
+export const wasDiscarded = (sessionId: string) => discarded.has(sessionId)
+
 export async function discardSession(sessionId: string, d: AppDB = defaultDb) {
   await d.transaction('rw', [d.sets, d.sessions], async () => {
     await d.sets.where('sessionId').equals(sessionId).delete()
     await d.sessions.delete(sessionId)
   })
+  discarded.add(sessionId)
 }
 
 // ---------- Body weight, streak pauses, copy rotation ----------

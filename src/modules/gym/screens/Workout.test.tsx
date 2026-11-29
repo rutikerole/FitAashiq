@@ -859,3 +859,28 @@ test(
     }
   },
 )
+
+test(
+  'after a discard from the workout, Home never shows it as still running (not one frame)',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    const discard = await screen.findByRole('button', { name: 'Haan, discard' }, { timeout: 5000 })
+    await new Promise((r) => setTimeout(r, SHEET_GUARD_MS + 50))
+    let stale = false
+    const watch = new MutationObserver(() => {
+      if (window.location.hash === '#/' && screen.queryByRole('button', { name: 'Resume karo' }))
+        stale = true
+    })
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+    fireEvent.click(discard)
+    await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+    watch.disconnect()
+    expect(await db.sessions.count()).toBe(0)
+    expect(stale).toBe(false)
+  },
+)
