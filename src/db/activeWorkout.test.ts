@@ -22,6 +22,7 @@ import {
   setSlotExercise,
   startManualDeload,
   startSession,
+  swapInSession,
   WorkoutRunningError,
 } from './repo.ts'
 
@@ -335,4 +336,23 @@ test('an engine-2 plan keeps each swap on the slot it was made on, though ids we
   // Same day, same place in the list: still the person's swap.
   expect(rebuilt.days[di]?.slots[at]?.exerciseId).toBe(other.id)
   expect(rebuilt.days[di]?.slots[at]?.swapped).toBe(true)
+})
+
+test('a "Sirf aaj" swap in a deload keeps the deload\'s sets, it does not halve them again', async () => {
+  const d = fresh()
+  const plan = await saveProfileAndPlan(profile, d, T0)
+  await startManualDeload(plan.id, d)
+  const deloadPlan = need(await getActivePlan(d))
+  const s = await startSession({ plan: deloadPlan, profile, units: 'metric' }, d, T0)
+  expect(s.deload).toBe(true)
+  const item = need(s.items.find((i) => i.prescription.sets >= 2))
+  const other = need(
+    candidates(item.region, item.role, contextFrom(profile)).find(
+      (e) => !s.items.some((i) => i.exerciseId === e.id),
+    ),
+  )
+  await swapInSession(s, deloadPlan, item.slotId, other.id, 'metric', d)
+  const after = need((await d.sessions.get(s.id))?.items.find((i) => i.slotId === item.slotId))
+  expect(after.exerciseId).toBe(other.id)
+  expect(after.prescription.sets).toBe(item.prescription.sets)
 })

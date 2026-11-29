@@ -243,3 +243,16 @@ test('typing in the middle of a full nickname keeps the text and the caret where
   expect(input.value).toBe(full) // refused in place, like maxLength: nothing dropped from the end
   expect(input.selectionStart).toBe(5)
 })
+
+test('text dropped into a full nickname never deletes what was already there', async () => {
+  renderOnboarding()
+  fireEvent.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nickname' })
+  const full = 'abcdefghij'.repeat(3)
+  fireEvent.change(input, { target: { value: full } })
+  // A drop of "XYZ" at 3: the browser selects the dropped text (start 3, end 6).
+  fireEvent.change(input, {
+    target: { value: `abcXYZ${full.slice(3)}`, selectionStart: 3, selectionEnd: 6 },
+  })
+  expect(input.value).toBe(full)
+})

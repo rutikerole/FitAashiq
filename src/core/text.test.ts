@@ -54,3 +54,10 @@ test('editing in the middle never drops text after the caret, and the caret stay
   // Deleting works as usual.
   expect(fitNicknameEdit('Rutu', 'Rtu', 1)).toEqual({ value: 'Rtu', caret: 1 })
 })
+
+test('replacing a selection with a letter that grows under NFC never cuts the text after it', () => {
+  const full = 'abcdefghij'.repeat(3)
+  // "c" (position 2) selected and replaced by क़ (one unit typed, two once normalised): no room.
+  const raw = `ab\u0958${full.slice(3)}`
+  expect(fitNicknameEdit(full, raw, 3).value).toBe(`ab${full.slice(3)}`)
+})

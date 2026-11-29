@@ -428,7 +428,9 @@ function StepBody({
     caretAt.current = null
   })
   const editName = (prev: string, el: HTMLInputElement) => {
-    const { value, caret } = fitNicknameEdit(prev, el.value, el.selectionStart ?? el.value.length)
+    // The end of the selection: after a drop the browser selects the dropped text, so its start
+    // is where the drop began, not where the new text ends. For typing the two are the same.
+    const { value, caret } = fitNicknameEdit(prev, el.value, el.selectionEnd ?? el.value.length)
     caretAt.current = caret
     set({ nickname: value })
   }

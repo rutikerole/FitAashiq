@@ -68,10 +68,9 @@ test('state is never shown by hue alone, and every visible label is readable', (
 })
 
 test('high-contrast (forced-colors) mode keeps the current tab and the chosen segment marked', () => {
-  expect(tabBarCss).toMatch(
-    /@media \(forced-colors: active\)[^@]*aria-current='page'[^}]*text-decoration: underline/,
-  )
-  expect(controlsCss).toMatch(
-    /@media \(forced-colors: active\)[^@]*aria-checked='true'[^}]*outline: 2px solid Highlight/,
-  )
+  // Only rules inside the forced-colors block count, not one elsewhere in the file.
+  const forced = (css: string) =>
+    /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+  expect(forced(tabBarCss)).toMatch(/aria-current='page'\][^}]*text-decoration: underline/)
+  expect(forced(controlsCss)).toMatch(/aria-checked='true'\][^}]*outline: 2px solid Highlight/)
 })

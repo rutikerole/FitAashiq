@@ -791,3 +791,25 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **684 tests**, initial JS **152.4 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 46 (code review of `bd8c18d`)
+
+- **A "Sirf aaj" swap during a deload halved the sets a second time.** This predates recent work: `swapInSession` prescribed from the item's already-halved count with `deload` on again. A swap now keeps today's set count, whether halved by a deload or trimmed at home.
+- **"Why" counted a plank's seconds as reps** ("Other lifts: 6–60 reps" after a swap to a timed hold). Timed holds are now left out of rep ranges.
+- **Dropping text into a full nickname could delete existing text.** The browser selects the dropped text, so its start is where the drop began. The edit is now measured from the selection's end, and where new text starts comes from the common prefix with the previous value, so a replaced selection is fitted too (e.g. क़ pasted over a letter).
+- **Smaller fixes:**
+  - The forced-colors test now matches only inside the `@media` block.
+  - A doc comment that had drifted above `withoutRepeats` is back on `saveProfileAndPlan`.
+- **Checked clean:**
+  - **Streak:** a 5,000-run fast-check model agrees on `current`, `best`, `brokeLastWeek` and `thisWeek`, and more pauses never lower anything.
+  - **Nickname editing:** a 20,000-edit fuzz.
+  - **`pauseBlockedWeeks`:** no future weeks are paused, and repeats add no duplicate flags.
+  - **At-home trimming:** 1,500 random profiles fit their time, and trimmed sets persist on the session.
+  - **Legacy effort keys:** they translate, and no two old ids collide.
+- **Recorded, not changed:**
+  - On an engine-2 plan, a raise that inserts a same-region slot ahead of a swapped one moves the swap onto the new slot (3 of 68 cases). The exercise stays where the person saw it, and engine-2 plans never shipped.
+  - Home's preview doesn't apply a ladder graduation earned that day.
+  - `withoutRepeats` may fall back to a different-timing option at the gym. This wasn't reproduced.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **688 tests**, initial JS **152.4 / 160 KB**, **6/6** end-to-end tests.

@@ -12,9 +12,9 @@ export interface PlanFacts {
   groupDays: Readonly<Record<BigGroup, number>>
   /** Fewest days a week any big group gets. */
   bigMinDays: number
-  /** Rep range of the main lifts in the first week, if the plan has any. */
+  /** Rep range of the main lifts in the first week, if the plan has any (timed holds excluded). */
   mainReps: readonly [number, number] | null
-  /** Rep range of every other lift in the first week, if any. */
+  /** Rep range of every other lift in the first week, if any (timed holds excluded). */
   otherReps: readonly [number, number] | null
   /** Weighted lifts never go below this many reps (a youth / 65+ / light-start floor), if all do. */
   weightedMinReps: number | null
@@ -51,10 +51,12 @@ export function planFacts(plan: Plan, profile: Profile): PlanFacts {
         const { range, rir: r } = item.prescription
         rir = widen(rir, r, r)
         if (week > 0) continue
+        const load = exercise(item.exerciseId).load
+        // A timed hold's range is in seconds: it is not a rep range.
+        if (load === 'time') continue
         if (item.role === 'main') mainReps = widen(mainReps, range[0], range[1])
         else otherReps = widen(otherReps, range[0], range[1])
-        if (exercise(item.exerciseId).load === 'weight')
-          weightedMin = Math.min(weightedMin ?? Infinity, range[0])
+        if (load === 'weight') weightedMin = Math.min(weightedMin ?? Infinity, range[0])
       }
   return {
     groupDays,

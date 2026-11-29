@@ -54,7 +54,11 @@ export function fitNicknameEdit(
   caret: number,
 ): { value: string; caret: number } {
   const grown = raw.length - prev.length
-  const start = grown > 0 ? Math.max(0, caret - grown) : caret
+  // Where the new text starts: no later than where it first differs from what was there (a
+  // selection replaced by a paste), and no later than `grown` back from the caret (typing).
+  let same = 0
+  while (same < prev.length && same < raw.length && prev[same] === raw[same]) same += 1
+  const start = Math.min(same, Math.max(0, caret - Math.max(grown, 0)), caret)
   const before = raw.slice(0, start)
   const after = raw.slice(caret)
   let typed = ''

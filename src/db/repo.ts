@@ -69,7 +69,6 @@ export interface RebuildOptions {
   raised?: { by: string; sets: number }
 }
 
-/** Saves the profile, generates a fresh plan from it and makes that plan active. */
 /**
  * The engine picks its defaults without knowing the person's kept swaps, so a slot a raise adds
  * can default to the very exercise they swapped in elsewhere that day (pass 40). A day never
@@ -106,6 +105,7 @@ function withoutRepeats(day: PlanDay, ctx: EngineContext): PlanDay {
 /** The engine version whose slot ids follow creation order (ADR-026); older ones did not. */
 const CREATION_ORDER_IDS = 3
 
+/** Saves the profile, generates a fresh plan from it and makes that plan active. */
 export async function saveProfileAndPlan(
   profile: Profile,
   d: AppDB = defaultDb,
@@ -714,15 +714,20 @@ export async function swapInSession(
   const e = exercise(exerciseId)
   const profile = await getProfile(d)
   const caution = profile ? cautionJoints(e, new Set(profile.injuries)).length > 0 : false
-  const prescription = prescribe(e, item.role, item.prescription.sets, {
-    caution,
-    goal: plan.goal,
-    experience: plan.experience,
-    modes: plan.modes,
-    week: session.week,
-    deload: session.deload,
-    sessionMinutes: plan.sessionMinutes,
-  })
+  // The item's sets are already today's (a deload has halved them, "Aaj ghar pe" may have
+  // trimmed them): the swap keeps that count instead of halving a deload's sets a second time.
+  const prescription = {
+    ...prescribe(e, item.role, item.prescription.sets, {
+      caution,
+      goal: plan.goal,
+      experience: plan.experience,
+      modes: plan.modes,
+      week: session.week,
+      deload: session.deload,
+      sessionMinutes: plan.sessionMinutes,
+    }),
+    sets: item.prescription.sets,
+  }
   const history = await exerciseHistory(exerciseId, 2, d)
   const target = nextTarget({
     exercise: e,

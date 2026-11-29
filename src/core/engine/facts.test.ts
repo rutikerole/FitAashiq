@@ -94,6 +94,29 @@ describe('"Why this plan" says only what the plan delivers (passes 43–44)', ()
     expect(x.body).toMatch(/chest 1×, back 1×, legs 1× and shoulders 1×/)
   })
 
+  test('a timed hold (a plank swapped in) is never counted as a rep range', () => {
+    const profile = makeProfile({ goal: 'strength', daysPerWeek: 4 })
+    const plan = generatePlan(profile, { id: 'p', now: 0 })
+    const day = plan.days.find((d) => d.slots.some((s) => s.region === 'abs'))
+    const slot = day?.slots.find((s) => s.region === 'abs')
+    if (!day || !slot) throw new Error('no abs slot in the plan')
+    const withPlank = {
+      ...plan,
+      days: plan.days.map((d) =>
+        d === day
+          ? {
+              ...d,
+              slots: d.slots.map((s) =>
+                s === slot ? { ...s, exerciseId: 'plank', swapped: true } : s,
+              ),
+            }
+          : d,
+      ),
+    }
+    const facts = planFacts(withPlank, profile)
+    expect(facts.otherReps?.[1] ?? 0).toBeLessThan(40)
+  })
+
   test('65+: no set to failure, isolation included, and no rep range the plan breaks', () => {
     const profile = makeProfile({ age: 70, experience: 'intermediate' })
     const plan = generatePlan(profile, { id: 'p', now: 0 })
