@@ -1008,3 +1008,14 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - The nickname keeps Chrome's selection after undo, matching a native input over 14 steps.
 
 `npm run check-all` exit 0: **710 tests**, **7/7** end-to-end tests.
+
+### Verification pass 55 (code review of `5e8b4b1`): no code bugs
+
+- **Confirmed:**
+  - The 1 s reload timer can't be re-armed forever.
+  - The banner comes back after editing details.
+  - `reloadOnUpgrade` adds to Dexie's default close rather than replacing it: in a scratch test, the newer version's open completes, `blocked` never fires and the old connection closes.
+  - The upgrading tab never asks itself to reload.
+- **One doc mismatch, fixed in code.** ADR-003 said reads accept v1's numeric week keys, but only the upgrader and the importer did. An old tab writing a pause after the upgrade would have been ignored by the streak, and would have made every later export fail its own check. `weekOf` now reads both shapes, and the streak, the "recovering" check and the export all go through it. A test writes a v1-shaped row and checks the export.
+
+`npm run check-all` exit 0: **711 tests**, **7/7** end-to-end tests.

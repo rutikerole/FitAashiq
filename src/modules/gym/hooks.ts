@@ -5,7 +5,7 @@ import { weekStart, weekKey } from '../../core/dates.ts'
 import type { Coverage } from '../../core/engine/coverage.ts'
 import { streak, streakGoalFor, type StreakState } from '../../core/stats/streak.ts'
 import { heat, regionSets } from '../../core/stats/volume.ts'
-import { db, type SessionRow } from '../../db/db.ts'
+import { db, weekOf, type SessionRow } from '../../db/db.ts'
 
 export interface Stats {
   streak: StreakState
@@ -38,7 +38,7 @@ export function useStats(): Stats | undefined {
       streak: streak({
         sessions: done.map((s) => s.startedAt),
         goal,
-        paused: new Set(flags.map((f) => f.week)),
+        paused: new Set(flags.map(weekOf)),
         now,
       }),
       load,
@@ -48,7 +48,7 @@ export function useStats(): Stats | undefined {
       recovering: flags.some(
         (f) =>
           (f.reason === 'sick' || f.reason === 'injured') &&
-          f.week >= weekKey(done[0]?.startedAt ?? 0),
+          weekOf(f) >= weekKey(done[0]?.startedAt ?? 0),
       ),
     }
   }, [plan?.id, plan?.targets, settings.streakGoal, minute])

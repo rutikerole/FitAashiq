@@ -3,7 +3,7 @@ import { addDays, dayKey, parseDayKey, weekKey } from '../core/dates.ts'
 import { cleanNickname } from '../core/text.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup } from './backup.ts'
-import { openDb, type AppDB } from './db.ts'
+import { openDb, weekOf, type AppDB } from './db.ts'
 import { saveProfileAndPlan } from './repo.ts'
 
 const dbs: AppDB[] = []
@@ -54,4 +54,16 @@ test('an import with impossible dates, or a week flag that is not a week start, 
 test('invisible direction marks and line separators never reach a stored nickname', () => {
   expect(cleanNickname('‎Rutu‏ ')).toBe('Rutu')
   expect(cleanNickname('Ru؜tu')).toBe('Rutu')
+})
+
+test("a pause written in the old (v1) shape by an old tab is read and exported in today's shape", async () => {
+  const a = fresh()
+  await saveProfileAndPlan(makeProfile({}), a, T0)
+  // An old tab, still on v1 code after another tab upgraded the database, writes a timestamp key.
+  await a.table<{ week: number; reason: string }>('weekFlags').put({ week: T0, reason: 'sick' })
+  expect((await a.weekFlags.toArray()).map(weekOf)).toEqual([weekKey(T0)])
+  const checked = await exportChecked(a, T0)
+  expect(checked.ok).toBe(true)
+  if (checked.ok)
+    expect(checked.data.data.weekFlags).toEqual([{ week: weekKey(T0), reason: 'sick' }])
 })

@@ -146,3 +146,12 @@ export function openDb(name = DB_NAME): AppDB {
 }
 
 export const db = openDb()
+
+/**
+ * A pause row's week key, whichever shape it was written in. v1 wrote a timestamp; an old tab
+ * still running v1 code can write one after another tab upgraded the database (ADR-003), so
+ * every reader goes through this.
+ */
+export function weekOf(row: { week: string | number }): string {
+  return typeof row.week === 'number' ? weekKey(row.week) : row.week
+}

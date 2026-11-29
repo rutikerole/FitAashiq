@@ -40,7 +40,7 @@ Each record covers the context, the decision, the alternatives considered, and t
   - Every schema version with an upgrader is kept forever and tested.
   - **Old tabs during a schema bump (pass 54).** When a newer version upgrades the database from one tab, Dexie closes the other tabs' connections, but their next write silently reopens the upgraded database. Their old code then writes old-shaped rows, which the upgrade never sees.
     - Those tabs reload onto the new version on `versionchange`, but never during a workout or onboarding.
-    - So for those moments, **every migration that changes a row's shape must also accept the old shape when reading**, as v2 does for numeric week keys.
+    - So for those moments, **every migration that changes a row's shape must also accept the old shape when reading**, as `weekOf` (`src/db/db.ts`) does for v1's numeric week keys: the streak, the "recovering" check and the export all read through it.
 
 ## ADR-004 · The engine is pure TypeScript in `src/core`
 
