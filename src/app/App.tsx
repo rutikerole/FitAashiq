@@ -144,6 +144,11 @@ function Routes() {
   // A cleared safety screen gives way to the next one (or to Home) on the same path: that too is
   // a new screen under the finger ("I'm better now" sits where "A doctor has cleared me" was).
   const blocker = profile ? planBlocker(profile) : null
+  const routeState = {
+    setUp: profile !== undefined && plan !== undefined,
+    blocked: blocker !== null,
+  }
+  const title = screenOf(path, routeState).title
   // The first plan replaces onboarding on the same path, too.
   const screenKey = `${path}|${active?.id ?? ''}|${blocker ?? ''}|${plan ? 'plan' : ''}`
   const lastScreen = useRef(screenKey)
@@ -154,7 +159,7 @@ function Routes() {
       armGhostGuard()
     }
     // Every route is a new page for assistive tech: name it and move focus to its heading.
-    document.title = `${screenOf(path).title} · FitAashiq`
+    document.title = `${title} · FitAashiq`
     // Lazy screens may still be loading, and the first heading found can be the outgoing
     // screen's. So: focus the first heading found, then for a short while re-focus the current
     // heading whenever focus has fallen to <body> (never taking focus from anything else).
@@ -179,7 +184,7 @@ function Routes() {
       clearInterval(t)
     }
     // A resumed workout replaces the screen without a new path: treat it as a new page too.
-  }, [path, active?.id, screenKey])
+  }, [path, active?.id, screenKey, title])
 
   if (!profile || !plan)
     return (
@@ -225,7 +230,7 @@ function Routes() {
           </Button>
         </div>
       ) : null}
-      {tabs ? <TabBar current={screenOf(path).tab} /> : null}
+      {tabs ? <TabBar current={screenOf(path, routeState).tab} /> : null}
     </>
   )
 }

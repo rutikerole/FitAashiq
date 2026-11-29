@@ -848,3 +848,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **694 tests**, initial JS **152.6 / 160 KB**, precache **888.7 KB**, **6/6** end-to-end tests.
+
+### Verification pass 48 (code review of `6373f4b`, every npm script run)
+
+- **No data loss or serious bug found.** Confirmed:
+  - The reload deferral is correct for the plugin's paths: one reload in the tapping window, no reload while a workout starts or finishes.
+  - The notices are deterministic.
+  - The precache check doesn't match URLs as substrings.
+  - The date checks pass across 10 timezones, DST included.
+  - The corrected docs match the code.
+  - Every npm script passes.
+- **Licences: Vite's runtime ships but wasn't in the notices.** That runtime is the modulepreload polyfill and the preload helper in the entry chunk. Vite's core MIT licence is now included. Its LICENSE.md also lists build-time dependencies that never ship, so only the core part is taken. CREDITS updated, and `npm run notices` is in the README.
+- **The precache check now covers every shipped file, whatever its type.** It used to check only a hand-copied list of extensions, so a `.webp` added to `public/` would have gone unchecked. Only host files (`_headers`, `sw.js`) are exempt. A stray `extra.webp` fails it by name.
+- **`screenOf` now mirrors App's two overrides:** no plan yet ("Welcome") and a safety block ("Health check first", no current tab).
+- **An exercise demo whose chunk can't load** (a stale window after an update) took the whole workout to the error screen. It now says "Demo is not available right now", without an error screen or a reload, so a workout is never reloaded for a non-essential demo.
+- `.gitattributes` pins LF, so the notices test can't fail on a Windows checkout. A filename test no longer hard-codes a date that only holds in some timezones.
+- **New end-to-end test: a fresh install works from an offline cold start.** The first page waits until the service worker controls it, the context goes offline, and a new page then runs onboarding, Why, a workout and Summary, an exercise demo and More. Every lazy chunk must come from the precache, with no failed request. It fails when JS is left out of the precache (checked).
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **696 tests**, initial JS **152.7 / 160 KB**, precache **871.1 KB**, **7/7** end-to-end tests.

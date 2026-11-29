@@ -45,9 +45,16 @@ export function match(pattern: string, path: string): Record<string, string> | n
  * The page title and the current tab for a path, by the same exact matching the routes use.
  * Prefix matching named "#/progressx" (which shows Home) "Progress" and lit its tab (pass 47).
  */
-export function screenOf(path: string): { title: string; tab: string | null } {
+export function screenOf(
+  path: string,
+  state: { setUp: boolean; blocked: boolean } = { setUp: true, blocked: false },
+): { title: string; tab: string | null } {
+  // Before there is a plan every path shows onboarding; while a safety block is on, every path
+  // but More and the details flow shows it (App.tsx makes the same two choices first).
+  if (!state.setUp) return { title: 'Welcome', tab: null }
   if (path === '/onboarding') return { title: 'Your details', tab: null }
   if (path === '/more') return { title: 'More', tab: '/more' }
+  if (state.blocked) return { title: 'Health check first', tab: null }
   if (path === '/workout') return { title: 'Workout', tab: null }
   if (match('/summary/:id', path)) return { title: 'Summary', tab: null }
   if (path === '/plan/ready') return { title: 'Your plan', tab: null }

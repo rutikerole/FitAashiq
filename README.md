@@ -25,18 +25,19 @@ Open the URL Vite prints (http://localhost:5173). For the full installable, offl
 
 ## Scripts
 
-| Command                                                       | What it does                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`                                                 | Dev server                                                                   |
-| `npm run build`                                               | Type-check + production build (with service worker and CSP)                  |
-| `npm run preview`                                             | Serve the production build on :4173                                          |
-| `npm test`                                                    | Unit + integration tests (Vitest)                                            |
-| `npm run test:coverage`                                       | Tests with the engine coverage gate                                          |
-| `npm run test:e2e`                                            | End-to-end tests on the production build (Playwright, uses installed Chrome) |
-| `npm run screens`                                             | Regenerate `docs/screens/*.png`                                              |
-| `npm run lint` / `npm run typecheck` / `npm run format:check` | Static checks                                                                |
-| `npm run budget`                                              | Performance budget gate (run after build)                                    |
-| `npm run check-all`                                           | Everything above, in order                                                   |
+| Command                                                       | What it does                                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                 | Dev server                                                                                              |
+| `npm run build`                                               | Type-check + production build (with service worker and CSP)                                             |
+| `npm run preview`                                             | Serve the production build on :4173                                                                     |
+| `npm test`                                                    | Unit + integration tests (Vitest)                                                                       |
+| `npm run test:coverage`                                       | Tests with the engine coverage gate                                                                     |
+| `npm run test:e2e`                                            | End-to-end tests on the production build (Playwright, uses installed Chrome)                            |
+| `npm run screens`                                             | Regenerate `docs/screens/*.png`                                                                         |
+| `npm run lint` / `npm run typecheck` / `npm run format:check` | Static checks                                                                                           |
+| `npm run budget`                                              | Performance budget gate (run after build)                                                               |
+| `npm run notices`                                             | Regenerate `public/licenses/` (third-party notices and font licences); a test fails when they are stale |
+| `npm run check-all`                                           | Everything above, in order                                                                              |
 
 E2E and screenshots use your installed Google Chrome (`channel: 'chrome'`). If you don't have Chrome, run `npx playwright install chromium` and remove `channel` in `playwright.config.ts`.
 

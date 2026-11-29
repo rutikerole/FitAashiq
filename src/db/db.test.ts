@@ -1,3 +1,4 @@
+import { dayKey } from '../core/dates.ts'
 import { afterEach, describe, expect, test } from 'vitest'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { backupFileName, exportData, importBackup, MAX_BACKUP_BYTES } from './backup.ts'
@@ -219,7 +220,8 @@ describe('backup — export / import (ADR-016)', () => {
       ...restored,
       data: { ...restored.data, settings: original.data.settings },
     }).toEqual(original)
-    expect(backupFileName(T0)).toBe('fitaashiq-backup-2026-11-02.json')
+    // The local date, whatever the zone the tests run in.
+    expect(backupFileName(T0)).toBe(`fitaashiq-backup-${dayKey(T0)}.json`)
   })
 
   test('a backup without a profile is rejected, data untouched', async () => {

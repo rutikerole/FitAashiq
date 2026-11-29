@@ -22,7 +22,17 @@ export const SHIPPED = [
   'workbox-strategies',
   'workbox-window',
   'vite-plugin-pwa',
+  // Vite's own runtime ships in the entry chunk (the modulepreload polyfill, the preload helper).
+  'vite',
 ] as const
+
+/**
+ * Only the part of a licence file that covers what ships. Vite's LICENSE.md also carries the
+ * licences of its build-time dependencies, none of which reach the phone: just its core licence.
+ */
+const SHIPPED_PART: Partial<Record<string, (text: string) => string>> = {
+  vite: (text) => text.split(/^# Licenses of bundled dependencies/m)[0] ?? text,
+}
 
 const FONTS = ['OFL-BricolageGrotesque.txt', 'OFL-InstrumentSerif.txt'] as const
 
@@ -36,9 +46,10 @@ function noticeFor(name: string): string {
     existsSync(join(dir, f)),
   )
   if (!file) throw new Error(`${name}: no licence file to ship`)
+  const text = readFileSync(join(dir, file), 'utf8')
   const parts = [
     `${name} ${pkg.version} (${pkg.license ?? 'see below'})`,
-    readFileSync(join(dir, file), 'utf8').trim(),
+    (SHIPPED_PART[name]?.(text) ?? text).trim(),
   ]
   if (existsSync(join(dir, 'NOTICE')))
     parts.push(`NOTICE\n${readFileSync(join(dir, 'NOTICE'), 'utf8').trim()}`)

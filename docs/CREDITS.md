@@ -29,15 +29,16 @@ UI body text uses the device's system font (Roboto on Android, San Francisco on 
 
 Runtime libraries are bundled into the app or its service worker. Each keeps its own licence, and all are permissive. Their notices must still travel with every copy: MIT requires the copyright and permission notice, and Apache-2.0 requires the licence and Dexie's `NOTICE`. `scripts/notices.ts` writes all of them, verbatim from each package, to `public/licenses/third-party-notices.txt`. That file ships, is precached, and is linked from More → About. A test fails if it goes stale or misses a runtime dependency.
 
-| Package                                                                               | Licence    |
-| ------------------------------------------------------------------------------------- | ---------- |
-| react, react-dom, scheduler                                                           | MIT        |
-| dexie, dexie-react-hooks                                                              | Apache-2.0 |
-| valibot                                                                               | MIT        |
-| workbox-core, workbox-precaching, workbox-routing, workbox-strategies, workbox-window | MIT        |
-| vite-plugin-pwa (its service-worker registration code)                                | MIT        |
+| Package                                                                                                  | Licence    |
+| -------------------------------------------------------------------------------------------------------- | ---------- |
+| react, react-dom, scheduler                                                                              | MIT        |
+| dexie, dexie-react-hooks                                                                                 | Apache-2.0 |
+| valibot                                                                                                  | MIT        |
+| workbox-core, workbox-precaching, workbox-routing, workbox-strategies, workbox-window                    | MIT        |
+| vite-plugin-pwa (its service-worker registration code)                                                   | MIT        |
+| vite (its runtime helpers in the entry chunk: modulepreload polyfill, preload helper; core licence only) | MIT        |
 
-Development-only tools are not shipped to users: Vite, TypeScript, ESLint, Prettier, Vitest, Playwright, fast-check, Testing Library, jsdom, fake-indexeddb, and the rest of vite-plugin-pwa. A full dependency scan (pass 47) found no copyleft licence in anything that ships. MPL-2.0 (`axe-core`, `lightningcss`) and CC-BY-4.0 (`caniuse-lite`) appear only in build and test tools.
+Development-only tools are not shipped to users: the rest of Vite, TypeScript, ESLint, Prettier, Vitest, Playwright, fast-check, Testing Library, jsdom, fake-indexeddb, and the rest of vite-plugin-pwa. A full dependency scan (pass 47) found no copyleft licence in anything that ships. MPL-2.0 (`axe-core`, `lightningcss`) and CC-BY-4.0 (`caniuse-lite`) appear only in build and test tools.
 
 ## Research sources
 

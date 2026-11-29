@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectClean, guard, onboard, sheetSettled, humanPace } from './helpers.ts'
+import { expectClean, guard, onboard, quickWorkout, sheetSettled, humanPace } from './helpers.ts'
 
 test.beforeEach(({ page }) => {
   humanPace(page)
@@ -205,4 +205,42 @@ test('a double tap on "Delete set" deletes the set and logs nothing new (ghost t
       }),
   )
   expect(sets).toBe(0)
+})
+
+test('a fresh install works from an offline cold start: every lazy screen comes from the precache', async ({
+  page,
+  context,
+}) => {
+  // Install: load once online and wait until the service worker controls the page.
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true)
+  await context.setOffline(true)
+  await page.close()
+
+  // Cold start, offline, before any screen's code was ever fetched.
+  const cold = await context.newPage()
+  const g = guard(cold)
+  const failed: string[] = []
+  cold.on('requestfailed', (r) => failed.push(r.url()))
+  await onboard(cold) // Onboarding, PlanReady
+  await cold.getByRole('button', { name: 'Why this plan?' }).click()
+  await expect(cold.getByRole('heading', { name: 'Why this plan' })).toBeVisible() // Why
+  await quickWorkout(cold, 1) // Home, Workout, the copy bank, Summary
+  await cold.goto('/#/progress')
+  await cold
+    .getByRole('link', { name: /Leg Press|Squat|Press|Row/ })
+    .first()
+    .click()
+  await expect(cold.getByRole('button', { name: 'Pause demo' })).toBeVisible() // ExerciseDetail, demo
+  await cold.goto('/#/more')
+  await expect(cold.getByRole('heading', { name: 'More' })).toBeVisible()
+  expect(failed, 'requests that failed offline').toEqual([])
+  expectClean(g)
+  await context.setOffline(false)
 })

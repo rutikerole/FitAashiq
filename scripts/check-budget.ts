@@ -63,15 +63,21 @@ const walk = (dir: string) => {
 walk(dist)
 const fonts = files.filter((f) => f.endsWith('.woff2'))
 const fontBytes = fonts.reduce((s, f) => s + statSync(f).size, 0)
-const shipped = files.filter((f) => /\.(js|css|html|svg|png|woff2|webmanifest|txt)$/.test(f))
+// Files in the build that are for the host, not the phone: headers config, the service worker
+// itself. Everything else ships and must be precached (.vite/, the build manifest, is skipped
+// by the walk).
+const HOST_ONLY = new Set(['_headers', 'sw.js'])
+const url = (f: string) => relative(dist, f).split(sep).join('/')
+const shipped = files.filter((f) => !HOST_ONLY.has(url(f)))
 const precache = shipped.reduce((s, f) => s + statSync(f).size, 0)
 
-// Workbox skips a file over its size cap with only a build warning: offline it would then be
-// missing for good. Every shipped file must be in the service worker's precache list.
+// Workbox skips a file over its size cap, or of a type its patterns don't list, with at most a
+// build warning: offline it would then be missing for good. So every shipped file, whatever its
+// type, must be in the service worker's precache list.
 const sw = readFileSync(join(dist, 'sw.js'), 'utf8')
 const missing = shipped
-  .map((f) => relative(dist, f).split(sep).join('/'))
-  .filter((url) => url !== 'sw.js' && !sw.includes(`"${url}"`) && !sw.includes(`'${url}'`))
+  .map(url)
+  .filter((u) => !sw.includes(JSON.stringify(u)) && !sw.includes(`'${u}'`))
 if (missing.length > 0) {
   console.error(`not precached (offline they would be missing): ${missing.join(', ')}`)
   process.exit(1)
