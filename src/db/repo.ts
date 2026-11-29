@@ -2,9 +2,9 @@
 // transaction, so a crash, reload or OS kill loses at most what was being typed.
 import type { CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
-import { dayKey, weekKey } from '../core/dates.ts'
+import { addDays, dayKey, weekKey, weekStart } from '../core/dates.ts'
 import { candidates, cautionJoints, exercise, hasExercise } from '../core/engine/candidates.ts'
-import { contextFrom, equipmentFor } from '../core/engine/context.ts'
+import { contextFrom, equipmentFor, planBlocker } from '../core/engine/context.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
@@ -803,6 +803,11 @@ export async function resumePendingAdvance(d: AppDB = defaultDb, now = Date.now(
  */
 export async function rebuildPlan(profile: Profile, d: AppDB = defaultDb, now = Date.now()) {
   await resumePendingAdvanceSafely(d, now)
+  // Lifting a block ("I'm better now", a doctor's clearance, edited health answers): the weeks
+  // it kept them from training are paused, not counted against the streak.
+  const before = await getProfile(d)
+  if (before && planBlocker(before) !== null && planBlocker(profile) === null)
+    await pauseBlockedWeeks(before.health.screenedAt, d, now)
   return saveProfileAndPlan(profile, d, now)
 }
 
@@ -862,6 +867,24 @@ export async function pauseWeek(
   now = Date.now(),
 ) {
   await d.weekFlags.put({ week: weekKey(now), reason })
+}
+
+/**
+ * The weeks the app itself kept someone from training (unwell, or waiting for a doctor) never
+ * break their streak (ADR-009): called when the block lifts, it pauses every week since the
+ * health answer that caused it (capped at a year). A reason the person chose is kept.
+ */
+export async function pauseBlockedWeeks(since: number, d: AppDB = defaultDb, now = Date.now()) {
+  const from = Math.max(since, addDays(now, -365))
+  const weeks = new Set<string>()
+  for (let t = weekStart(from); t <= now; t = addDays(t, 7)) weeks.add(weekKey(t))
+  weeks.add(weekKey(now))
+  await d.transaction('rw', [d.weekFlags], async () => {
+    const had = new Set((await d.weekFlags.bulkGet([...weeks])).flatMap((f) => (f ? [f.week] : [])))
+    await d.weekFlags.bulkAdd(
+      [...weeks].filter((w) => !had.has(w)).map((week) => ({ week, reason: 'sick' as const })),
+    )
+  })
 }
 
 export async function nextCopy(

@@ -78,3 +78,17 @@ test('a teen sees no estimated 1RM: records and the chart use real weights (ADR-
   expect(await screen.findByText('Heaviest weight per session', {}, { timeout: 5000 })).toBeTruthy()
   expect(screen.queryByText(/1RM/)).toBeNull()
 })
+
+test('an old review keeps the records it had: an age edit to 18 adds no e1RM to a teen session', async () => {
+  await seed([[[40, 8]], [[40, 9]]], 16)
+  const { getProfile, rebuildPlan } = await import('../../../db/repo.ts')
+  const teen = await getProfile()
+  if (!teen) throw new Error('no profile')
+  await rebuildPlan({ ...teen, age: 18 })
+  const sessions = (await db.sessions.toArray()).sort((a, b) => a.startedAt - b.startedAt)
+  window.location.hash = `#/progress/session/${sessions[1]?.id ?? ''}`
+  render(<App />)
+  await screen.findByText(/Barbell Bench Press/, {}, { timeout: 5000 })
+  await new Promise((r) => setTimeout(r, 300))
+  expect(screen.queryByText(/e1RM/)).toBeNull()
+})

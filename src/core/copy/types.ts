@@ -41,4 +41,9 @@ export interface CopyLine {
   t: string
   /** Only shown when Savage mode is on. */
   savage?: true
+  /**
+   * Pushes: all-out effort, shame for skipping, depth or load cues, or doubting tiredness. Never
+   * shown to someone whose plan or health says go gently (CopyContext.gentle).
+   */
+  push?: true
 }

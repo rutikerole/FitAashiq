@@ -133,8 +133,10 @@
   font-size: var(--fs-sm);
 }
 .segment[aria-checked='true'] {
-  background: var(--surface-4);
-  color: var(--text-display);
+  /* Inverted, so the choice is unmistakable (the dark-on-dark pill was 1.2:1). */
+  background: var(--text-1);
+  color: var(--bg);
+  font-weight: var(--fw-semibold);
 }
 
 .stepper {

@@ -8,6 +8,8 @@ const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.met
 const tokens = read('ui/tokens.css')
 const workoutCss = read('modules/gym/screens/Workout.module.css')
 const controlsCss = read('ui/components/Controls.module.css')
+const tabBarCss = read('ui/components/TabBar.module.css')
+const onboardingCss = read('modules/gym/screens/Onboarding.module.css')
 
 const defs = new Map(
   [...tokens.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]?.trim()]),
@@ -43,5 +45,22 @@ test('containers with text are never faded with opacity (finished cards, disable
   const block = (src: string, selector: string) =>
     new RegExp(`${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ''
   expect(block(workoutCss, '.cardDone')).not.toMatch(/opacity/)
+  expect(block(workoutCss, '.cardDone')).toMatch(/border-style: dashed/) // told apart by shape
   expect(block(controlsCss, '.toggleRow:disabled')).not.toMatch(/opacity/)
+})
+
+test('state is never shown by hue alone, and every visible label is readable', () => {
+  const block = (src: string, selector: string) =>
+    new RegExp(`${selector.replace(/[.:[\]'=()]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ''
+  // Current tab: an accent underline (3:1 against the black bar), not just a colour change.
+  expect(block(tabBarCss, ".tab[aria-current='page']")).toMatch(
+    /box-shadow: inset 0 -2px 0 var\(--accent\)/,
+  )
+  expect(ratio('accent', 'bg')).toBeGreaterThanOrEqual(3)
+  // Selected segment: inverted pill, far above 3:1 against the track.
+  expect(block(controlsCss, ".segment[aria-checked='true']")).toMatch(/background: var\(--text-1\)/)
+  expect(ratio('text-1', 'surface-2')).toBeGreaterThanOrEqual(3)
+  expect(ratio('bg', 'text-1')).toBeGreaterThanOrEqual(4.5)
+  // The nickname placeholder is the field's visible label: a body text colour, not "disabled".
+  expect(block(onboardingCss, '.input::placeholder')).toMatch(/var\(--text-[123]\)/)
 })

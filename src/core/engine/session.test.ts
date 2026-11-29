@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
-import { makeProfile } from '../test/fixtures.ts'
+import { makeProfile, SOME_FACTS } from '../test/fixtures.ts'
 import { exclusionReason, exercise } from './candidates.ts'
 import { contextFrom } from './context.ts'
 import { explainReason, explainTarget, explainWarning } from './explain.ts'
@@ -120,7 +120,8 @@ describe('explanations', () => {
       ),
     ]
     for (const p of plans) {
-      for (const r of p.reasons) expect(explainReason(r).body.length).toBeGreaterThan(20)
+      for (const r of p.reasons)
+        expect(explainReason(r, SOME_FACTS).body.length).toBeGreaterThan(20)
       for (const w of p.warnings) expect(explainWarning(w).title.length).toBeGreaterThan(5)
     }
     expect(plans[1]?.reasons.map((r) => r.id)).toEqual(

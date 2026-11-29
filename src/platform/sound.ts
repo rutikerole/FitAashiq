@@ -22,11 +22,15 @@ export function unlockAudio() {
 
 const installedOn = new WeakSet<Document>()
 
-/** Every tap or key press unlocks (or resumes) audio while sound is on. Once per document. */
+/**
+ * Every tap or key press unlocks (or resumes) audio while sound is on. Once per document. Only
+ * events that count as user activation: a touch's pointerdown does not (HTML spec), so iOS
+ * would refuse it; pointerup, touchend, click and keydown do.
+ */
 export function installAudioUnlock(doc: Document = document) {
   if (installedOn.has(doc)) return
   installedOn.add(doc)
-  for (const type of ['pointerdown', 'keydown'] as const)
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown'] as const)
     doc.addEventListener(type, unlockAudio, { capture: true, passive: true })
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 import { REGIONS } from '../data/regions.ts'
-import { makeProfile } from '../test/fixtures.ts'
+import { makeProfile, SOME_FACTS } from '../test/fixtures.ts'
 import type { Plan, Profile, RegionId, SessionMinutes } from '../types.ts'
 import { candidates, exercise } from './candidates.ts'
 import { contextFrom } from './context.ts'
@@ -149,7 +149,7 @@ describe('supersets in generated plans (ADR-025)', () => {
       const reason = plan.reasons.find((r) => r.id === 'supersets')
       expect(reason).toBeDefined()
       if (reason) {
-        expect(explainReason(reason).body).toMatch(/full rest/)
+        expect(explainReason(reason, SOME_FACTS).body).toMatch(/full rest/)
         // The count states the real range across the week's days, never a rounded average.
         const perDay = plan.days.map((d) => d.slots.filter((x) => x.pair).length / 2)
         const [lo, hi] = [Math.min(...perDay), Math.max(...perDay)]
@@ -160,7 +160,9 @@ describe('supersets in generated plans (ADR-025)', () => {
             : lo === 0
               ? `Up to ${String(hi)} ${unit}`
               : `${String(lo)}–${String(hi)} ${unit}`
-        expect(explainReason(reason).body.startsWith(`${expected} per session`)).toBe(true)
+        expect(explainReason(reason, SOME_FACTS).body.startsWith(`${expected} per session`)).toBe(
+          true,
+        )
       }
     }
     for (const minutes of [60, 75, 90] as SessionMinutes[]) {

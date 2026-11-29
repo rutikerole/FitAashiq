@@ -3,6 +3,7 @@
 import { GROUP_LABEL, region } from '../data/regions.ts'
 import type { Goal, Note, ReasonId, RegionId, SplitId, Target, WarningId } from '../types.ts'
 import { formatWeight, type Units } from '../units.ts'
+import type { PlanFacts } from './facts.ts'
 
 export interface Explanation {
   title: string
@@ -35,8 +36,16 @@ function pairCount(min: number, max: number): string {
   return `${String(min)}–${String(max)} ${unit}`
 }
 
-export function explainReason(note: Note<ReasonId>): Explanation {
+const span = ([lo, hi]: readonly [number, number]) =>
+  lo === hi ? String(lo) : `${String(lo)}–${String(hi)}`
+
+/**
+ * `facts` (planFacts) are what the plan really delivers; every claim about frequency, reps and
+ * effort is stated from them, never assumed from the split or goal.
+ */
+export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanation {
   const p = note.params
+  const twice = facts.bigMinDays >= 2
   switch (note.id) {
     case 'split':
       return {
@@ -45,16 +54,25 @@ export function explainReason(note: Note<ReasonId>): Explanation {
           p.days === 1
             ? 'One day a week works when it is full body: every big muscle gets a hard dose. It is the minimum that still builds strength.'
             : p.split === 'full_body'
-              ? 'Full-body sessions hit every muscle on most training days. At your schedule that is the most efficient way to train each muscle at least twice a week.'
+              ? `Full-body sessions hit every muscle on most training days.${twice ? ' At your schedule that is the most efficient way to train each muscle at least twice a week.' : ''}`
               : p.split === 'upper_lower'
-                ? 'Upper and lower days let each session go deeper on fewer muscles, while every muscle is still trained twice a week.'
-                : 'With this many days, each session focuses on a few muscles and still hits everything about twice a week.',
+                ? twice
+                  ? 'Upper and lower days let each session go deeper on fewer muscles, while every muscle is still trained twice a week.'
+                  : `Upper and lower days let each session go deeper on fewer muscles. With ${s(p.days)} days, each big muscle gets one focused session a week.`
+                : twice
+                  ? 'With this many days, each session focuses on a few muscles and still hits everything about twice a week.'
+                  : 'With this many days, each session focuses on a few muscles; some get one session a week.',
       }
     case 'frequency':
-      return {
-        title: 'Big muscles, about twice a week',
-        body: 'Chest, back, legs and shoulders are spread over two or more sessions, so every set stays high quality — research favours at least twice a week per muscle. Smaller muscles fit in where time allows.',
-      }
+      return twice
+        ? {
+            title: 'Big muscles, about twice a week',
+            body: 'Chest, back, legs and shoulders are spread over two or more sessions, so every set stays high quality — research favours at least twice a week per muscle. Smaller muscles fit in where time allows.',
+          }
+        : {
+            title: 'Big muscles, once a week each',
+            body: 'At this schedule each of chest, back, legs and shoulders gets one session a week. Research favours twice a week per muscle: one more training day would let the plan spread them.',
+          }
     case 'volume':
       return {
         title: `About ${s(p.sets)} hard sets per muscle per week`,
@@ -63,14 +81,22 @@ export function explainReason(note: Note<ReasonId>): Explanation {
             ? `Your plan has ${s(p.extra)} more working ${Number(p.extra) === 1 ? 'set' : 'sets'} a week than when you started: you recovered well from your training blocks, so the volume went up. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).`
             : 'Enough to grow at your level without wrecking recovery. Sets that train a muscle indirectly count as half (for example, bench press counts half for triceps).',
       }
-    case 'reps_effort':
+    case 'reps_effort': {
+      const reserve = span(facts.rir)
+      // Only small isolation moves late in a block reach 0: big lifts always keep reps in hand.
+      const toFailure =
+        facts.rir[0] === 0 ? ' Only small isolation moves, late in a block, go all the way.' : ''
       return {
-        title: p.goal === 'strength' ? 'Heavy first, then volume' : 'Stop 1–3 reps before failure',
+        title:
+          p.goal === 'strength'
+            ? 'Heavy first, then volume'
+            : `Stop ${reserve} reps before failure`,
         body:
           p.goal === 'strength'
-            ? 'Main lifts sit in the 3–6 rep range to build strength; accessories use more reps to build the muscle behind it. Most sets end with 2 reps still in the tank.'
-            : 'Growth happens across a wide rep range as long as sets are hard. We aim for 1–3 reps in reserve: hard enough to count, never ugly.',
+            ? `${facts.mainReps ? `Main lifts sit in the ${span(facts.mainReps)} rep range to build strength; accessories` : 'Accessories'} use more reps to build the muscle behind it. Sets end ${reserve} reps before failure.${toFailure}`
+            : `Growth happens across a wide rep range as long as sets are hard. Sets end ${reserve} reps before failure: hard enough to count, never ugly.${toFailure}`,
       }
+    }
     case 'progression':
       return {
         title: 'Double progression',
@@ -118,7 +144,7 @@ export function explainReason(note: Note<ReasonId>): Explanation {
         title: p.senior === 1 ? 'Built for 65+' : 'Built for 50+',
         body:
           p.senior === 1
-            ? 'Stable exercises, moderate weights, 8–15 reps and a longer warm-up. Strength training is one of the best things you can do at any age.'
+            ? 'Stable exercises, moderate weights, at least 8 reps, nothing to failure and a longer warm-up. Strength training is one of the best things you can do at any age.'
             : 'A slightly longer warm-up and an extra rep in reserve on big lifts, so you can train hard for years.',
       }
     case 'conservative':

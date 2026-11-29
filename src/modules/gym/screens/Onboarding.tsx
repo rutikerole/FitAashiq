@@ -192,12 +192,20 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
     try {
       // The plan first: if it fails, nothing (not even the units) has changed.
       await rebuildPlan(profile)
-      await updateSettings({ units: d.units })
     } catch (e) {
       // The plan was not saved: say so and let them press again, not a stuck spinner.
       setBusy(false)
       toast(`Plan save nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
       return
+    }
+    try {
+      await updateSettings({ units: d.units })
+    } catch (e) {
+      // The plan is saved; only the display units are not. Say exactly that, then carry on.
+      toast(
+        `Plan saved, but the units could not be (${reasonOf(e)}). Change them in More.`,
+        'plain',
+      )
     }
     void requestPersistence()
     haptic('success')
@@ -780,6 +788,12 @@ function StepBody({
     case 'health': {
       const anyYes = Object.values(d.answers).some(Boolean)
       const locked = d.answers.q2 === true || d.answers.q3 === true
+      // Feeling unwell (q10) alone pauses the plan until "I'm better now": no doctor's clearance
+      // and no light mode, so neither is promised (clearanceAdvised comes from q1–q8 only).
+      const onlyUnwell =
+        d.answers.q10 === true &&
+        d.answers.q9 !== true &&
+        !SCREEN.slice(0, 8).some((q) => d.answers[q.id] === true)
       return (
         <Question
           title="Ek quick health check"
@@ -809,7 +823,11 @@ function StepBody({
           >
             {d.noneApply ? <Icon name="check" /> : null} None of these apply to me
           </Button>
-          {anyYes ? (
+          {onlyUnwell ? (
+            <div className={styles.notice} role="status">
+              <p>{SAFETY.unwell}</p>
+            </div>
+          ) : anyYes ? (
             <div className={styles.notice} role="status">
               <p>{locked ? SAFETY.locked : d.answers.q9 ? SAFETY.pregnancy : SAFETY.healthYes}</p>
               <Toggle

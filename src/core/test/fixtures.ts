@@ -26,3 +26,6 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     ...overrides,
   }
 }
+
+/** Plan facts for tests about reasons that don't depend on them. */
+export const SOME_FACTS = { bigMinDays: 2, mainReps: [6, 10], rir: [1, 3] } as const

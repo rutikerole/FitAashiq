@@ -34,11 +34,37 @@ test('a workout resumed, or sound switched on mid-session, still chimes after th
   const doc = document.implementation.createHTMLDocument('x')
   sound.installAudioUnlock(doc)
   sound.setSoundEnabled(false)
-  doc.dispatchEvent(new Event('pointerdown')) // Start tapped with sound off: nothing to unlock
+  doc.dispatchEvent(new Event('pointerup')) // Start tapped with sound off: nothing to unlock
   sound.setSoundEnabled(true) // switched on in More, mid-session
-  doc.dispatchEvent(new Event('pointerdown')) // any later tap (Set done, a stepper)
+  doc.dispatchEvent(new Event('pointerup')) // any later tap (Set done, a stepper)
   expect(resumes).toHaveBeenCalledTimes(1)
   sound.chime()
   expect(oscillators).toHaveBeenCalledTimes(2) // the two notes
+  vi.unstubAllGlobals()
+})
+
+test('a touch pointerdown never starts audio (not a user activation): iOS would refuse it', async () => {
+  const created = vi.fn()
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'suspended'
+      constructor() {
+        created()
+      }
+      resume() {
+        return Promise.resolve()
+      }
+    },
+  )
+  vi.resetModules()
+  const sound = await import('./sound.ts')
+  const doc = document.implementation.createHTMLDocument('x')
+  sound.installAudioUnlock(doc)
+  sound.setSoundEnabled(true)
+  doc.dispatchEvent(new Event('pointerdown'))
+  expect(created).not.toHaveBeenCalled()
+  doc.dispatchEvent(new Event('touchend'))
+  expect(created).toHaveBeenCalledTimes(1)
   vi.unstubAllGlobals()
 })

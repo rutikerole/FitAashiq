@@ -7,7 +7,7 @@ import { explainReason } from '../core/engine/explain.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { blockPosition } from '../core/engine/session.ts'
 import { groupSets, maxVolumeStep, volumeCanGrow } from '../core/engine/volume.ts'
-import { makeProfile } from '../core/test/fixtures.ts'
+import { makeProfile, SOME_FACTS } from '../core/test/fixtures.ts'
 import type { Effort, Profile } from '../core/types.ts'
 import { openDb, type AppDB } from './db.ts'
 import {
@@ -87,11 +87,15 @@ describe('volume rules', () => {
     // "Why this plan" reports the sets the plan really adds, not the raised target.
     const extra = weeklySets(plan) - weeklySets(base)
     expect(extra).toBeGreaterThan(0)
-    expect(explainReason(reason).body).toContain(`${String(extra)} more working sets a week`)
+    expect(explainReason(reason, SOME_FACTS).body).toContain(
+      `${String(extra)} more working sets a week`,
+    )
     // The headline never claims the raised target as if it were delivered.
     const baseReason = base.reasons.find((r) => r.id === 'volume')
     if (!baseReason) throw new Error('volume reason')
-    expect(explainReason(reason).title).toBe(explainReason(baseReason).title)
+    expect(explainReason(reason, SOME_FACTS).title).toBe(
+      explainReason(baseReason, SOME_FACTS).title,
+    )
   })
 
   test('a step must really train more; full sessions do not pretend to grow', () => {
@@ -112,7 +116,7 @@ describe('volume rules', () => {
     expect(weeklySets(stored)).toBe(weeklySets(generatePlan(full, { id: 'd', now: 0 })))
     const w = stored.reasons.find((x) => x.id === 'volume')
     if (!w) throw new Error('volume reason')
-    expect(explainReason(w).body).not.toMatch(/more working set/)
+    expect(explainReason(w, SOME_FACTS).body).not.toMatch(/more working set/)
   })
 
   test('a higher step never trains any muscle less, and never adds a time warning', () => {

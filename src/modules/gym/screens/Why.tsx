@@ -1,12 +1,14 @@
 import { useApp } from '../../../app/context.ts'
 import { explainReason, explainWarning } from '../../../core/engine/explain.ts'
+import { planFacts } from '../../../core/engine/facts.ts'
 import { Card, Header, Screen } from '../../../ui/components/Layout.tsx'
 import styles from './Why.module.css'
 
 /** "Why this plan": generated from the very rules the engine applied (ADR-005). */
 export function Why() {
-  const { plan } = useApp()
-  if (!plan) return null
+  const { plan, profile } = useApp()
+  if (!plan || !profile) return null
+  const facts = planFacts(plan, profile)
   return (
     <Screen label="Why this plan">
       <Header
@@ -21,7 +23,7 @@ export function Why() {
       </p>
       <ol className={styles.list}>
         {plan.reasons.map((r, i) => {
-          const x = explainReason(r)
+          const x = explainReason(r, facts)
           return (
             <li key={r.id}>
               <Card>

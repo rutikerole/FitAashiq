@@ -100,6 +100,8 @@ Each record covers the context, the decision, the alternatives considered, and t
   - Rest days can never break a streak. A week can be **paused** from the skip flow (sick / injured / travel). The current week only counts once its goal is met.
 - **Evidence.** §C.5: repairable and pausable streaks retain users; daily streaks that punish rest do the opposite.
 
+**Weeks the app blocked never count (pass 43).** While someone is unwell, or waiting for a doctor's clearance, the app shows no plan, so they can't reach the pause button either. When the block lifts, every week since the health answer that caused it is paused automatically (`pauseBlockedWeeks`, at most a year back). A pause reason the person chose themselves is kept.
+
 ## ADR-010 · Safety rules
 
 - **Ages.** Under 13: friendly block, and **nothing is stored**.
@@ -114,6 +116,17 @@ Each record covers the context, the decision, the alternatives considered, and t
   - Only these minimal flags are stored, never the individual answers.
 - **Injuries.** Mapped to joints. `stress = 2` exercises are hidden; `stress = 1` exercises rank lower and carry a caution chip. Pain-scale guidance and referral triggers are in the exercise sheet.
 - **Copy.** None of this wording is jokey. Health, privacy and destructive screens use plain, warm English (§G.5, §E.8).
+
+**Gentle copy (passes 42–43).** Some lines push: all-out effort ("Sab kuch de do"), shame for skipping, depth or load cues, or doubt about tiredness. These are tagged `push`. They are never shown when the plan or health says go gently:
+
+- pregnancy;
+- a light start;
+- an injury;
+- under 18 or 50+;
+- a deload;
+- a comeback from a week paused for illness or injury.
+
+Savage roasts are off for under-18s, and while someone is pregnant, unwell or on a light start for a health reason. The switch in More shows this as paused, not on. No e1RM is shown to under-18s anywhere. Past reviews judge this by the plan the session was trained on.
 
 ## ADR-011 · Number entry: pre-filled target → ± steps → custom keypad
 

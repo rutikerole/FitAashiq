@@ -100,7 +100,12 @@ export function Home() {
         {stats ? <StreakBadge streak={stats.streak} /> : null}
       </header>
 
-      <HomeLine moment={mood?.m ?? null} days={mood?.days} streak={stats?.streak.current} />
+      <HomeLine
+        moment={mood?.m ?? null}
+        days={mood?.days}
+        streak={stats?.streak.current}
+        gentle={stats?.recovering === true || pos.deload}
+      />
 
       {active ? (
         <Card className={styles.today}>
@@ -291,11 +296,18 @@ function HomeLine({
   moment,
   days,
   streak,
+  gentle,
 }: {
   moment: Moment | null
   days?: number
   streak?: number
+  /** Back from being ill, or a deload: no pushing, no roasting. */
+  gentle: boolean
 }) {
-  const line = useCopyLine(moment, { days, streak }, `${moment ?? ''}-${String(days ?? '')}`)
+  const line = useCopyLine(
+    moment,
+    { days, streak, gentle },
+    `${moment ?? ''}-${String(days ?? '')}`,
+  )
   return <LoveLine text={line} />
 }

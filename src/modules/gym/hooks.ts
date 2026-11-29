@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { useApp } from '../../app/context.ts'
-import { weekStart } from '../../core/dates.ts'
+import { weekStart, weekKey } from '../../core/dates.ts'
 import type { Coverage } from '../../core/engine/coverage.ts'
 import { streak, streakGoalFor, type StreakState } from '../../core/stats/streak.ts'
 import { heat, regionSets } from '../../core/stats/volume.ts'
@@ -15,6 +15,8 @@ export interface Stats {
   /** Completed sessions on the active plan (drives rotation and the block position). */
   planDone: number
   done: SessionRow[]
+  /** A week since the last workout was paused for illness or injury: welcome back gently. */
+  recovering: boolean
 }
 
 /** Streak, weekly muscle volume and plan position, live from the database. */
@@ -43,6 +45,11 @@ export function useStats(): Stats | undefined {
       heat: heat(load, plan?.targets ?? {}),
       planDone: plan ? done.filter((s) => s.planId === plan.id).length : 0,
       done,
+      recovering: flags.some(
+        (f) =>
+          (f.reason === 'sick' || f.reason === 'injured') &&
+          f.week >= weekKey(done[0]?.startedAt ?? 0),
+      ),
     }
   }, [plan?.id, plan?.targets, settings.streakGoal, minute])
 }

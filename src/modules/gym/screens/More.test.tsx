@@ -140,3 +140,29 @@ test('a double tap on "A doctor has cleared me" rebuilds the plan once', async (
   expect(spy).toHaveBeenCalledTimes(1)
   spy.mockRestore()
 })
+
+test('Savage mode shows as paused while health keeps the plan gentle, never "on" for nothing', async () => {
+  const base = makeProfile({ nickname: 'Rutu' })
+  await saveProfileAndPlan({ ...base, health: { ...base.health, pregnant: true, clearedAt: 1 } })
+  await db.settings.update('me', { savage: true })
+  render(<App />)
+  const toggle = await screen.findByRole('switch', { name: /Savage mode/ }, { timeout: 5000 })
+  expect(toggle.getAttribute('aria-checked')).toBe('false')
+  expect((toggle as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText(/Paused while your health answers keep the plan gentle/)).toBeTruthy()
+})
+
+test('clearing a light start folds its card away: the control that moves up is guarded', async () => {
+  const base = makeProfile({ nickname: 'Rutu' })
+  await saveProfileAndPlan({ ...base, health: { ...base.health, clearanceAdvised: true } })
+  render(<App />)
+  const cleared = await screen.findByRole(
+    'button',
+    { name: 'A doctor has cleared me to exercise' },
+    { timeout: 5000 },
+  )
+  await new Promise((r) => setTimeout(r, 400)) // past any earlier window
+  fireEvent.click(cleared)
+  await screen.findByText(/Plan updated to normal intensity/, {}, { timeout: 5000 })
+  expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
+})

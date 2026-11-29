@@ -83,7 +83,8 @@
   color: var(--text-display);
 }
 .input::placeholder {
-  color: var(--text-disabled);
+  /* The field's only visible label: it must be readable (AA), not "disabled" grey. */
+  color: var(--text-3);
 }
 .input:focus-visible {
   border-color: var(--accent);

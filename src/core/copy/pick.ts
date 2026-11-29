@@ -10,6 +10,8 @@ export interface CopyContext {
   days?: number
   streak?: number
   exercise?: string
+  /** Pregnancy, a light start, an injury, under 18 or 50+, a deload, back from being ill. */
+  gentle?: boolean
 }
 
 const TOKEN = /\{(name|days|streak|exercise)\}/g
@@ -26,6 +28,7 @@ for (const line of COPY) {
 export function eligible(moment: Moment, ctx: CopyContext): CopyLine[] {
   return (byMoment.get(moment) ?? []).filter((line) => {
     if (line.savage && !ctx.savage) return false
+    if (line.push && ctx.gentle === true) return false
     if (line.t.includes('{g:') && ctx.sex === 'unspecified') return false
     for (const [, token] of line.t.matchAll(TOKEN)) {
       if (token !== 'name' && ctx[token as 'days' | 'streak' | 'exercise'] === undefined)

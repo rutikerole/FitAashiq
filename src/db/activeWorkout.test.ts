@@ -1,6 +1,7 @@
 // Plan changes and restores that happen while a workout is in progress (pass 35).
 import { afterEach, expect, test } from 'vitest'
 import { nextVolumeStep } from '../core/engine/blocks.ts'
+import { weekKey } from '../core/dates.ts'
 import { exercise } from '../core/engine/candidates.ts'
 import { blockPosition } from '../core/engine/session.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
@@ -11,6 +12,7 @@ import {
   finishSession,
   getActivePlan,
   logSet,
+  rebuildPlan,
   resumePendingAdvance,
   saveProfileAndPlan,
   setEffort,
@@ -201,4 +203,23 @@ test('a 16-year-old logging more reps gets a reps PR, never an estimated 1RM', a
     T0 + DAY + 1,
   )
   expect(pr?.kind).toBe('reps_at_weight')
+})
+
+test('weeks the app kept someone from training are paused when the block lifts', async () => {
+  const d = fresh()
+  const sick = makeProfile({})
+  const blocked = { ...sick, health: { ...sick.health, unwell: true, screenedAt: T0 } }
+  await saveProfileAndPlan(blocked, d, T0)
+  const later = T0 + 20 * DAY
+  await d.weekFlags.put({ week: weekKey(T0 + 7 * DAY), reason: 'travel' }) // their own choice
+  await rebuildPlan({ ...blocked, health: { ...blocked.health, unwell: false } }, d, later)
+  const flags = await d.weekFlags.toArray()
+  const weeks = new Set([T0, T0 + 7 * DAY, T0 + 14 * DAY, later].map((t) => weekKey(t)))
+  expect(new Set(flags.map((f) => f.week))).toEqual(weeks)
+  expect(flags.find((f) => f.week === weekKey(T0 + 7 * DAY))?.reason).toBe('travel')
+  // An ordinary edit pauses nothing.
+  const e = fresh()
+  await saveProfileAndPlan(sick, e, T0)
+  await rebuildPlan({ ...sick, weightKg: 80 }, e, later)
+  expect(await e.weekFlags.count()).toBe(0)
 })

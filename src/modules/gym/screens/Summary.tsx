@@ -24,11 +24,14 @@ interface SessionPR {
 /** Workout summary: what you did, what you broke (records), what you lit up. */
 export function Summary({ id, review = false }: { id: string; review?: boolean }) {
   const { plan, settings } = useApp()
-  const youth = plan?.modes.youth === true // no estimated 1RM for under-18s (ADR-010)
+  const youthNow = plan?.modes.youth === true
   const stats = useStats()
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id)
     if (!session) return null
+    // No estimated 1RM for under-18s (ADR-010), judged by the plan the session was trained on:
+    // an age edit later must not add or remove records from an old review.
+    const youth = (await db.plans.get(session.planId))?.modes.youth ?? youthNow
     const sets = (await db.sets.where('sessionId').equals(id).toArray()).filter(
       (s) => s.kind === 'work',
     )
@@ -47,7 +50,7 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
       if (best) prs.push({ exerciseId: exId, pr: best })
     }
     return { session, sets, prs }
-  }, [id, youth])
+  }, [id, youthNow])
 
   const weekJustKept =
     !review &&

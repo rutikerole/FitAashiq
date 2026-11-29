@@ -132,7 +132,11 @@ export function Workout({ session }: { session: SessionRow }) {
   const resting = session.restEndsAt !== null
   const now = useNow(resting ? 250 : 1000)
   const startLine = useCopyLine(sets.length === 0 ? 'workout_start' : null)
-  const restLine = useCopyLine(resting ? 'rest_timer' : null, {}, String(session.restEndsAt ?? ''))
+  const restLine = useCopyLine(
+    resting ? 'rest_timer' : null,
+    { gentle: session.deload }, // "ek rep zyada" is not a deload's job
+    String(session.restEndsAt ?? ''),
+  )
 
   // End of rest: buzz and chime once, then count overtime.
   const chimedFor = useRef<number | null>(null)
@@ -213,15 +217,12 @@ export function Workout({ session }: { session: SessionRow }) {
     if (!current || !onLastSet || lastAnnounced.current.has(current.slotId)) return
     const slotId = current.slotId
     lastAnnounced.current.add(slotId)
-    // "Sab kuch de do" contradicts a plan that keeps reps in reserve on purpose: no hype line for
-    // pregnancy, a light start, an injury or a deload.
-    const gentle =
-      session.deload ||
-      plan?.modes.pregnancy === true ||
-      plan?.modes.conservative === true ||
-      (profile?.injuries.length ?? 0) > 0
-    if (gentle) return
-    void pick('last_set', { exercise: exercise(current.exerciseId).name }).then((text) => {
+    // A deload keeps reps in reserve on purpose: no "sab kuch de do" (profile modes are covered
+    // by the copy picker itself).
+    void pick('last_set', {
+      exercise: exercise(current.exerciseId).name,
+      gentle: session.deload,
+    }).then((text) => {
       if (text) setLastLine({ slotId, text })
     })
     // Fire when the panel reaches an exercise's last set; pick/toast identity is irrelevant.

@@ -820,6 +820,7 @@ test(
   },
 )
 
+/** Logs every set but the last of the first exercise; returns the last-set line shown, if any. */
 async function reachLastSet(health: Partial<ReturnType<typeof makeProfile>['health']> = {}) {
   const base = makeProfile({ nickname: 'Rutu', sessionMinutes: 60 })
   await saveProfileAndPlan({ ...base, health: { ...base.health, ...health } })
@@ -833,23 +834,28 @@ async function reachLastSet(health: Partial<ReturnType<typeof makeProfile>['heal
     await screen.findByText(new RegExp(`^Set ${String(n + 1)} of`), {}, { timeout: 5000 })
   }
   await new Promise((r) => setTimeout(r, 300)) // the line is picked asynchronously
-  const lines = COPY.filter((l) => l.m === 'last_set').map((l) =>
-    render_(l.t, { name: 'Rutu', sex: 'male', savage: true, exercise: '' }).replace(/\{.*$/, ''),
-  )
-  const shown = lines.some(
-    (t) => t.length > 6 && document.body.textContent.includes(t.slice(0, 12)),
-  )
+  const text = document.body.textContent
+  const shown = COPY.filter((l) => l.m === 'last_set').find((l) => {
+    const t = render_(l.t, { name: 'Rutu', sex: 'male', savage: true, exercise: '' })
+    return text.includes(t.replace(/\{.*$/, '').slice(0, 14))
+  })
   view.unmount()
-  return shown
+  return shown ?? null
 }
 
 test(
-  'the "sab kuch de do" last-set line is shown normally, never in pregnancy mode',
+  'pregnancy mode never gets a "sab kuch de do" last-set line, only gentle ones',
   { timeout: 60_000 },
   async () => {
-    expect(await reachLastSet()).toBe(true) // the control: the line exists and is found
-    await deleteAllData(db)
-    window.location.hash = ''
-    expect(await reachLastSet({ pregnant: true, clearedAt: Date.now() })).toBe(false)
+    // Fixed randomness, so every part of the bank is drawn from.
+    for (let r = 0; r < 4; r++) {
+      const rand = vi.spyOn(Math, 'random').mockReturnValue(r / 4)
+      await deleteAllData(db)
+      window.location.hash = ''
+      const line = await reachLastSet({ pregnant: true, clearedAt: Date.now() })
+      rand.mockRestore()
+      expect(line).not.toBeNull() // a line is shown...
+      expect(line?.push).toBeUndefined() // ...and never one that pushes
+    }
   },
 )

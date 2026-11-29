@@ -55,7 +55,9 @@
    (opacity 0.72 put --text-3 and the done badge at 3.5:1). */
 .cardDone {
   background: var(--bg);
-  border-color: var(--line-soft);
+  border-color: var(--line-strong);
+  /* A shape cue, not a shade: done cards are told apart without relying on contrast or hue. */
+  border-style: dashed;
 }
 .cardHead {
   display: flex;

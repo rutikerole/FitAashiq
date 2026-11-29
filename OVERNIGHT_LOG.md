@@ -712,3 +712,43 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **658 tests**, initial JS **150.9 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 43 (code review: safety, honesty of "Why", copy, accessibility)
+
+- **Over-65s were prescribed isolation work to failure.** The 50+ floor skipped isolation, and the late-block step took RIR to 0, which contradicted the engine's own "seniors never grind". 65+ now keeps at least 2 reps in reserve on every exercise.
+- **"Why this plan" stated things the plan didn't do.**
+  - "Twice a week" for 2-day Upper/Lower plans, where each muscle trains once.
+  - "3–6 reps" for strength plans whose main lifts are 8–12 (senior, light start, pregnancy) or 10–14 (youth).
+  - "1–3 reps in reserve" when some isolation sets reach 0.
+  - "8–15 reps" for 65+, while lateral raises are prescribed 12–20.
+
+  These claims are now stated from `planFacts`, measured live from the sessions the plan really produces across every loading week (ADR-003). That covers big-muscle frequency, the main-lift rep range and reps in reserve. A sweep of 270 profiles checks every claim against the sessions.
+
+- **People the app blocks couldn't pause their streak,** and a week the app forbade training broke it. When a block lifts, every week since the health answer is paused (ADR-009).
+- **Copy that pushed people the plan treats gently.** Examples:
+  - "Sab kuch de do" and "Jaan laga do" for teens, 50+ and deloads;
+  - "Ek rep zyada" during a deload;
+  - "Gehra squat" for injured knees and for pregnancy;
+  - "Skip karna bewafai hai";
+  - roasts after coming back from being ill;
+  - tiredness roasts on a light start.
+
+  These 14 lines are now tagged `push` and filtered for gentle contexts, and Savage is held while health says so; the switch shows it as paused (ADR-010). A test checks that no pushing line can be drawn in a gentle context in any moment, and that pregnancy mode still gets a gentle last-set line.
+
+- **Feeling unwell alone was promised "a light plan, no hard sets" and offered a doctor's-clearance switch.** That answer actually pauses the plan until "I'm better now". It now gets the rest notice and no switch.
+- **Accessibility:**
+  - The current tab was shown by hue alone (1.05:1). It now has an underline and bold text.
+  - The selected segment was 1.20:1. It is now an inverted pill.
+  - The nickname placeholder (the field's visible label) was 3.67:1. It now uses `--text-3`.
+  - Finished workout cards are now told apart by a dashed border.
+
+  The contrast test covers each of these.
+
+- **Chime on iOS:** audio now unlocks on `pointerup`, `touchend`, `click` and `keydown`. A touch's `pointerdown` is not a user activation, so iOS would refuse it, and Chrome warned on it.
+- **Smaller fixes:**
+  - Old session reviews no longer change when the age is edited (youth is judged by the session's own plan).
+  - The first plan replacing onboarding, and a light start's clearance folding its card away, now arm the ghost guard.
+  - A units save that fails after the plan saved now says exactly that.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **672 tests**, initial JS **151.7 / 160 KB**, **6/6** end-to-end tests.

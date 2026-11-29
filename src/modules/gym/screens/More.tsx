@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
+import { savageAllowed } from '../../../app/useCopy.ts'
+import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyPicker } from '../../../app/useCopy.ts'
@@ -37,6 +39,7 @@ export function More() {
     void isPersisted().then(setPersisted)
   }, [])
   const minor = (profile?.age ?? 18) < 18
+  const savageHeld = !minor && profile !== undefined && !savageAllowed(true, profile)
   const needsClearance =
     profile !== undefined && profile.health.clearanceAdvised && profile.health.clearedAt === null
 
@@ -127,10 +130,14 @@ export function More() {
             hint={
               minor
                 ? 'Available from 18. The playful version is still pretty funny.'
-                : 'Bahaanon ki roast thodi tez. Tumhari izzat poori.'
+                : savageHeld
+                  ? 'Paused while your health answers keep the plan gentle. No roasts till then.'
+                  : 'Bahaanon ki roast thodi tez. Tumhari izzat poori.'
             }
-            checked={settings.savage && !minor}
-            disabled={minor}
+            // Shows what really happens: roasts are off for under-18s and while health keeps the
+            // plan gentle, so the switch says so instead of sitting "on" and doing nothing.
+            checked={settings.savage && !minor && !savageHeld}
+            disabled={minor || savageHeld}
             onChange={(savage) => void updateSettings({ savage })}
           />
           <Toggle
@@ -194,6 +201,8 @@ export function More() {
                   }).then(
                     () => {
                       setBusy(false)
+                      // This block folds away and "Update my details" moves up under the finger.
+                      armGhostGuard()
                       toast('Noted. Plan updated to normal intensity.', 'plain')
                     },
                     (e: unknown) => {

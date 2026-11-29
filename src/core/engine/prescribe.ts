@@ -102,6 +102,8 @@ export function prescribe(
   // Safety (RESEARCH §A.13.9): youth, seniors, conservative mode and injured joints never grind.
   if (modes.youth) rir = Math.max(rir, 2)
   if (modes.older && type !== 'isolation') rir = Math.max(rir, 2)
+  // 65+: nothing to failure, small isolation moves included (the late-block step took them to 0).
+  if (modes.senior) rir = Math.max(rir, 2)
   if (modes.conservative || caution) rir = Math.max(rir, 3)
   if (modes.senior) restSec = Math.max(Math.min(restSec, 120), 90)
   if (e.load === 'weight') {

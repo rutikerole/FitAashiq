@@ -143,7 +143,8 @@ function Routes() {
   // A cleared safety screen gives way to the next one (or to Home) on the same path: that too is
   // a new screen under the finger ("I'm better now" sits where "A doctor has cleared me" was).
   const blocker = profile ? planBlocker(profile) : null
-  const screenKey = `${path}|${active?.id ?? ''}|${blocker ?? ''}`
+  // The first plan replaces onboarding on the same path, too.
+  const screenKey = `${path}|${active?.id ?? ''}|${blocker ?? ''}|${plan ? 'plan' : ''}`
   const lastScreen = useRef(screenKey)
   useEffect(() => {
     // A new screen is under the finger: a double tap's second touch must not press it.

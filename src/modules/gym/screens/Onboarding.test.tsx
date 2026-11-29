@@ -151,3 +151,81 @@ test('the nickname field shows exactly what will be saved (normalised, cut betwe
   fireEvent.change(input, { target: { value: 'क़'.repeat(30) } })
   expect(input.value).toBe('क़'.repeat(15))
 })
+
+test('feeling unwell alone is told to rest, not promised a light plan or a doctor switch', async () => {
+  await deleteAllData(db)
+  const user = userEvent.setup()
+  renderOnboarding()
+  await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const next = () => screen.getByRole('button', { name: 'Aage chalo' })
+  await user.click(next())
+  await user.click(next())
+  await user.click(screen.getByRole('radio', { name: 'Female' }))
+  await screen.findByRole('heading', { name: 'Height aur weight' })
+  await user.click(next())
+  await user.click(await screen.findByRole('radio', { name: /Steady relationship/ }))
+  await user.click(await screen.findByRole('radio', { name: /Get stronger/ }))
+  await user.click(await screen.findByRole('radio', { name: '4 days' }))
+  await user.click(await screen.findByRole('radio', { name: '75 min' }))
+  await user.click(await screen.findByRole('radio', { name: /Full gym/ }))
+  await user.click(await screen.findByRole('radio', { name: 'Haan, hai' }))
+  await user.click(screen.getByRole('button', { name: 'Knee' }))
+  await user.click(next())
+  await user.click(screen.getByRole('switch', { name: /Unwell right now/ }))
+  expect(screen.getByText(/Rest now; your plan will be waiting/)).toBeTruthy()
+  expect(screen.queryByText(/no hard sets/)).toBeNull()
+  expect(screen.queryByRole('switch', { name: /A doctor has cleared me/ })).toBeNull()
+  // With a reason for a doctor too, the clearance path is back.
+  await user.click(screen.getByRole('switch', { name: /Regular medicine/ }))
+  expect(screen.getByRole('switch', { name: /A doctor has cleared me/ })).toBeTruthy()
+})
+
+test('the first plan replacing onboarding is a new screen under the finger: it is guarded', async () => {
+  await deleteAllData(db)
+  let t = 7e9 // the guard window is module state: start far past earlier tests
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => t)
+  try {
+    window.location.hash = ''
+    render(<App />)
+    await screen.findByRole('button', { name: 'Chalo, shuru karein' }, { timeout: 5000 })
+    t += 1000
+    expect(ghostGuardActive()).toBe(false)
+    const { saveProfileAndPlan } = await import('../../../db/repo.ts')
+    const { makeProfile } = await import('../../../core/test/fixtures.ts')
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' })) // what finish() commits
+    await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+    t += 10
+    expect(ghostGuardActive()).toBe(true)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('a units save that fails after the plan saved says exactly that, and carries on', async () => {
+  await deleteAllData(db)
+  const repo = await import('../../../db/repo.ts')
+  const spy = vi
+    .spyOn(repo, 'updateSettings')
+    .mockRejectedValueOnce(new Error('QuotaExceededError'))
+  const user = userEvent.setup()
+  renderOnboarding()
+  await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const next = () => screen.getByRole('button', { name: 'Aage chalo' })
+  await user.click(next())
+  await user.click(next())
+  await user.click(screen.getByRole('radio', { name: 'Female' }))
+  await screen.findByRole('heading', { name: 'Height aur weight' })
+  await user.click(next())
+  await user.click(await screen.findByRole('radio', { name: /Steady relationship/ }))
+  await user.click(await screen.findByRole('radio', { name: /Get stronger/ }))
+  await user.click(await screen.findByRole('radio', { name: '4 days' }))
+  await user.click(await screen.findByRole('radio', { name: '75 min' }))
+  await user.click(await screen.findByRole('radio', { name: /Full gym/ }))
+  await user.click(await screen.findByRole('radio', { name: 'Nahi, sab theek' }))
+  if (!screen.queryByRole('button', { name: 'None of these apply to me' })) await user.click(next())
+  await user.click(await screen.findByRole('button', { name: 'None of these apply to me' }))
+  await user.click(screen.getByRole('button', { name: 'Mera plan banao' }))
+  await screen.findByText(/Plan saved, but the units could not be \(QuotaExceededError\)/)
+  expect(await getActivePlan()).toBeDefined()
+  spy.mockRestore()
+})
