@@ -55,7 +55,17 @@ export function More() {
     }
   }
   async function exportNow() {
-    const checked = await exportChecked()
+    let checked: Awaited<ReturnType<typeof exportChecked>>
+    try {
+      checked = await exportChecked()
+    } catch (e) {
+      // E.g. the app updated in another tab and this tab's code can no longer load the checker.
+      toast(
+        `Backup nahi bana (${e instanceof Error ? e.message : String(e)}). Page reload karke phir try karo.`,
+        'plain',
+      )
+      return false
+    }
     if (!checked.ok) {
       // Never hand over a backup that this app could not restore.
       toast('Backup check failed, so nothing was saved. Please report this.', 'plain')

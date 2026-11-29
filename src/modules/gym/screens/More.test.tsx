@@ -52,3 +52,35 @@ test('a failed backup check can be retried at once (the repeat guard arms only o
   })
   spy.mockRestore()
 })
+
+test('an export whose checker cannot load says so, and can be retried', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  const backup = await import('../../../db/backup.ts')
+  const spy = vi
+    .spyOn(backup, 'exportChecked')
+    .mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
+  render(<App />)
+  const exportButton = await screen.findByRole('button', { name: /Export/ }, { timeout: 5000 })
+  fireEvent.click(exportButton)
+  await screen.findByText(/Backup nahi bana/, {}, { timeout: 5000 })
+  fireEvent.click(exportButton)
+  await waitFor(() => {
+    expect(downloads.count).toBe(1)
+  })
+  spy.mockRestore()
+})
+
+test('a workout that fails to start says so, and Start works again', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  const repo = await import('../../../db/repo.ts')
+  const spy = vi
+    .spyOn(repo, 'startSession')
+    .mockRejectedValueOnce(new Error('The plan changed while the workout was starting'))
+  window.location.hash = '#/'
+  render(<App />)
+  const start = await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+  fireEvent.click(start)
+  await screen.findByText(/Workout shuru nahi hua/, {}, { timeout: 5000 })
+  expect((start as HTMLButtonElement).disabled).toBe(false)
+  spy.mockRestore()
+})

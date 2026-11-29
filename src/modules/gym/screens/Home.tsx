@@ -71,7 +71,16 @@ export function Home() {
     setBusy(true)
     unlockAudio()
     haptic('success')
-    await startSession({ plan, profile, units: settings.units, ...opts })
+    try {
+      await startSession({ plan, profile, units: settings.units, ...opts })
+    } catch (e) {
+      setBusy(false) // the button must work again, not stay disabled
+      toast(
+        `Workout shuru nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`,
+        'plain',
+      )
+      return
+    }
     navigate('/workout')
   }
 

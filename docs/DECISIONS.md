@@ -329,7 +329,7 @@ Plans whose sessions are already full stay as they are.
 
 All four are fixed above and covered by `src/db/volume.test.ts`.
 
-**A raise keeps every exercise (pass 37).** At some volume steps the engine's default pick for an existing slot changes, e.g. barbell curl → DB curl. A raise rebuilt from those defaults, so 6% of raises swapped an exercise the lifter never touched, and its history and target restarted. A raise now keeps every slot's exercise while it is still a valid candidate. Only the added volume is new. Any other rebuild, such as a profile edit, still re-picks the defaults. Covered by `src/db/activeWorkout.test.ts`.
+**A raise keeps every exercise (passes 37 and 39).** Default picks and slot ids used to be made in display order, after each day was sorted. A slot added by a raise could sort ahead of an existing one and take its pick, or even its id. So 6% of raises swapped an exercise the lifter never touched (barbell curl → DB curl), and its history and target restarted. Pass 37 first patched the rebuild to keep every old exercise. Pass 39 showed that patch made duplicates within a day (113 of 1,824 raises), and that the kept picks were lost again at the next ordinary profile edit. The real fix is in the engine (`ENGINE_VERSION` 3): picks and ids are made in creation order. Allocation is staged and additive, so a higher step's slots extend a lower step's, and every existing slot keeps its id, role and exercise by construction. A sweep over 900 profiles checks this for every raise, along with no repeats within a day (`generate.test.ts`). The rebuild needs no special case. One cost: a plan from engine 2 may re-pick some unflagged defaults once, at its next rebuild. Swaps and graduations are kept as before.
 
 **Not done.**
 

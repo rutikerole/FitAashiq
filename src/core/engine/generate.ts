@@ -29,7 +29,8 @@ import { chooseSplit, DAY_MENUS } from './split.ts'
 import { needsWeights, pairLabel, pairUp, supersetsAllowed } from './superset.ts'
 import { groupSets, maxVolumeStep, regionTargets } from './volume.ts'
 
-export const ENGINE_VERSION = 2
+/** 3: default picks and slot ids are made in creation order (stable through volume raises). */
+export const ENGINE_VERSION = 3
 
 /** Fallbacks when a main region has no valid exercise for this person. */
 const SIBLING: Partial<Record<RegionId, RegionId[]>> = {
@@ -132,6 +133,9 @@ interface WorkSlot {
   /** The budgeted exercise needs weights (home pairing keeps one half free of them). */
   loaded: boolean
   menuIndex: number
+  /** Creation order. Allocation is staged and additive, so a higher volume step's slots extend
+   *  a lower step's in this order: picks and ids made in it stay put through a raise. */
+  seq: number
 }
 
 interface WorkDay {
@@ -210,6 +214,7 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   const directOnDay = (day: WorkDay, r: RegionId) =>
     day.slots.filter((s) => s.region === r).reduce((n, s) => n + s.sets, 0)
 
+  let created = 0
   function openSlot(dayIndex: number, r: RegionId, sets: number, roleOverride?: SlotRole): boolean {
     const day = days[dayIndex]
     if (!day) return false
@@ -246,8 +251,12 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
       uni: timing.unilateral,
       loaded: needsWeights(timing),
       menuIndex,
+      seq: created,
     })
-    if (fits(day)) return true
+    if (fits(day)) {
+      created += 1
+      return true
+    }
     day.slots.pop()
     return false
   }
@@ -350,53 +359,65 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
   }
 
   // 4. Default picks: vary the exercise for a region across the week when an almost-as-good
-  //    option exists (within 1 ranking point), never repeat within a day.
+  //    option exists (within 1 ranking point), never repeat within a day. Picked, and numbered,
+  //    in creation order, not display order: a raise adds slots after the existing ones, so
+  //    every existing slot keeps its id and its exercise (ADR-026). In display order a new slot
+  //    sorted ahead of an old one took its pick, and sometimes its id.
   const usedInWeek = new Map<RegionId, Set<string>>()
-  const planDays = days.map((day, di) => {
-    const usedToday = new Set<string>()
-    const counters = new Map<RegionId, number>()
-    return {
-      id: `d${di + 1}`,
-      kind: day.kind,
-      slots: day.slots.map((s) => {
-        const week = usedInWeek.get(s.region) ?? new Set<string>()
-        const best = s.options[0] ? score(s.options[0], s.role, ctx) : 0
-        // The session was timed on the first option: a default pick costs the same time (same
-        // exercise type, same one-side-at-a-time flag), so the plan fits what was budgeted.
-        const sameTime = (e: ExerciseDef) =>
-          exerciseType(e, s.role) === s.type && e.unilateral === s.uni
-        const pick =
-          s.options.find(
-            (e) =>
-              !usedToday.has(e.id) &&
-              !week.has(e.id) &&
-              sameTime(e) &&
-              score(e, s.role, ctx) >= best - 1 &&
-              e.level <= (s.options[0]?.level ?? 3) &&
-              maxStress(e) <= maxStress(s.options[0]),
-          ) ??
-          s.options.find((e) => !usedToday.has(e.id) && sameTime(e)) ??
-          s.options.find((e) => !usedToday.has(e.id)) ??
-          s.options[0]
-        if (!pick) throw new Error(`Slot without options: ${s.region}`)
-        usedToday.add(pick.id)
-        week.add(pick.id)
-        usedInWeek.set(s.region, week)
-        const n = (counters.get(s.region) ?? 0) + 1
-        counters.set(s.region, n)
-        const pair = pairOf.get(s)
-        return {
-          id: `d${di + 1}-${s.region}-${n}`,
-          region: s.region,
-          role: s.role,
-          sets: s.sets,
-          exerciseId: pick.id,
-          swapped: false,
-          ...(pair ? { pair } : {}),
-        }
-      }),
-    }
-  })
+  const usedOnDay = days.map(() => new Set<string>())
+  const countOnDay = days.map(() => new Map<RegionId, number>())
+  const picked = new Map<WorkSlot, { id: string; exerciseId: string }>()
+  const creation = days
+    .flatMap((day, di) => day.slots.map((s) => ({ s, di })))
+    .sort((a, b) => a.s.seq - b.s.seq)
+  for (const { s, di } of creation) {
+    const usedToday = usedOnDay[di] ?? new Set<string>()
+    const counters = countOnDay[di] ?? new Map<RegionId, number>()
+    const week = usedInWeek.get(s.region) ?? new Set<string>()
+    const best = s.options[0] ? score(s.options[0], s.role, ctx) : 0
+    // The session was timed on the first option: a default pick costs the same time (same
+    // exercise type, same one-side-at-a-time flag), so the plan fits what was budgeted.
+    const sameTime = (e: ExerciseDef) =>
+      exerciseType(e, s.role) === s.type && e.unilateral === s.uni
+    const pick =
+      s.options.find(
+        (e) =>
+          !usedToday.has(e.id) &&
+          !week.has(e.id) &&
+          sameTime(e) &&
+          score(e, s.role, ctx) >= best - 1 &&
+          e.level <= (s.options[0]?.level ?? 3) &&
+          maxStress(e) <= maxStress(s.options[0]),
+      ) ??
+      s.options.find((e) => !usedToday.has(e.id) && sameTime(e)) ??
+      s.options.find((e) => !usedToday.has(e.id)) ??
+      s.options[0]
+    if (!pick) throw new Error(`Slot without options: ${s.region}`)
+    usedToday.add(pick.id)
+    week.add(pick.id)
+    usedInWeek.set(s.region, week)
+    const n = (counters.get(s.region) ?? 0) + 1
+    counters.set(s.region, n)
+    picked.set(s, { id: `d${String(di + 1)}-${s.region}-${String(n)}`, exerciseId: pick.id })
+  }
+  const planDays = days.map((day, di) => ({
+    id: `d${String(di + 1)}`,
+    kind: day.kind,
+    slots: day.slots.map((s) => {
+      const p = picked.get(s)
+      if (!p) throw new Error(`Unpicked slot: ${s.region}`)
+      const pair = pairOf.get(s)
+      return {
+        id: p.id,
+        region: s.region,
+        role: s.role,
+        sets: s.sets,
+        exerciseId: p.exerciseId,
+        swapped: false,
+        ...(pair ? { pair } : {}),
+      }
+    }),
+  }))
 
   const finalCov = coverageOf(days)
   return {

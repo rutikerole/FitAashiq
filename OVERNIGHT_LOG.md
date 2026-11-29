@@ -627,3 +627,18 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - The regression test fails without the fix.
 
 `npm run check-all` exit 0: **634 tests**, initial JS **150.5 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 39 (code review: my pass 37 raise fix was wrong)
+
+- **The pass 37 raise fix caused two bugs.**
+  - **The same exercise twice in one day:** 113 of 1,824 raises, in 50 of 1,125 profiles. The session then quietly re-picked a harder main lift for an accessory slot.
+  - **Kept exercises lost on the next ordinary profile edit:** 16 of 172 raised profiles changed an exercise after a body-weight-only edit.
+  - **Root cause, in the engine:** default picks and slot ids were made in display order, so a new slot sorted ahead of an old one took its pick, or even its id.
+  - **Fix:** picks and ids are now made in creation order (`ENGINE_VERSION` 3). Allocation is staged and additive, so every existing slot keeps its id, role and exercise through any raise, by construction. The rebuild special case is removed.
+  - **Verified:** pass 37's sweep (1,668 raises, 0 changes) and pass 39's sweeps (0 duplicates; 0 of 172 changed by an edit) pass on the new engine. A new sweep in `generate.test.ts` covers about 900 profiles and every raise; it and the raise tests fail on the old engine.
+  - ADR-026 updated.
+- **A start that failed** (e.g. two rebuilds racing it) left Home's Start button disabled for good. It now shows the error and the button works again.
+- **An export whose checker chunk can't load** (the app updated in another tab) failed silently, with an unhandled rejection. It now shows the error and suggests a reload, and the export can be retried.
+- **Checked clean:** the `startSession` retry (traced the transaction ordering against the raise's move), export cleaning, `weightFromInput`/`WEIGHT_EPS`, `streakGoalFor`, `weekChange`, the first-mount guard skip, `dates.ts` across DST, copy rotation, and precache sizes.
+
+`npm run check-all` exit 0: **638 tests**, initial JS **150.6 / 160 KB**, **6/6** end-to-end tests.

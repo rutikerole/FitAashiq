@@ -160,3 +160,23 @@ test('a workout started from a plan that a rebuild just replaced lands on the ne
   expect(s1.planId).toBe(fresh2.id)
   expect(s1.dayIndex).toBe(1) // the block went on: day 2, not day 1 again
 })
+
+test('after a raise, a no-op profile edit changes no exercise', async () => {
+  const d = fresh()
+  const p = makeProfile({
+    goal: 'muscle',
+    experience: 'intermediate',
+    daysPerWeek: 5,
+    sessionMinutes: 45,
+    equipment: 'bodyweight',
+    extras: ['pullup_bar', 'band'],
+  })
+  await saveProfileAndPlan(p, d, T0)
+  let plan = need(await getActivePlan(d))
+  for (let up = nextVolumeStep(p, 0); up; up = nextVolumeStep(p, up.step))
+    plan = await saveProfileAndPlan(p, d, T0, { volumeStep: up.step, raised: { by: 'x', sets: 1 } })
+  const ids = (x: typeof plan) =>
+    x.days.flatMap((day) => day.slots.map((s) => `${s.id}=${s.exerciseId}`))
+  const edited = await saveProfileAndPlan({ ...p, weightKg: (p.weightKg ?? 70) + 1 }, d, T0)
+  expect(ids(edited)).toEqual(ids(plan))
+})

@@ -19,6 +19,7 @@ import { candidates, exclusionReason, exercise, primaryRegion } from './candidat
 import { contextFrom, maxDaysFor, type EngineContext } from './context.ts'
 import { actualCoverage, guaranteedCoverage } from './coverage.ts'
 import { generatePlan, LIMITS, maxExercises, sessionLimits } from './generate.ts'
+import { nextVolumeStep } from './blocks.ts'
 import {
   exerciseType,
   generalWarmup,
@@ -350,4 +351,41 @@ describe('generatePlan — specific coaching rules', () => {
     )
     for (const d of plan.days) expect(d.slots.length).toBeGreaterThanOrEqual(3)
   })
+})
+
+describe('volume raises (ADR-026)', () => {
+  const KITS: { equipment: EquipmentBase; extras: EquipmentId[] }[] = [
+    { equipment: 'gym', extras: [] },
+    { equipment: 'home', extras: [] },
+    { equipment: 'bodyweight', extras: [] },
+    { equipment: 'bodyweight', extras: ['pullup_bar', 'band'] },
+  ]
+  test('every existing slot keeps its id, role and exercise; no day repeats an exercise', () => {
+    let raises = 0
+    for (const goal of ['muscle', 'strength', 'fat_loss', 'general', 'recomp'] as Goal[])
+      for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+        for (const daysPerWeek of [2, 3, 4, 5, 6])
+          for (const sessionMinutes of [45, 60, 90] as const)
+            for (const kit of KITS) {
+              const p = makeProfile({ goal, experience, daysPerWeek, sessionMinutes, ...kit })
+              let before = generatePlan(p, { id: 'a', now: 0, volumeStep: 0 })
+              for (let up = nextVolumeStep(p, 0); up; up = nextVolumeStep(p, up.step)) {
+                const after = generatePlan(p, { id: 'b', now: 0, volumeStep: up.step })
+                const now = new Map(after.days.flatMap((d) => d.slots.map((s) => [s.id, s])))
+                for (const s of before.days.flatMap((d) => d.slots)) {
+                  const t = now.get(s.id)
+                  expect(`${s.id} ${String(t?.role)} ${String(t?.exerciseId)}`).toBe(
+                    `${s.id} ${s.role} ${s.exerciseId}`,
+                  )
+                }
+                for (const d of after.days) {
+                  const ids = d.slots.map((s) => s.exerciseId)
+                  expect(new Set(ids).size).toBe(ids.length)
+                }
+                raises += 1
+                before = after
+              }
+            }
+    expect(raises).toBeGreaterThan(1000)
+  }, 120_000)
 })
