@@ -38,3 +38,25 @@ test('the data-ghost marker clears once the window has passed', () => {
   vi.advanceTimersByTime(GHOST_MS + 1)
   expect(document.documentElement.hasAttribute('data-ghost')).toBe(false)
 })
+
+test('a held Enter presses once: its auto-repeats never reach the page', () => {
+  const doc = document.implementation.createHTMLDocument('x')
+  const button = doc.createElement('button')
+  const area = doc.createElement('textarea')
+  doc.body.append(button, area)
+  const onKey = vi.fn()
+  doc.body.addEventListener('keydown', onKey)
+  installGhostGuard(doc)
+  const press = (el: Element, repeat: boolean, key = 'Enter') => {
+    const e = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true })
+    el.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  expect(press(button, false)).toBe(false) // the press itself
+  expect(press(button, true)).toBe(true) // the repeats: no click, no handler
+  expect(press(button, true)).toBe(true)
+  expect(onKey).toHaveBeenCalledTimes(1)
+  expect(press(area, true)).toBe(false) // typing new lines
+  expect(press(button, true, 'ArrowDown')).toBe(false) // other keys repeat as usual
+  expect(onKey).toHaveBeenCalledTimes(3)
+})

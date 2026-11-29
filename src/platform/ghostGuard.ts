@@ -2,6 +2,7 @@
 // the route changes, an onboarding step advances), the second touch of a double tap lands on
 // whatever is now there: a "Set done", a tab, the next question's answer. For GHOST_MS after
 // such a change, real taps anywhere are ignored. Programmatic clicks are never ghost taps.
+// Auto-repeated Enter presses (a held key) are ignored always.
 
 // Every double tap measured (passes 16–28) had its second touch 40–135 ms after the first; a
 // deliberate tap at 300 ms was sometimes eaten at 350. 250 ms keeps the margin and eats less.
@@ -43,6 +44,20 @@ export function installGhostGuard(
       // A keyboard-activated click (detail 0) can't be a ghost tap: Enter right after a screen
       // change is deliberate.
       if (trusted(e) && (e as MouseEvent).detail !== 0 && ghostGuardActive()) {
+        e.stopImmediatePropagation()
+        e.preventDefault()
+      }
+    },
+    true,
+  )
+  // The keyboard's double tap: a held Enter auto-repeats (after ~400 ms, then every ~35 ms) and
+  // the browser clicks whatever has focus on every repeat, including the control a step change
+  // just moved focus to ("Sirf aaj" after an option, extra "Set done"s). Only the first press
+  // counts. A textarea's repeated Enter is still just typing.
+  doc.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.repeat && e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement)) {
         e.stopImmediatePropagation()
         e.preventDefault()
       }

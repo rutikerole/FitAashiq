@@ -581,3 +581,14 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it (`src/db/activeWorkout.test.ts`, `Plan.test.tsx`, plus new cases in `Sheet.test.tsx` and `Workout.test.tsx`).
 
 `npm run check-all` exit 0: **620 tests**, initial JS **150.1 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 34 (throttled phone, keyboard and touch, against `57a392d`)
+
+- **Double taps:** 30 scenarios × 40/80/120 ms gaps (90 runs) left no trace. A second tap on the red delete button was blocked at every gap up to about 320 ms.
+- **Keyboard and other checks:** 42 keyboard-only checks never stranded focus or lost a deliberate key. Import restored 3 sessions by keyboard. The PR overlay hands focus back to "Set done" (3 of 3). Taps go through toasts.
+- **Holding Enter on "Discard this workout…" deleted the workout.** This is the same regression pass 35 found, already fixed in `09bc464`. Pass 34's repro script re-run on the fixed build at 375/500/700 ms repeat delays: 3 of 3 runs kept the workout.
+- **Every held key auto-repeated as a fresh press, app-wide.** A held Enter on a swap option applied "Sirf aaj", the first button of the next step. Held on "Set done", it logged about 3 extra sets in 750 ms and then answered the effort question. The app-wide guard now drops repeated Enter keydowns (`KeyboardEvent.repeat`; a textarea is exempt). Only the first press counts. In real Chrome, a held Enter on "Set done" now logs one set (5 → 6, was 5 → 8). Held on a swap option, it only reaches the scope step.
+- **Kept as designed:** a deliberate tap at about 300 ms can still be eaten by the workout's 350 ms cooldown on the delete button, and by the 250 ms window after the PR overlay appears.
+- **Open:** Safari can send the composition-ending Enter with `isComposing=false` (keyCode 229). We have no Safari to test with, so this is recorded rather than guessed at.
+
+`npm run check-all` exit 0: **621 tests**, initial JS **150.2 / 160 KB**, **6/6** end-to-end tests.
