@@ -1052,3 +1052,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - The offline test restores its spies in a `finally`.
 
 `npm run check-all` exit 0: **714 tests**, **7/7** end-to-end tests.
+
+### Verification pass 59 (code review of `d361c51`): no bugs. Two consecutive clean passes (58, 59)
+
+- **No data-loss and no confirmed functional bugs.** The full suite passes: 714/714.
+  - The `ready` flag stops an `online` event from reloading before the beat, including mid-onboarding.
+  - The listener can't leak.
+  - StrictMode is safe.
+  - An installed tab always reloads, whatever `navigator.onLine` says.
+- **Ten concrete claims from the README and ADRs checked against the code; all hold.** They cover exercise and copy counts, the Node version, the coverage gate, Playwright's channel, locked modules, the session limits, the 10% drop, the rest-timer tick, the ghost-tap windows, `weekOf`, Monday weeks and the 365-day pause cap.
+- **Nits, fixed:**
+  - With no reload pending (offline before install), the waiting screen's heading and its after-workout line no longer claim "a new version". They now read "Yeh screen abhi load nahi hui" and "…once you are online".
+  - ADR-013's router is ~60 lines, not ~40.
+  - ADR-007's load steps now include kettlebells (4 kg / 9 lb), and say that 5 kg applies only to lower-body compound lifts.
+  - The README now describes exactly what `check-all` runs.
+- **Recorded, not changed (unconfirmed):** on a first, uncontrolled visit, if `navigator.onLine` wrongly reports false, a requested reload waits for an `online` event. That needs a wrong `onLine` and a new version arriving during the first visit.
+
+**Loop exit:** passes 58 and 59 are consecutive clean verification passes, with no confirmed bug in either. The fixes after them are wording, a re-check at reload time with its own test, and docs.
+
+`npm run check-all` exit 0: **714 tests**, initial JS **153.2 / 160 KB**, **7/7** end-to-end tests.

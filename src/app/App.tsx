@@ -99,7 +99,11 @@ function NewVersionWaiting() {
   const pending = useReloadPending()
   return (
     <main className={styles.waiting} aria-labelledby="new-version">
-      <h1 id="new-version">Naya version aa gaya hai</h1>
+      {/* Only when a reload is pending is there known to be a new version: otherwise the chunk
+          most likely failed offline, before the app was installed (pass 59). */}
+      <h1 id="new-version">
+        {pending ? 'Naya version aa gaya hai' : 'Yeh screen abhi load nahi hui'}
+      </h1>
       {active ? (
         <>
           <p>
@@ -121,7 +125,11 @@ function NewVersionWaiting() {
         <>
           {/* After the workout, until the pending reload runs (a beat later, or after editing
               details), or offline before install when none is pending: the person can reload. */}
-          <p>Reload to open this screen on the new version. Everything you logged is saved.</p>
+          <p>
+            {pending
+              ? 'Reload to open this screen on the new version. Everything you logged is saved.'
+              : 'Reload to open this screen, once you are online. Everything you logged is saved.'}
+          </p>
           <Button
             size="lg"
             block

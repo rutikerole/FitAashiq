@@ -29,7 +29,8 @@ test("offline before install, a stale screen mid-workout never schedules a reloa
     render(<App />)
     await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
     window.location.hash = '#/progress'
-    await screen.findByText('Naya version aa gaya hai', {}, { timeout: 5000 })
+    // Offline before install: no new version is known, so the screen doesn't claim one.
+    await screen.findByText('Yeh screen abhi load nahi hui', {}, { timeout: 5000 })
     await discardSession(session.id)
     // The person decides when: a Reload button, and nothing automatic.
     const button = await screen.findByRole('button', { name: 'Reload' }, { timeout: 5000 })

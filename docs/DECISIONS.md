@@ -81,7 +81,7 @@ Each record covers the context, the decision, the alternatives considered, and t
 
 - **Decision.**
   - Double progression (§A.13.6). Beginners progress after one session at the top of the range, others after two.
-  - Load jumps are rounded to the equipment step (barbell 2.5 kg upper / 5 kg lower; dumbbells 2.5 kg; machines and cables 2.5 / 5; imperial 5 / 10 lb). Missing the bottom of the range twice drops the load 10%.
+  - Load jumps are rounded to the equipment step: 5 kg (10 lb) for lower-body compound lifts on a barbell, machine or cable, 2.5 kg (5 lb) for everything else; dumbbells 2.5 kg (5 lb); kettlebells 4 kg (9 lb). Missing the bottom of the range twice drops the load 10%.
   - Bodyweight exercises go reps → slow negatives → the `harder` variation. Timed exercises add +5 s.
 - **Consequences.**
   - No progression state to corrupt.
@@ -148,7 +148,7 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
   - The Screen Wake Lock is held during workouts. At zero it vibrates (Android) and plays an optional Web Audio chime. Audio unlocks on any tap or key press while sound is on (pass 42–43: the Start tap alone missed reloads and sound switched on later).
   - No push notifications in v1: offline PWAs cannot schedule local notifications reliably (§C.4, §F.1).
 
-## ADR-013 · Routing: a hand-written hash router (~40 lines)
+## ADR-013 · Routing: a hand-written hash router (~60 lines)
 
 - **Decision.** Use `useSyncExternalStore` + `hashchange`, with `React.lazy` per heavy screen.
 - **Why.** Hash URLs need no server rewrites, work offline and in a TWA, and cost 0.2 KB, compared with wouter (3 KB) or react-router (30 KB).

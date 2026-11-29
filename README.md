@@ -37,7 +37,7 @@ Open the URL Vite prints (http://localhost:5173). For the full installable, offl
 | `npm run lint` / `npm run typecheck` / `npm run format:check` | Static checks                                                                                           |
 | `npm run budget`                                              | Performance budget gate (run after build)                                                               |
 | `npm run notices`                                             | Regenerate `public/licenses/` (third-party notices and font licences); a test fails when they are stale |
-| `npm run check-all`                                           | Everything above, in order                                                                              |
+| `npm run check-all`                                           | Format check, lint, typecheck, tests with coverage, build, budget, end-to-end (in that order)           |
 
 E2E and screenshots use your installed Google Chrome (`channel: 'chrome'`). If you don't have Chrome, run `npx playwright install chromium` and remove `channel` in `playwright.config.ts`.
 

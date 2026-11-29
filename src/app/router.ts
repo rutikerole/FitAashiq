@@ -1,4 +1,4 @@
-// A ~40-line hash router (ADR-013): works offline, in a TWA, and with zero server config.
+// A ~60-line hash router (ADR-013): works offline, in a TWA, and with zero server config.
 import { useSyncExternalStore } from 'react'
 
 const subscribe = (onChange: () => void) => {
