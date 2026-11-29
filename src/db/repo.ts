@@ -405,15 +405,17 @@ export interface StartOptions {
   quick?: boolean
 }
 
-export async function startSession(
-  opts: StartOptions,
-  d: AppDB = defaultDb,
-  now = Date.now(),
-  retried = false,
-): Promise<SessionRow> {
+/**
+ * Today's workout as `startSession` would build it, graduations to a harder rung included,
+ * without writing anything. Home previews this, so the preview never names an exercise the
+ * workout then replaces (pass 45).
+ */
+export async function previewSession(opts: StartOptions, d: AppDB = defaultDb) {
+  return buildItems(opts, d)
+}
+
+async function buildItems(opts: StartOptions, d: AppDB) {
   const { plan, profile, units, atHome, quick = false } = opts
-  const running = await getActiveSession(d)
-  if (running) return running // never two active workouts (double tap, second tab)
   const done = await doneCount(plan.id, d)
   const pos = blockPosition(plan, done)
   const day = plan.days[pos.dayIndex]
@@ -491,6 +493,19 @@ export async function startSession(
     }
     items.push({ ...item, target, extraSets: 0 })
   }
+  return { pos, day, items }
+}
+
+export async function startSession(
+  opts: StartOptions,
+  d: AppDB = defaultDb,
+  now = Date.now(),
+  retried = false,
+): Promise<SessionRow> {
+  const { plan, atHome } = opts
+  const running = await getActiveSession(d)
+  if (running) return running // never two active workouts (double tap, second tab)
+  const { pos, day, items } = await buildItems(opts, d)
   const session: SessionRow = {
     id: newId(),
     planId: plan.id,

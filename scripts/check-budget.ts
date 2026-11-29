@@ -1,7 +1,7 @@
 // Performance budget gate (docs/DECISIONS.md, ADR-001 / RESEARCH §F.8).
 // Reads Vite's build manifest, measures what a cold start must download, and
 // exits non-zero when any budget is exceeded. Run after `vite build`.
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -24,7 +24,8 @@ const BUDGET = {
 }
 
 const dist = 'dist'
-const manifest = JSON.parse(readFileSync(join(dist, '.vite/manifest.json'), 'utf8')) as Record<
+// Moved out of dist at build time (vite.config.ts), so a deploy can't publish source paths.
+const manifest = JSON.parse(readFileSync(join(`${dist}-meta`, 'manifest.json'), 'utf8')) as Record<
   string,
   Chunk
 >
@@ -51,12 +52,17 @@ const lazy = Object.entries(manifest)
   .filter(([k, c]) => !initial.has(k) && c.file.endsWith('.js'))
   .map(([, c]) => ({ file: c.file, size: gz(c.file) }))
 
+// Source paths must never be deployable: the build manifest belongs in dist-meta, not dist.
+if (existsSync(join(dist, '.vite'))) {
+  console.error('dist/.vite exists: the build manifest would be deployed (see vite.config.ts)')
+  process.exit(1)
+}
 const files: string[] = []
 const walk = (dir: string) => {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) {
-      if (name !== '.vite') walk(full)
+      walk(full)
     } else files.push(full)
   }
 }
@@ -64,8 +70,7 @@ walk(dist)
 const fonts = files.filter((f) => f.endsWith('.woff2'))
 const fontBytes = fonts.reduce((s, f) => s + statSync(f).size, 0)
 // Files in the build that are for the host, not the phone: headers config, the service worker
-// itself. Everything else ships and must be precached (.vite/, the build manifest, is skipped
-// by the walk).
+// itself. Everything else ships and must be precached.
 const HOST_ONLY = new Set(['_headers', 'sw.js'])
 const url = (f: string) => relative(dist, f).split(sep).join('/')
 const shipped = files.filter((f) => !HOST_ONLY.has(url(f)))

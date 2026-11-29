@@ -12,7 +12,13 @@ import { blockPosition, plannedMinutes, sessionPlan } from '../../../core/engine
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
-import { discardSession, finishErrorText, finishSession, startSession } from '../../../db/repo.ts'
+import {
+  discardSession,
+  finishErrorText,
+  finishSession,
+  previewSession,
+  startSession,
+} from '../../../db/repo.ts'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { haptic } from '../../../platform/haptics.ts'
@@ -57,14 +63,23 @@ export function Home() {
   )
   const [sheet, setSheet] = useState<null | 'skip' | 'home' | 'discard'>(null)
   const [busy, setBusy] = useState(false)
+  // Exactly what "Workout shuru karo" will start, graduations to a harder rung included. Until
+  // it is read, the plan's own session stands in (same sets; only a graduation can differ).
+  const preview = useLiveQuery(
+    async () =>
+      plan && profile && !active
+        ? (await previewSession({ plan, profile, units: settings.units })).items
+        : undefined,
+    [plan, profile, settings.units, active?.id, stats?.planDone],
+  )
   if (!plan || !profile) return null
 
   const pos = blockPosition(plan, stats?.planDone ?? 0)
   const day = plan.days[pos.dayIndex]
   // The preview is the session the workout will run (a deload halves the sets), not the plan row.
-  const nextUp = day
-    ? sessionPlan(plan, day, profile, { week: pos.week, deload: pos.deload }).items
-    : []
+  const nextUp =
+    preview ??
+    (day ? sessionPlan(plan, day, profile, { week: pos.week, deload: pos.deload }).items : [])
   const nextMinutes = Math.round(
     plannedMinutes(nextUp, plan.goal, plan.sessionMinutes) +
       generalWarmup(plan.sessionMinutes, plan.modes.older),

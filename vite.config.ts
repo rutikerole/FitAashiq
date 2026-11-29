@@ -1,6 +1,31 @@
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig, type Plugin } from 'vitest/config'
+
+/**
+ * Vite's build manifest lists source file paths: it is for the budget check, not for the phone.
+ * Moved out of the output folder (to `<outDir>-meta/`) so a deploy of `dist` can't publish it.
+ */
+function buildManifestOutOfDist(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'fitaashiq-build-manifest-out-of-dist',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      const from = join(outDir, '.vite', 'manifest.json')
+      if (!existsSync(from)) return
+      const meta = `${outDir}-meta`
+      mkdirSync(meta, { recursive: true })
+      renameSync(from, join(meta, 'manifest.json'))
+      rmSync(join(outDir, '.vite'), { recursive: true, force: true })
+    },
+  }
+}
 
 // Strict CSP, injected only into the production HTML: the dev server needs an
 // inline React-refresh preamble that this policy would (correctly) block. ADR-016.
@@ -38,6 +63,7 @@ export default defineConfig({
   plugins: [
     react(),
     cspMeta(),
+    buildManifestOutOfDist(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

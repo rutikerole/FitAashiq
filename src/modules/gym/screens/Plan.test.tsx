@@ -208,3 +208,54 @@ test('a pending reload checks again when it runs: lost signal before install wai
     reload.mockRestore()
   }
 })
+
+test('on a graduation day Home previews the harder rung the workout will start, not the old one', async () => {
+  const profile = makeProfile({
+    nickname: 'Rutu',
+    experience: 'beginner',
+    daysPerWeek: 1,
+    equipment: 'bodyweight',
+    extras: ['pullup_bar'],
+  })
+  const plan = await saveProfileAndPlan(profile)
+  const {
+    startSession: start,
+    logSet,
+    finishSession,
+    discardSession,
+    previewSession,
+  } = await import('../../../db/repo.ts')
+  // Find a lift on the day with a harder rung that this kit allows.
+  const first = await start({ plan, profile, units: 'metric' })
+  const ladder = first.items.find((i) => {
+    const e = exercise(i.exerciseId)
+    return e.harder !== undefined && e.load === 'reps'
+  })
+  if (!ladder) throw new Error('no ladder lift on this day')
+  // One session at the top of the range on every set earns the rung (beginner).
+  for (let n = 0; n < ladder.prescription.sets; n++)
+    await logSet(
+      first,
+      ladder,
+      { kg: null, reps: ladder.prescription.range[1], sec: null, rir: 2 },
+      'work',
+      db,
+      Date.now() + n,
+    )
+  await finishSession(first.id, db, Date.now() + 1000)
+  const expected = (await previewSession({ plan, profile, units: 'metric' })).items.find(
+    (i) => i.slotId === ladder.slotId,
+  )
+  if (!expected?.graduatedFrom) throw new Error('the rung was not earned in this setup')
+  window.location.hash = '#/'
+  render(<App />)
+  expect(
+    await screen.findByText(exercise(expected.exerciseId).name, {}, { timeout: 5000 }),
+  ).toBeTruthy()
+  // And the workout really starts it.
+  const started = await start({ plan, profile, units: 'metric' })
+  expect(started.items.find((i) => i.slotId === ladder.slotId)?.exerciseId).toBe(
+    expected.exerciseId,
+  )
+  await discardSession(started.id)
+})

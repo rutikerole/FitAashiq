@@ -1103,3 +1103,11 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 **Exit criterion met.** Passes 57 (device), 58, 59 and 60 (code reviews) are consecutive passes with no confirmed bug. Pass 60 reviewed the final code.
 
 `npm run check-all` exit 0 at `e93f42b`: **715 tests**, initial JS **153.2 / 160 KB**, **7/7** end-to-end tests.
+
+### After the loop: closing recorded gaps
+
+- **Home's preview on a graduation day.** It named the old exercise while the workout started the harder rung. Building a workout now lives in `buildItems`, shared by `startSession` and a read-only `previewSession`, and Home previews through it. So the preview names exactly what "Workout shuru karo" starts, graduations included. A test earns a rung (beginner, bodyweight, top of the range) and checks that the preview and the started workout agree; it fails on the old preview.
+- **The build manifest (source paths) was deployable in `dist/.vite`.** A build plugin moves it to `dist-meta/` (gitignored), where the budget check reads it. The budget check fails if `dist/.vite` ever reappears (verified).
+- **Kept as is:** Progress reads every logged set because records need every set; it stays small after years of training. Also kept as is: iOS standalone licence links opened offline, which need a device to check.
+
+`npm run check-all` exit 0: **716 tests**, initial JS **153.3 / 160 KB**, **7/7** end-to-end tests.
