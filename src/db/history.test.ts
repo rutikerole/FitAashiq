@@ -268,3 +268,78 @@ test('a deep read (a long run of deload sessions) stays linear: about one full r
   // the square of the history (pass 63).
   expect(deep).toBeLessThan(full * 10)
 }, 120_000)
+
+test('a realistic 4-day split (each lift in a quarter of the sessions, full session rows) beats the full read', async () => {
+  const d = fresh()
+  const lifts = ['leg-press', 'barbell-bench-press', 'lat-pulldown', 'romanian-deadlift']
+  const rows: SessionRow[] = []
+  const sets: SetLog[] = []
+  let t = Date.UTC(2023, 0, 2)
+  for (let i = 0; i < 600; i++) {
+    const id = `s${String(i)}`
+    const lift = lifts[i % 4] ?? 'leg-press' // a 4-day split: each lift once a week
+    // A full session row: what every stored session carries (items with prescriptions, efforts).
+    const items = Array.from({ length: 5 }, (_, k) => ({
+      slotId: `slot-${String(k)}`,
+      exerciseId: k === 0 ? lift : `other-${String(k)}`,
+      region: 'quads',
+      role: 'main',
+      prescription: { type: 'compound', sets: 4, range: [6, 10], rir: 2, restSec: 120 },
+      target: { kg: 60, value: 8, rule: 'hold', params: { why: 'confirm' } },
+      extraSets: 0,
+    }))
+    rows.push({
+      id,
+      planId: 'p',
+      dayId: `d${String(i % 4)}`,
+      dayIndex: i % 4,
+      kind: 'full_a',
+      status: 'done',
+      startedAt: t,
+      endedAt: t + 3_600_000,
+      block: 0,
+      week: 0,
+      deload: false,
+      atHome: null,
+      atHomeExtras: [],
+      items: items as unknown as SessionRow['items'],
+      effort: { [`slot-0|${lift}`]: 'right' },
+      restEndsAt: null,
+      restTotalSec: 0,
+      lastActivityAt: t,
+    })
+    for (let j = 0; j < 4; j++)
+      sets.push({
+        id: `${id}-${String(j)}`,
+        sessionId: id,
+        exerciseId: lift,
+        slotId: 'slot-0',
+        order: j,
+        kind: 'work',
+        kg: 60,
+        reps: 8,
+        sec: null,
+        rir: 2,
+        doneAt: t + j * 60_000,
+      })
+    t += 2 * 86_400_000
+  }
+  await d.sessions.bulkAdd(rows)
+  await d.sets.bulkAdd(sets)
+  const best = async (f: () => Promise<unknown>) => {
+    let min = Infinity
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now()
+      await f()
+      min = Math.min(min, performance.now() - t0)
+    }
+    return min
+  }
+  await exerciseHistory('leg-press', 2, d)
+  await reference('leg-press', 2, d)
+  expect(await exerciseHistory('leg-press', 2, d)).toEqual(await reference('leg-press', 2, d))
+  // Reading every session up front was 1.5× slower than the full read here (pass 64).
+  expect(await best(() => exerciseHistory('leg-press', 2, d))).toBeLessThan(
+    await best(() => reference('leg-press', 2, d)),
+  )
+}, 120_000)

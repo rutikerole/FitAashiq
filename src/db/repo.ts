@@ -352,45 +352,49 @@ export async function exerciseHistory(
   // logged elsewhere can shift it, and a deep read doesn't hold `sets` for long (pass 63).
   if (limit <= 0) return []
   return d.transaction('r', [d.sets, d.sessions], async () => {
-    // Deload weeks are deliberately light: they must not become the next block's baseline.
-    const usable = new Map(
-      (await d.sessions.where('status').equals('done').toArray())
-        .filter((x) => !x.deload)
-        .map((x) => [x.id, x]),
-    )
     const newest = () =>
       d.sets
         .where('[exerciseId+doneAt]')
         .between([exerciseId, -Infinity], [exerciseId, Infinity])
         .reverse()
-    const chosen: SessionRow[] = []
-    const picked = new Set<string>()
-    const take = (s: SetLog) => {
-      if (s.kind !== 'work' || picked.has(s.sessionId)) return
-      const session = usable.get(s.sessionId)
-      if (!session) return
-      picked.add(s.sessionId)
-      chosen.push(session)
+    /** Sessions in the order the full read gave them (each first seen by its newest set). */
+    const sessionsOf = (sets: readonly SetLog[]) => {
+      const ids: string[] = []
+      const seen = new Set<string>()
+      for (const s of sets) {
+        if (s.kind !== 'work' || seen.has(s.sessionId)) continue
+        seen.add(s.sessionId)
+        ids.push(s.sessionId)
+      }
+      return ids
     }
-    // Most reads end within a few sessions: walk a cursor and stop early. A cursor step costs
-    // more than a row of one bulk read, so a walk that goes deep (a long run of deload weeks)
-    // falls back to that bulk read: never slower than reading everything (pass 63).
+    /** The first `limit` usable ones (done, not a deload: deload weeks are deliberately light and
+     *  must not become the next block's baseline). Only these few sessions are read. */
+    const usable = async (ids: readonly string[]) =>
+      (await d.sessions.bulkGet([...ids]))
+        .filter((x): x is SessionRow => x?.status === 'done' && !x.deload)
+        .slice(0, limit)
+    // Most reads end within a few sessions: walk a short cursor collecting a few more candidate
+    // sessions than needed (some may be deloads), then read just those. Reading every session up
+    // front cost more than the old full read on a 4-day split (pass 64); a cursor step costs more
+    // than a row of one bulk read, so a walk that runs long falls back to that bulk read.
     const WALK = 150
+    const enough = limit + 6
     let steps = 0
+    const candidates: string[] = []
+    const seen = new Set<string>()
     await newest()
-      .until(() => chosen.length >= limit || steps >= WALK)
+      .until(() => steps >= WALK || candidates.length >= enough)
       .each((s) => {
         steps += 1
-        take(s)
+        if (s.kind !== 'work' || seen.has(s.sessionId)) return
+        seen.add(s.sessionId)
+        candidates.push(s.sessionId)
       })
-    if (chosen.length < limit && steps >= WALK) {
-      chosen.length = 0
-      picked.clear()
-      for (const s of await newest().toArray()) {
-        take(s)
-        if (chosen.length >= limit) break
-      }
-    }
+    let chosen = await usable(candidates)
+    const exhausted = steps < WALK && candidates.length < enough // read every set there is
+    if (chosen.length < limit && !exhausted)
+      chosen = await usable(sessionsOf(await newest().toArray()))
     const out: ExerciseSession[] = []
     for (const session of chosen) {
       // Same order as the full read: by set order; ties (one exercise in two slots of a session)

@@ -1168,3 +1168,24 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - Home's live query still re-fires on new sets.
 
 `npm run check-all` exit 0: **722 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.
+
+### Verification pass 64 (code review of `ac54856`): correct, but slower than the full read
+
+- **No correctness bug.** A 1,600-comparison fuzz matched the full read exactly. It covered random keys, ties in `doneAt`, `order` and `startedAt`, one lift in up to 4 slots, ±40-day clock jumps, warm-up-only, active, discarded and deload sessions, orphan sets, and walks past the 150-step cap. The Dexie semantics were confirmed: `until` stops before the entry, `each` and `toArray` give the same order, and it works inside the read transaction.
+- **Perf regression, fixed.** Reading every done session up front on each call cost more than the old full read on a 4-day split (each lift in a quarter of the sessions): 1.4–1.5× slower, 5–8 times per workout start. Now:
+  - The short cursor walk collects candidate session ids (no lookups), stopping at `limit + 6` or 150 sets.
+  - Only those candidates are read.
+  - If too few are usable, it falls back to the bulk read and fetches only the sessions containing this lift.
+- **On pass 64's realistic histories** (old code vs new):
+
+  | History                        | Old full read | New    |
+  | ------------------------------ | ------------- | ------ |
+  | 624 sessions                   | 7.0 ms        | 1.5 ms |
+  | 2,000 sessions                 | 24 ms         | 1.6 ms |
+  | 2,000 sessions, twice the sets | 34 ms         | 3.5 ms |
+
+  Pass 64's fuzz still matches exactly.
+
+- **A new test** with full session rows and a 4-day split requires the new code to beat the full read. It fails on the previous version.
+
+`npm run check-all` exit 0: **723 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.
