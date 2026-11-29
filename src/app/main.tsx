@@ -8,7 +8,7 @@ import { installAudioUnlock } from '../platform/sound.ts'
 import { db } from '../db/db.ts'
 import { announceUpdate, requestReload } from '../platform/pwaStore.ts'
 import { App } from './App.tsx'
-import { reloadOnUpgrade } from './upgrades.ts'
+import { reloadOnTakeover, reloadOnUpgrade } from './upgrades.ts'
 
 // Prompt-to-update (ADR-016): a new version waits until the user taps "Update", so a workout
 // is never reloaded mid-set.
@@ -23,6 +23,7 @@ const updateSW = registerSW({
 })
 
 reloadOnUpgrade(db)
+reloadOnTakeover()
 
 installGhostGuard()
 installAudioUnlock()

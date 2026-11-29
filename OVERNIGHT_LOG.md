@@ -1071,3 +1071,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 **Loop exit:** passes 58 and 59 are consecutive clean verification passes, with no confirmed bug in either. The fixes after them are wording, a re-check at reload time with its own test, and docs.
 
 `npm run check-all` exit 0: **714 tests**, initial JS **153.2 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 57 (throttled phone, every update flow, against `9a4d96e`): no confirmed bugs
+
+- **Every update and stale-build flow behaved as intended**, using two real builds, two or three tabs and 6× CPU:
+  - Resuming or starting a workout whose code was gone reloaded once onto the new build, with the logged set intact.
+  - Stale Progress and More waited mid-workout, with no reload.
+  - A discard on Home gave exactly one reload about 1.2 s later; a finish gave exactly one reload onto the Summary.
+  - The real Update button reloaded each tab once.
+  - While editing details, no banner showed and nothing reloaded until the person left.
+  - A database upgrade from a third page: idle tabs reloaded once; mid-workout no reload, the next set still saved, and one reload after the finish; mid-onboarding no reload until the person left.
+- **Regression sweep:**
+  - 56 double-tap runs.
+  - 5 held-key scripts, plus 125 held-key sweep checks; the sweep was stopped at the time box.
+  - `kbdfocus`: focus never on `<body>`.
+  - Offline sweep and offline cold start.
+  - 30 kills, all clean.
+- **One low-severity edge in the PWA library, closed anyway.** If Update is tapped in another tab within about 200 ms of a recently opened tab registering, workbox-window never fires its takeover event there. That tab stayed on the old build until its next missing screen. `reloadOnTakeover` now also listens for the browser's own `controllerchange`, which fires in every tab the new version takes over, and marks the reload pending under the same rules. A first install taking control doesn't count. Re-running pass 57's exact repro on two fresh builds: the second tab now reloads once after the finish, onto the new build (before: never). A unit test covers the first-install case.
+
+`npm run check-all` exit 0: **715 tests**, **7/7** end-to-end tests.

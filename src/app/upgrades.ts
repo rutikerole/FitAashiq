@@ -11,3 +11,19 @@ export function reloadOnUpgrade(d: AppDB) {
     requestReload()
   })
 }
+
+/**
+ * Backstop for the PWA library's own signal (pass 57): a tab registered moments before an update
+ * can miss workbox-window's takeover event if Update is tapped elsewhere within ~200 ms. The
+ * browser's `controllerchange` fires in every tab the new version takes over, so it marks the
+ * reload pending too (same rules: never during a workout or onboarding). Only a change from an
+ * existing controller counts: the first install taking control is not a new version.
+ */
+export function reloadOnTakeover(sw: ServiceWorkerContainer | undefined = navigator.serviceWorker) {
+  if (typeof sw !== 'object') return
+  let hadController = sw.controller !== null
+  sw.addEventListener('controllerchange', () => {
+    if (hadController) requestReload()
+    hadController = true
+  })
+}
