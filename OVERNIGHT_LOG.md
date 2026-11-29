@@ -3,6 +3,13 @@
 Running log of what was done, why, what is blocked, and what is next.
 Newest phases are appended at the bottom.
 
+**Current state (kept up to date):**
+
+- **Branch:** `overnight/fitaashiq-v1`. `main` is the empty baseline. Nothing pushed or deployed.
+- **Verification:** 70 verification passes. Each finding was fixed with a test that fails without it, or recorded below. The latest results are at the end of this file.
+- **`npm run check-all`:** about 726 tests, 7 end-to-end specs (including an offline cold start), and initial JS of about 153.5 / 160 KB gzip.
+- **Open items:** see "What's blocked / needs a human" and "Next steps" below. Both are updated as the work goes on.
+
 ---
 
 ## Phase 0 — Environment (2026-11-27)
@@ -254,6 +261,14 @@ Nothing in the stack is speculative: no state library, no router library, no cha
    - the 350 ms double-tap guard on real touch screens: does it ever eat a deliberate tap?
 3. **Deploy.** Not done, by instruction. `public/_headers` is ready for Netlify or Cloudflare Pages (CSP with `frame-ancestors 'none'`, HSTS, nosniff, Permissions-Policy). Any static host works because it's a hash-routed SPA.
 4. **Git identity.** Commits use the auto-detected local identity. To rewrite: `git rebase --exec 'git commit --amend --no-edit --reset-author' main`.
+5. **Added after v1:**
+   - **Real-device checks:**
+     - Licence links opened from an installed iOS app while offline (Safari keeps its own storage).
+     - The update flow across two real installed windows. It was tested only with Playwright and two builds.
+   - **At deploy time:**
+     - Exclude nothing extra: the build manifest now lands in `dist-meta/`, outside `dist`.
+     - Decide on HSTS `preload`, which is not set (pass 47).
+     - Pick the host; `public/_headers` covers Netlify and Cloudflare Pages.
 
 ## Next steps (in order of value)
 
@@ -266,10 +281,15 @@ Nothing in the stack is speculative: no state library, no router library, no cha
 5. A Capacitor wrapper for background rest alerts and native haptics, and a Play Store listing (or TWA via Bubblewrap).
 6. Diet module: flip the registry entry, add `diet_*` tables in Dexie v3 and a backup section (ADR-019).
 7. Enforce Trusted Types after an E2E run under enforcement (ADR-016).
+8. Before any Dexie schema change (v3 for the diet module): every migration that changes a row's shape must also read the old shape, as `weekOf` does (ADR-003). Old tabs keep writing the old shape until they reload.
+9. Small known gaps, all low-impact and recorded in the passes below:
+   - Progress reads every set; records need them all.
+   - On a first visit with a wrong `navigator.onLine`, a pending update reload waits for an `online` event.
+   - A Shift+Reloaded tab ignores the next takeover (it is caught by the stale-chunk and `versionchange` paths).
 
 ---
 
-## Closing check (final)
+## Closing check (end of the overnight v1 run; for today's figures see "Current state" at the top)
 
 `npm run check-all` exit 0:
 
