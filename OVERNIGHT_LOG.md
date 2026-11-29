@@ -813,3 +813,38 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **688 tests**, initial JS **152.4 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 47 (fresh-eyes audit: licences, security, platform, docs, router)
+
+- **Licences: the font licences didn't ship.** The OFL texts were in `src/ui/fonts/`, but nothing copied them into the build. The OFL requires the licence to travel with every copy.
+- **Licences: no notices for the bundled libraries.** MIT (React, scheduler, valibot, workbox, the PWA registration code) requires the copyright and permission notice. Apache-2.0 (Dexie) requires the licence and its `NOTICE`. None of these shipped.
+- **The licence fix:**
+  - `scripts/notices.ts` (`npm run notices`) writes every runtime library's licence, verbatim, plus Dexie's NOTICE, to `public/licenses/third-party-notices.txt`, and copies both OFL texts beside it.
+  - These files are precached (`.txt` is now in the patterns) and linked from More → About.
+  - A test fails if the file is stale or misses a runtime dependency.
+  - The scan found no copyleft licence in anything that ships.
+- **The budget check now fails if any shipped file is missing from the service worker's precache.** Workbox skips files over its size cap with only a build warning, so offline they would be missing for good. The check was verified by taking `.txt` out of the patterns: it then names all three licence files.
+- **Tapping "Update" in one window could reload another window mid-workout.** The PWA plugin reloads every open window when the new version takes over. `onNeedReload` now marks a reload pending, and App reloads only when no workout is active, so a window with a workout reloads after it ends (ADR-016's promise, now true for every window).
+- **Docs claims that didn't match the code:**
+  - ADR-016 said a Trusted Types policy "ships". None exists; it now says so, and `RESEARCH.md`'s threat table marks it planned.
+  - ADR-012's rest ring "every frame" (it is 250 ms) and "chime unlocked on the Start tap" (it is any tap).
+  - Copy-bank counts: 356 lines.
+  - CREDITS' runtime list now includes scheduler, workbox-core, workbox-strategies, workbox-window and the PWA registration code.
+- **Mistyped links** (`#/progressx`, `#/plan/foo`, `#/plan?x=1`) showed Home but were titled and tabbed as the near-miss. Title and current tab now come from `screenOf`, the same exact matching the routes use.
+- **Imports accepted impossible dates** (`2024-99-99`, `2024-02-30`) and week flags that weren't a week start. One such flag kept "recovering" on for good. Dates must now be real days, and week flags must be week starts.
+- **Text cleaning** now also strips LRM, RLM, ALM and the Unicode line and paragraph separators.
+- `_headers` no longer lists the retired `interest-cohort` permission, and HSTS no longer opts into the preload list. That is a domain-wide commitment to make deliberately at deploy time.
+- **Checked clean:**
+  - **Assets:** every shipped asset is original or OFL.
+  - **Security and privacy:** a strict CSP, no HTML sinks, and no network requests or trackers.
+  - **Import parsing:** size caps, prototype stripping, and linear regexes.
+  - **Platform code:** wake lock, persistence, haptics, and download.
+  - **Manifest and offline:** the manifest and icons are valid, and the precache is complete.
+- **Recorded, not changed:**
+  - `.vite/manifest.json` (source paths) is in `dist`: the budget script reads it, so the deploy config should exclude it.
+  - The offline end-to-end test only reloads after everything was fetched online.
+  - The rest timer re-renders the Workout screen 4 times a second; the cost is small.
+  - Progress reads the whole sets table.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **694 tests**, initial JS **152.6 / 160 KB**, precache **888.7 KB**, **6/6** end-to-end tests.

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { installGhostGuard } from '../platform/ghostGuard.ts'
 import { installAudioUnlock } from '../platform/sound.ts'
-import { announceUpdate } from '../platform/pwaStore.ts'
+import { announceUpdate, requestReload } from '../platform/pwaStore.ts'
 import { App } from './App.tsx'
 
 // Prompt-to-update (ADR-016): a new version waits until the user taps "Update", so a workout
@@ -16,6 +16,8 @@ const updateSW = registerSW({
       void updateSW(true)
     })
   },
+  // Instead of the plugin reloading every open window at once (one may be mid-workout).
+  onNeedReload: requestReload,
 })
 
 installGhostGuard()

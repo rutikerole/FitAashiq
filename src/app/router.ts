@@ -40,3 +40,24 @@ export function match(pattern: string, path: string): Record<string, string> | n
   }
   return params
 }
+
+/**
+ * The page title and the current tab for a path, by the same exact matching the routes use.
+ * Prefix matching named "#/progressx" (which shows Home) "Progress" and lit its tab (pass 47).
+ */
+export function screenOf(path: string): { title: string; tab: string | null } {
+  if (path === '/onboarding') return { title: 'Your details', tab: null }
+  if (path === '/more') return { title: 'More', tab: '/more' }
+  if (path === '/workout') return { title: 'Workout', tab: null }
+  if (match('/summary/:id', path)) return { title: 'Summary', tab: null }
+  if (path === '/plan/ready') return { title: 'Your plan', tab: null }
+  if (path === '/plan/why') return { title: 'Why this plan', tab: '/plan' }
+  if (path === '/plan') return { title: 'Plan', tab: '/plan' }
+  if (
+    path === '/progress' ||
+    match('/progress/exercise/:id', path) ||
+    match('/progress/session/:id', path)
+  )
+    return { title: 'Progress', tab: '/progress' }
+  return { title: 'Aaj', tab: '/' }
+}

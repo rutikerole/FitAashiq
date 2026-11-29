@@ -2,7 +2,7 @@
 // Reads Vite's build manifest, measures what a cold start must download, and
 // exits non-zero when any budget is exceeded. Run after `vite build`.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 interface Chunk {
@@ -63,9 +63,19 @@ const walk = (dir: string) => {
 walk(dist)
 const fonts = files.filter((f) => f.endsWith('.woff2'))
 const fontBytes = fonts.reduce((s, f) => s + statSync(f).size, 0)
-const precache = files
-  .filter((f) => /\.(js|css|html|svg|png|woff2|webmanifest)$/.test(f))
-  .reduce((s, f) => s + statSync(f).size, 0)
+const shipped = files.filter((f) => /\.(js|css|html|svg|png|woff2|webmanifest|txt)$/.test(f))
+const precache = shipped.reduce((s, f) => s + statSync(f).size, 0)
+
+// Workbox skips a file over its size cap with only a build warning: offline it would then be
+// missing for good. Every shipped file must be in the service worker's precache list.
+const sw = readFileSync(join(dist, 'sw.js'), 'utf8')
+const missing = shipped
+  .map((f) => relative(dist, f).split(sep).join('/'))
+  .filter((url) => url !== 'sw.js' && !sw.includes(`"${url}"`) && !sw.includes(`'${url}'`))
+if (missing.length > 0) {
+  console.error(`not precached (offline they would be missing): ${missing.join(', ')}`)
+  process.exit(1)
+}
 
 const rows: [string, number, number, (n: number) => string][] = [
   ['Initial JS (gzip)', initialJs, BUDGET.initialJsGzip, kb],

@@ -1683,7 +1683,7 @@ DPDP is cheap in v1 if nothing leaves the device. It becomes real work once ther
 | # | Threat | STRIDE | Likelihood | Mitigations |
 |---|---|---|---|---|
 | T1 | Compromised hosting, CI or DNS ships a malicious `index.html`/`sw.js` that reads all users' IndexedDB | T, I | Low, total impact | 2FA; CI-only deploys from a protected branch; registrar lock; `npm ci`; kill-switch SW. A CSP can't help because the attacker replaces it. |
-| T2 | XSS through an imported or shared backup, the nickname, or copy tokens | T, I, E | Medium | React escaping, no HTML sinks, strict schema, CSP, Trusted Types |
+| T2 | XSS through an imported or shared backup, the nickname, or copy tokens | T, I, E | Medium | React escaping, no HTML sinks, strict schema, CSP, Trusted Types (planned; not in v1, see DECISIONS ADR-016) |
 | T3 | Shared or family phone | I, T | **High in India** | Discreet health display, delete-all |
 | T4 | Compromised npm package (runtime, or a build plugin writing into `dist`) | T, I | Medium | §3; no third-party runtime code. `connect-src 'self'` stops fetch exfiltration, not navigation. |
 | T5 | Malicious browser extension (mostly desktop; Android availability **[U]**) | I | Low–medium | Nothing in-app (encryption doesn't help); mention in help |

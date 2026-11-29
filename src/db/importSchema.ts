@@ -1,6 +1,7 @@
 // Strict schema for backup files (ADR-015/016). Unknown keys are rejected, every number has a
 // range, every string a length cap, every enum an exact list. Loaded lazily (import flow only).
 import * as v from 'valibot'
+import { dayKey, parseDayKey, weekKey } from '../core/dates.ts'
 import { REGION_IDS } from '../core/data/regions.ts'
 import { hasExercise } from '../core/engine/candidates.ts'
 
@@ -255,14 +256,26 @@ const setSchema = v.strictObject({
   doneAt: ts,
 })
 
+/** A real local calendar day ('2024-99-99' has the shape but is not one). */
+const day = v.pipe(
+  v.string(),
+  v.regex(/^\d{4}-\d{2}-\d{2}$/),
+  v.check((s) => dayKey(parseDayKey(s)) === s, 'Not a real date'),
+)
+
 const bodyweightSchema = v.strictObject({
-  date: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/)),
+  date: day,
   kg: num(25, 300),
   at: ts,
 })
 
 const weekFlagSchema = v.strictObject({
-  week: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/)),
+  // The key of a week's first day, as weekKey writes it: anything else would never match a
+  // week, or (compared as text) stay "the latest" for good.
+  week: v.pipe(
+    day,
+    v.check((s) => weekKey(parseDayKey(s)) === s, 'Not the start of a week'),
+  ),
   reason: v.picklist(['sick', 'injured', 'travel']),
 })
 

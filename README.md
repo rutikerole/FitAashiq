@@ -52,7 +52,7 @@ E2E and screenshots use your installed Google Chrome (`channel: 'chrome'`). If y
 ## Layout
 
 ```
-src/core/      pure TypeScript: engine, data (regions, 168 exercises, 355 copy lines), stats, copy rotation
+src/core/      pure TypeScript: engine, data (regions, 168 exercises, 356 copy lines), stats, copy rotation
 src/db/        Dexie schema, repository, backup import/export
 src/platform/  haptics, wake lock, sound, storage persistence
 src/ui/        design tokens, components, muscle map, exercise demo rig

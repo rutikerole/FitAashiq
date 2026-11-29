@@ -46,7 +46,8 @@ export default defineConfig({
       injectRegister: false,
       manifest: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        // .txt: the licences in public/licenses/ must be readable offline too.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,txt}'],
         maximumFileSizeToCacheInBytes: 400 * 1024,
       },
       devOptions: { enabled: false },

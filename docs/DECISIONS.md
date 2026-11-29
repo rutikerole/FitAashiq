@@ -140,9 +140,9 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
 ## ADR-012 · Rest timer: end-timestamp, wake lock, honest limits
 
 - **Decision.**
-  - Rest auto-starts on Set done. `restEndsAt` is persisted, and the ring is computed from `Date.now()` on every frame and on `visibilitychange`.
+  - Rest auto-starts on Set done. `restEndsAt` is persisted, and the ring is recomputed from `Date.now()` every 250 ms and on `visibilitychange`, so it is right after a sleep or a tab switch.
   - Controls are −15 / +15 / Skip. After zero the timer counts overtime upwards.
-  - The Screen Wake Lock is held during workouts. At zero it vibrates (Android) and plays an optional Web Audio chime unlocked on the Start tap.
+  - The Screen Wake Lock is held during workouts. At zero it vibrates (Android) and plays an optional Web Audio chime. Audio unlocks on any tap or key press while sound is on (pass 42–43: the Start tap alone missed reloads and sound switched on later).
   - No push notifications in v1: offline PWAs cannot schedule local notifications reliably (§C.4, §F.1).
 
 ## ADR-013 · Routing: a hand-written hash router (~40 lines)
@@ -178,7 +178,7 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
 - **Import hardening.** A 10 MB cap, a reviver that strips `__proto__` / `constructor` / `prototype`, strict schemas, bidi/control-character stripping, and a replace-all inside one transaction with confirmation.
 - **Copy-bank test.** It fails on any markup or URL in the copy.
 - **Service worker.** Prompt-to-update, so the app never reloads mid-workout. Same-origin GET only.
-- **Trusted Types.** The policy ships in the app but is **not enforced in v1**. The service-worker registration path through vite-plugin-pwa needs an E2E run under enforcement first. Recorded as a follow-up, not silently skipped.
+- **Trusted Types.** **Not implemented in v1:** no policy exists yet, in the code or in the CSP. (An earlier version of this line said a policy shipped; pass 47 found none.) The app has no HTML sinks, and lint bans `innerHTML`, `eval` and `new Function`, so the CSP and React's escaping are the protection today. Enforcing Trusted Types needs the service-worker registration through vite-plugin-pwa tested under enforcement first. Recorded as a follow-up, not silently skipped.
 - **Supply chain.** An `.npmrc` with `save-exact`, the lockfile, `npm ci`, `npm audit --omit=dev` and `npm audit signatures`.
 
 ## ADR-017 · Tooling

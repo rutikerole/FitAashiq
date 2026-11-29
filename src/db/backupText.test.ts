@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
+import { addDays, dayKey, parseDayKey, weekKey } from '../core/dates.ts'
+import { cleanNickname } from '../core/text.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
-import { exportChecked, importBackup } from './backup.ts'
+import { exportChecked, exportData, importBackup } from './backup.ts'
 import { openDb, type AppDB } from './db.ts'
 import { saveProfileAndPlan } from './repo.ts'
 
@@ -27,4 +29,29 @@ test('a backup that passes its check restores, even with letters that grow under
   const r = await importBackup(JSON.stringify(checked.data), b)
   expect(r.ok ? 'ok' : r).toBe('ok')
   expect((await b.profile.get('me'))?.nickname).toBe('क़'.repeat(15))
+})
+
+test('an import with impossible dates, or a week flag that is not a week start, is refused', async () => {
+  const a = fresh()
+  await saveProfileAndPlan(makeProfile({}), a, T0)
+  const file = await exportData(a, T0)
+  const monday = weekKey(T0)
+  const withData = (patch: Record<string, unknown>) =>
+    JSON.stringify({ ...file, data: { ...file.data, ...patch } })
+  const ok = await importBackup(
+    withData({ weekFlags: [{ week: monday, reason: 'sick' }] }),
+    fresh(),
+  )
+  expect(ok.ok).toBe(true)
+  for (const bad of [
+    { weekFlags: [{ week: '2024-99-99', reason: 'sick' }] },
+    { weekFlags: [{ week: dayKey(addDays(parseDayKey(monday), 2)), reason: 'sick' }] }, // a Wednesday
+    { bodyweights: [{ date: '2024-02-30', kg: 70, at: T0 }] },
+  ])
+    expect((await importBackup(withData(bad), fresh())).ok).toBe(false)
+})
+
+test('invisible direction marks and line separators never reach a stored nickname', () => {
+  expect(cleanNickname('‎Rutu‏ ')).toBe('Rutu')
+  expect(cleanNickname('Ru؜tu')).toBe('Rutu')
 })

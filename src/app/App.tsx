@@ -13,7 +13,12 @@ import { Blocked } from '../modules/gym/screens/Blocked.tsx'
 import { Home } from '../modules/gym/screens/Home.tsx'
 import { armGhostGuard } from '../platform/ghostGuard.ts'
 import { setHapticsEnabled } from '../platform/haptics.ts'
-import { useUpdate } from '../platform/pwaStore.ts'
+import {
+  clearPendingReload,
+  reloadPage,
+  useReloadPending,
+  useUpdate,
+} from '../platform/pwaStore.ts'
 import { setSoundEnabled } from '../platform/sound.ts'
 import { Button } from '../ui/components/Button.tsx'
 import { TabBar } from '../ui/components/TabBar.tsx'
@@ -21,7 +26,7 @@ import { ToastProvider } from '../ui/components/Toast.tsx'
 import { AppContext, useApp, type AppData } from './context.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import styles from './App.module.css'
-import { match, navigate, usePath } from './router.ts'
+import { match, navigate, screenOf, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
 /**
@@ -122,21 +127,17 @@ export function App() {
   )
 }
 
-const TITLES: [string, string][] = [
-  ['/workout', 'Workout'],
-  ['/summary', 'Summary'],
-  ['/plan/why', 'Why this plan'],
-  ['/plan/ready', 'Your plan'],
-  ['/plan', 'Plan'],
-  ['/progress', 'Progress'],
-  ['/more', 'More'],
-  ['/onboarding', 'Your details'],
-]
-
 function Routes() {
   const path = usePath()
   const { profile, plan, active } = useApp()
   const update = useUpdate()
+  const reloadPending = useReloadPending()
+  // A new version took over in another window: reload onto it, but not during a workout.
+  useEffect(() => {
+    if (!reloadPending || active) return
+    clearPendingReload()
+    reloadPage()
+  }, [reloadPending, active])
   // Compared with the previous screen, not run on mount: the first screen of a launch replaces
   // nothing under a finger, and arming then ate the first tap on Welcome (it renders after the
   // data loads, inside the window). StrictMode-safe, like Sheet's stepKey.
@@ -153,8 +154,7 @@ function Routes() {
       armGhostGuard()
     }
     // Every route is a new page for assistive tech: name it and move focus to its heading.
-    const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
-    document.title = `${name} · FitAashiq`
+    document.title = `${screenOf(path).title} · FitAashiq`
     // Lazy screens may still be loading, and the first heading found can be the outgoing
     // screen's. So: focus the first heading found, then for a short while re-focus the current
     // heading whenever focus has fallen to <body> (never taking focus from anything else).
@@ -225,7 +225,7 @@ function Routes() {
           </Button>
         </div>
       ) : null}
-      {tabs ? <TabBar path={path} /> : null}
+      {tabs ? <TabBar current={screenOf(path).tab} /> : null}
     </>
   )
 }

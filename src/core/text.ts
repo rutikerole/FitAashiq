@@ -1,9 +1,11 @@
 // Text cleaning shared by everything that stores text and by the backup import (ADR-016): a
 // string saved by the app must read back identically after an export and an import.
 
-// C0/C1 controls (except tab/newline) and bidi overrides that can disguise text.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‪-‮⁦-⁩]/g
+// C0/C1 controls (except tab/newline), bidi overrides and marks (LRM, RLM, ALM) and the
+// Unicode line/paragraph separators: invisible characters that can disguise or break text.
+const UNSAFE_CHARS =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029‪-‮⁦-⁩]/g
 
 /** NFC, without unsafe characters, trimmed. Idempotent. */
 export function cleanText(s: string): string {

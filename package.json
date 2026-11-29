@@ -19,7 +19,8 @@
     "screens": "playwright test e2e/screens.spec.ts",
     "icons": "node scripts/make-icons.ts",
     "audit:prod": "npm audit --omit=dev && npm audit signatures",
-    "check-all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run budget && npm run test:e2e"
+    "check-all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run budget && npm run test:e2e",
+    "notices": "node --experimental-strip-types scripts/notices.ts"
   },
   "dependencies": {
     "dexie": "4.4.7",

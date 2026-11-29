@@ -8,8 +8,9 @@ const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/more', label: 'More', icon: 'grid' },
 ]
 
-export function TabBar({ path }: { path: string }) {
-  const active = (p: string) => (p === '/' ? path === '/' : path.startsWith(p))
+/** `current`: the tab of the screen actually shown (router's `screenOf`), or null for none. */
+export function TabBar({ current }: { current: string | null }) {
+  const active = (p: string) => p === current
   return (
     <nav className={styles.bar} aria-label="Main">
       {TABS.map((t) => (

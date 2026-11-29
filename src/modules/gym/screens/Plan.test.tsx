@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../../app/App.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
@@ -107,4 +107,38 @@ test('in a deload week, Home previews the lighter session the workout will reall
   if (!first) throw new Error('empty day')
   const row = screen.getByText(exercise(first.exerciseId).name, { exact: false }).closest('li')
   expect(row?.textContent).toMatch(new RegExp(`^${String(Math.ceil(first.sets / 2))}×`))
+})
+
+test('a new version taking over never reloads a window mid-workout; it reloads after', async () => {
+  const pwa = await import('../../../platform/pwaStore.ts')
+  const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
+  const profile = makeProfile({ nickname: 'Rutu' })
+  const plan = await saveProfileAndPlan(profile)
+  const session = await startSession({ plan, profile, units: 'metric' })
+  window.location.hash = '#/workout'
+  render(<App />)
+  await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+  act(() => {
+    pwa.requestReload() // another window tapped "Update"
+  })
+  await new Promise((r) => setTimeout(r, 200))
+  expect(reload).not.toHaveBeenCalled()
+  const { discardSession } = await import('../../../db/repo.ts')
+  await discardSession(session.id)
+  await waitFor(() => {
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+  reload.mockRestore()
+})
+
+test('"#/progressx" shows Home and says so: page title and current tab are Home\'s', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  window.location.hash = '#/progressx'
+  render(<App />)
+  await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+  await waitFor(() => {
+    expect(document.title).toBe('Aaj · FitAashiq')
+  })
+  expect(screen.getByRole('link', { name: /Progress/ }).getAttribute('aria-current')).toBeNull()
+  expect(screen.getByRole('link', { name: /Aaj/ }).getAttribute('aria-current')).toBe('page')
 })

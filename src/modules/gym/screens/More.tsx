@@ -314,6 +314,13 @@ export function More() {
             (SIL Open Font License). Every illustration, animation and line of copy is original. No
             trackers, no ads, no servers.
           </p>
+          <p className={styles.text}>
+            Built with open-source software:{' '}
+            <a href={`${import.meta.env.BASE_URL}licenses/third-party-notices.txt`}>
+              licences and notices
+            </a>
+            .
+          </p>
         </Card>
       </Section>
 
