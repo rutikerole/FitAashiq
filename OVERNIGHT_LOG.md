@@ -6,7 +6,7 @@ Newest phases are appended at the bottom.
 **Current state (kept up to date):**
 
 - **Branch:** `overnight/fitaashiq-v1`. `main` is the empty baseline. Nothing pushed or deployed.
-- **Verification:** 70 verification passes. Each finding was fixed with a test that fails without it, or recorded below. The latest results are at the end of this file.
+- **Verification:** 72 verification passes (two consecutive clean on `c6f237c`). Each finding was fixed with a test that fails without it, or recorded below. The latest results are at the end of this file.
 - **`npm run check-all`:** about 727 tests, 7 end-to-end specs (including an offline cold start), and initial JS of about 153.5 / 160 KB gzip.
 - **Open items:** see "What's blocked / needs a human" and "Next steps" below. Both are updated as the work goes on.
 
@@ -1273,3 +1273,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - A throwing `previewSession` reaches the error boundary rather than leaving the placeholder stuck (pass 67: dexie-react-hooks rethrows in render).
 
 `npm run check-all` exit 0: **727 tests**, initial JS **152.3 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification passes 71 and 72 (`c6f237c`): two consecutive clean passes, loop closed again
+
+- **Pass 71, code review: no bugs.**
+  - A discarded id can't return as active. `startSession` always uses a fresh UUID, and backups export and accept only `done` sessions.
+  - A failed discard hides nothing: the id is recorded only after the transaction commits.
+  - Every reader of `active` goes through `useApp`, so no consumer disagrees and no reload can fire during a real workout.
+  - There is no import cycle.
+  - The new test fails 3/3 with the fix disabled.
+  - Nits, left alone:
+    - Home's own discard sheet still relies on the live query. Passes 68, 70 and 72 saw no stale frame there.
+    - The Set is shared across test databases. All ids are UUIDs.
+- **Pass 72, throttled phone, built from a clean export: no bugs.**
+  - Discard flash: 0 frames in 8 runs, down from 3–4 per run.
+  - A new workout right after each of 3 discard kinds works: Resume, Plan and More, Finish.
+  - Two-build update after a discard: no reload during the new workout, and a reload 205–238 ms after Finish, in 3 scenarios. One of them is a new start inside the 1 s reload window.
+  - Two tabs: clean exit and handover.
+  - Flash recorder: 3/3 show a single state. Progression: 78/78.
+  - Sweeps clean, with 30/30 kills. The one `sweep-dt` 300 ms line is a deliberate tap and has been flaky across earlier passes.
