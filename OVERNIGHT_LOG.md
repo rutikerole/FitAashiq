@@ -936,3 +936,18 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **704 tests**, initial JS **152.9 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 52 (code review of `02aa52b`)
+
+- **If the Workout screen's own code was gone, the person was stuck.** They saw "Naya version" with a "Workout pe wapas" button that navigated to the page they were already on, so nothing happened. With no tab bar and no Update banner, the app had to be killed (no data lost).
+  - Fix: for the Workout screen, a missing chunk now reloads (once). Nothing of the workout lives in a tab before that screen has loaded, since every set is in the database, so a reload loses nothing and is the only way on.
+- **Whether a workout is running is now asked of the database when the load fails.** The flag set in an effect could still be unset on a cold start. That race let the old code reload mid-workout, and also made the first version of the Workout test pass by luck.
+- **The waiting screen could outlive the workout with the wrong text** if the one automatic reload had already been spent. Outside a workout it now says so and offers a Reload button the person controls, with no automatic loop.
+- **Checked clean:**
+  - The licence links are served the precached `.txt` by the service worker, not the app shell.
+  - The `Loaded` demo wrapper keeps a stable identity, and its pause control can't strand a paused demo.
+  - The caret condition is correct by construction.
+- **Recorded:** from an installed iOS app, `target="_blank"` opens Safari, which has its own storage. A licence link opened offline there may not load. This is unverified without a device; the files load offline inside the app's own context.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **706 tests**, **7/7** end-to-end tests.

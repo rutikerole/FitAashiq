@@ -37,28 +37,33 @@ import styles from './App.module.css'
 import { match, navigate, screenOf, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
-/** Kept current by Routes: a reload must never land in the middle of a workout (ADR-016). */
-let workoutRunning = false
-function setWorkoutRunning(running: boolean) {
-  workoutRunning = running
-}
-
 const RELOADED = 'fa-reloaded'
 
 /**
  * A lazily loaded screen. After an app update a tab still running the old code finds its chunks
  * gone: it reloads once onto the new version, but never during a workout (pass 49: leaving the
  * workout for Progress reloaded the page). Then the screen says so instead, and reloads itself
- * once the workout is over.
+ * once the workout is over. "During a workout" is asked of the database at that moment, not of
+ * a flag an effect may not have set yet (pass 52).
+ *
+ * `isWorkout`: the workout screen's own code. Nothing of the workout lives in this tab before it
+ * loads (every set is in the database), so a reload loses nothing, and it is the only way on: a
+ * waiting screen there would leave the person stuck (pass 52).
  */
-function screen<P extends object>(load: () => Promise<ComponentType<P>>) {
+function screen<P extends object>(
+  load: () => Promise<ComponentType<P>>,
+  { isWorkout = false }: { isWorkout?: boolean } = {},
+) {
   return lazy(async (): Promise<{ default: ComponentType<P> }> => {
     try {
       const component = await load()
       sessionStorage.removeItem(RELOADED)
       return { default: component }
     } catch (err) {
-      if (workoutRunning) return { default: NewVersionWaiting as ComponentType<P> }
+      const running = isWorkout
+        ? false
+        : (await getActiveSession().catch(() => undefined)) !== undefined
+      if (running) return { default: NewVersionWaiting as ComponentType<P> }
       if (!sessionStorage.getItem(RELOADED)) {
         sessionStorage.setItem(RELOADED, '1')
         reloadPage()
@@ -79,16 +84,35 @@ function NewVersionWaiting() {
   return (
     <main className={styles.waiting} aria-labelledby="new-version">
       <h1 id="new-version">Naya version aa gaya hai</h1>
-      <p>This screen opens after your workout, on the new version. Your workout is safe.</p>
-      <Button
-        size="lg"
-        block
-        onClick={() => {
-          navigate('/workout')
-        }}
-      >
-        Workout pe wapas
-      </Button>
+      {active ? (
+        <>
+          <p>This screen opens after your workout, on the new version. Your workout is safe.</p>
+          <Button
+            size="lg"
+            block
+            onClick={() => {
+              navigate('/workout')
+            }}
+          >
+            Workout pe wapas
+          </Button>
+        </>
+      ) : (
+        <>
+          {/* Reached only if the automatic reload already happened once: the person decides. */}
+          <p>Reload to open this screen on the new version. Everything you logged is saved.</p>
+          <Button
+            size="lg"
+            block
+            onClick={() => {
+              sessionStorage.removeItem(RELOADED)
+              reloadPage()
+            }}
+          >
+            Reload
+          </Button>
+        </>
+      )}
     </main>
   )
 }
@@ -106,7 +130,9 @@ const ExerciseDetail = screen(() =>
   import('../modules/gym/screens/ExerciseDetail.tsx').then((m) => m.ExerciseDetail),
 )
 const PlanScreen = screen(() => import('../modules/gym/screens/Plan.tsx').then((m) => m.PlanScreen))
-const Workout = screen(() => import('../modules/gym/screens/Workout.tsx').then((m) => m.Workout))
+const Workout = screen(() => import('../modules/gym/screens/Workout.tsx').then((m) => m.Workout), {
+  isWorkout: true,
+})
 const More = screen(() => import('../modules/gym/screens/More.tsx').then((m) => m.More))
 
 export function App() {
@@ -161,9 +187,6 @@ function Routes() {
   const path = usePath()
   const { profile, plan, active } = useApp()
   const update = useUpdate()
-  useEffect(() => {
-    setWorkoutRunning(active !== undefined)
-  }, [active])
   const reloadPending = useReloadPending()
   // A new version took over in another window: reload onto it, but not during a workout.
   useEffect(() => {
