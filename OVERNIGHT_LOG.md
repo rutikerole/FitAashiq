@@ -1111,3 +1111,19 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **Kept as is:** Progress reads every logged set because records need every set; it stays small after years of training. Also kept as is: iOS standalone licence links opened offline, which need a device to check.
 
 `npm run check-all` exit 0: **716 tests**, initial JS **153.3 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 61 (code review of `f5fa1ad`): no bugs
+
+- **Checked:**
+  - `buildItems` is character-for-character the old `startSession` body, so Start is unchanged.
+  - The preview equals the started workout from the same state.
+  - Home doesn't re-query constantly.
+  - A Plan swap reaches the preview.
+  - The manifest plugin works for an absolute `outDir`, and the service worker never needed the manifest.
+- **One perf note, fixed:** `exerciseHistory(id, 2)` read every set and session of an exercise before taking the newest two. That costs about 9 ms per 1,000 sets (about 300 ms on 32,000) on every Home preview and workout start, growing with years of training.
+  - **Fix:** it now reads newest-first, 200 sets at a time, and stops once enough complete sessions are in. A session is complete once an older one's set appears.
+  - **Equivalence:** a fuzz compares it with the old implementation, kept verbatim in the test, on random histories. Sessions are big enough to straddle pages, and up to 80% of them are deload sessions to force deep reads. It catches a mutant that judges a session before its last page (checked).
+  - **Speed:** a long-history test requires it to be at least 4× faster than reading everything. It fails on the old code.
+- The budget script now checks for `dist/.vite` before reading the manifest, so an old `dist` gets the clear message instead of a raw ENOENT.
+
+`npm run check-all` exit 0: **718 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.

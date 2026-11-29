@@ -332,7 +332,7 @@ export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
 
 // ---------- History ----------
 /** The plain-word effort a RIR was recorded from (EFFORT_RIR in reverse), if it was one. */
-function effortFromRir(rir: number | null): Effort | null {
+export function effortFromRir(rir: number | null): Effort | null {
   const hit = (Object.entries(EFFORT_RIR) as [Effort, number][]).find(([, r]) => r === rir)
   return hit ? hit[0] : null
 }
@@ -343,36 +343,49 @@ export async function exerciseHistory(
   limit: number,
   d: AppDB = defaultDb,
 ): Promise<ExerciseSession[]> {
-  const sets = await d.sets
+  // Newest first, a page at a time, stopping once `limit` usable sessions are complete: reading
+  // every set of a lifted-for-years exercise (32,000 sets: ~300 ms) on each Home preview and
+  // workout start was the cost (pass 61). A session's sets are contiguous in time, so a session
+  // is complete once a set of an older one appears, or the sets run out.
+  const PAGE = 200
+  const newest = d.sets
     .where('[exerciseId+doneAt]')
     .between([exerciseId, -Infinity], [exerciseId, Infinity])
     .reverse()
-    .toArray()
   const order: string[] = []
   const bySession = new Map<string, SetLog[]>()
-  for (const s of sets) {
-    if (s.kind !== 'work') continue
-    if (!bySession.has(s.sessionId)) {
-      order.push(s.sessionId)
-      bySession.set(s.sessionId, [])
-    }
-    bySession.get(s.sessionId)?.push(s)
-  }
-  const sessions = await d.sessions.bulkGet(order)
   const out: ExerciseSession[] = []
-  for (const [i, id] of order.entries()) {
-    const session = sessions[i]
-    // Deload weeks are deliberately light: they must not become the next block's baseline.
-    if (session?.status !== 'done' || session.deload) continue
-    const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
-    const slotId = logged[0]?.slotId ?? ''
-    // Per-exercise rating; very old sessions may only have the RIR on the last set.
-    const effort =
-      effortOf(session, slotId, exerciseId) ?? effortFromRir(logged[logged.length - 1]?.rir ?? null)
-    out.push({ at: session.startedAt, sets: logged, effort })
-    if (out.length >= limit) break
+  let judged = 0 // sessions in `order` already accepted or skipped
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await newest.clone().offset(offset).limit(PAGE).toArray()
+    for (const s of page) {
+      if (s.kind !== 'work') continue
+      if (!bySession.has(s.sessionId)) {
+        order.push(s.sessionId)
+        bySession.set(s.sessionId, [])
+      }
+      bySession.get(s.sessionId)?.push(s)
+    }
+    const end = page.length < PAGE
+    const complete = end ? order.length : order.length - 1 // the last may continue next page
+    const ids = order.slice(judged, complete)
+    const sessions = await d.sessions.bulkGet(ids)
+    for (const [i, id] of ids.entries()) {
+      judged += 1
+      const session = sessions[i]
+      // Deload weeks are deliberately light: they must not become the next block's baseline.
+      if (session?.status !== 'done' || session.deload) continue
+      const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
+      const slotId = logged[0]?.slotId ?? ''
+      // Per-exercise rating; very old sessions may only have the RIR on the last set.
+      const effort =
+        effortOf(session, slotId, exerciseId) ??
+        effortFromRir(logged[logged.length - 1]?.rir ?? null)
+      out.push({ at: session.startedAt, sets: logged, effort })
+      if (out.length >= limit) return out
+    }
+    if (end) return out
   }
-  return out
 }
 
 /**

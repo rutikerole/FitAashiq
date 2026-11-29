@@ -24,6 +24,11 @@ const BUDGET = {
 }
 
 const dist = 'dist'
+// Source paths must never be deployable: the build manifest belongs in dist-meta, not dist.
+if (existsSync(join(dist, '.vite'))) {
+  console.error('dist/.vite exists: the build manifest would be deployed (see vite.config.ts)')
+  process.exit(1)
+}
 // Moved out of dist at build time (vite.config.ts), so a deploy can't publish source paths.
 const manifest = JSON.parse(readFileSync(join(`${dist}-meta`, 'manifest.json'), 'utf8')) as Record<
   string,
@@ -52,11 +57,6 @@ const lazy = Object.entries(manifest)
   .filter(([k, c]) => !initial.has(k) && c.file.endsWith('.js'))
   .map(([, c]) => ({ file: c.file, size: gz(c.file) }))
 
-// Source paths must never be deployable: the build manifest belongs in dist-meta, not dist.
-if (existsSync(join(dist, '.vite'))) {
-  console.error('dist/.vite exists: the build manifest would be deployed (see vite.config.ts)')
-  process.exit(1)
-}
 const files: string[] = []
 const walk = (dir: string) => {
   for (const name of readdirSync(dir)) {
