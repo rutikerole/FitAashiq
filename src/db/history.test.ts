@@ -49,7 +49,14 @@ async function reference(exerciseId: string, limit: number, d: AppDB) {
 }
 
 /** A random history: sessions in time order, each logging warm-ups and work sets for 1–3 lifts. */
-async function seed(d: AppDB, sessions: number, rand: () => number, setsPer = 4, skipShare = 0.15) {
+async function seed(
+  d: AppDB,
+  sessions: number,
+  rand: () => number,
+  setsPer = 4,
+  skipShare = 0.15,
+  clockJumps = 0,
+) {
   const lifts = ['leg-press', 'barbell-bench-press', 'lat-pulldown']
   const rows: SessionRow[] = []
   const sets: SetLog[] = []
@@ -93,7 +100,10 @@ async function seed(d: AppDB, sessions: number, rand: () => number, setsPer = 4,
           reps: 8,
           sec: null,
           rir: rand() < 0.5 ? 2 : null,
-          doneAt: t + order * 60_000,
+          // A phone clock wrong by a year, fixed mid-workout: this session's first sets sit far
+          // from its last ones, among other sessions' (pass 62).
+          doneAt:
+            t + order * 60_000 + (rand() < clockJumps && j < setsPer / 2 ? 365 * 86_400_000 : 0),
         })
     }
     t += 2 * 86_400_000
@@ -109,7 +119,14 @@ test('paged history returns exactly what reading everything returned, on random 
     const d = fresh()
     // Sessions big enough (up to ~150 sets of one lift) that the 200-set pages split them, and
     // many skipped (deload) sessions so the read must go several pages deep.
-    await seed(d, 4 + Math.floor(rand() * 20), rand, 4 + Math.floor(rand() * 120), rand() * 0.8)
+    await seed(
+      d,
+      4 + Math.floor(rand() * 20),
+      rand,
+      4 + Math.floor(rand() * 120),
+      rand() * 0.8,
+      0.1,
+    )
     for (const lift of ['leg-press', 'barbell-bench-press', 'lat-pulldown'])
       for (const limit of [1, 2, 3, 5])
         expect(await exerciseHistory(lift, limit, d)).toEqual(await reference(lift, limit, d))
@@ -121,12 +138,60 @@ test('on a long history it reads only what it needs (much faster than reading ev
   const rand = () => (x = (x * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
   const d = fresh()
   await seed(d, 700, rand, 8) // ~12,000 sets
-  const time = async (f: () => Promise<unknown>) => {
-    const t0 = performance.now()
-    for (let i = 0; i < 3; i++) await f()
-    return performance.now() - t0
+  // Best of 5 per side: a GC pause or a busy machine can only make a run slower, never faster,
+  // so the minimum measures the code, not the moment (pass 62: a 6 ms side is easy to disturb).
+  const best = async (f: () => Promise<unknown>) => {
+    let min = Infinity
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now()
+      await f()
+      min = Math.min(min, performance.now() - t0)
+    }
+    return min
   }
-  const paged = await time(() => exerciseHistory('leg-press', 2, d))
-  const full = await time(() => reference('leg-press', 2, d))
+  // Warm both up first: the fast side is only milliseconds, and a cold first run would decide it.
+  await exerciseHistory('leg-press', 2, d)
+  await reference('leg-press', 2, d)
+  const paged = await best(() => exerciseHistory('leg-press', 2, d))
+  const full = await best(() => reference('leg-press', 2, d))
   expect(paged * 4).toBeLessThan(full)
 }, 180_000)
+
+test('a clock fixed mid-workout splits a session in time; its history still has every set', async () => {
+  const d = fresh()
+  let x = 99
+  const rand = () => (x = (x * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+  await seed(d, 70, rand, 6, 0.1, 0.3)
+  for (const limit of [1, 2, 5, 100])
+    expect(await exerciseHistory('leg-press', limit, d)).toEqual(
+      await reference('leg-press', limit, d),
+    )
+})
+
+test('a set logged or a workout discarded during a read never shifts what it returns', async () => {
+  const d = fresh()
+  let x = 3
+  const rand = () => (x = (x * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+  await seed(d, 80, rand, 60, 0.9) // most sessions skipped: the read goes many pages deep
+  const before = await reference('leg-press', 2, d)
+  const reading = exerciseHistory('leg-press', 2, d)
+  // Another tab writes while the read is under way.
+  const writing = Promise.all([
+    d.sets.add({
+      id: 'late',
+      sessionId: 's0',
+      exerciseId: 'leg-press',
+      slotId: 'slot-0',
+      order: 999,
+      kind: 'work',
+      kg: 99,
+      reps: 1,
+      sec: null,
+      rir: null,
+      doneAt: Date.UTC(2030, 0, 1),
+    }),
+    d.sets.where('sessionId').equals('s5').delete(),
+  ])
+  const [got] = await Promise.all([reading, writing])
+  expect(got).toEqual(before) // one consistent snapshot, from before the writes
+})

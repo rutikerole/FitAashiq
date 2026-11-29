@@ -1127,3 +1127,26 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - The budget script now checks for `dist/.vite` before reading the manifest, so an old `dist` gets the clear message instead of a raw ENOENT.
 
 `npm run check-all` exit 0: **718 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.
+
+### Verification pass 62 (code review of `ff3571e`): my paged history had three bugs
+
+- **The paged `exerciseHistory` assumed a session's sets are contiguous in time and paged by offset across separate reads.** Pass 62 broke it three ways, each confirmed against the old full read:
+  - **A phone clock fixed mid-workout split a session.** The next weight came from 3 of 5 sets and a missing effort. With a high limit, late sets were appended to an array already returned and sorted.
+  - **A set logged in another tab between pages shifted the offsets,** so a set came back twice.
+  - **A workout discarded between pages shifted them the other way,** so sets were skipped.
+- **Fixed by dropping the assumption, not patching it.** The paging now runs inside one read transaction, so no write can shift it, and it only finds which sessions, in the order the full read gave them (by each session's newest set). Each chosen session's sets are then loaded whole, by session id.
+  - **Tests:**
+    - The fuzz now jumps the clock mid-session, so sets interleave.
+    - Pass 62's clock scenario is a test with limits 1, 2, 5 and 100.
+    - A set is added and a workout discarded while a read runs; the result must be the snapshot from before.
+    - All three fail on the previous paged version.
+  - **The speed test** now warms up and takes the best of 5 runs per side, so a pause can't decide it. 6 of 6 runs passed at about 12× (5.5 ms vs 65 ms).
+- **Confirmed impossible or harmless:**
+  - two active sessions;
+  - `updateSet` changing `doneAt` (it never does);
+  - import merging (it replaces everything);
+  - `addExtraSet` writing sets;
+  - `doneAt` ties (the page order is stable).
+- The budget guard reorder is correct.
+
+`npm run check-all` exit 0: **720 tests**, initial JS **153.3 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.

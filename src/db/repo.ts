@@ -343,49 +343,50 @@ export async function exerciseHistory(
   limit: number,
   d: AppDB = defaultDb,
 ): Promise<ExerciseSession[]> {
-  // Newest first, a page at a time, stopping once `limit` usable sessions are complete: reading
-  // every set of a lifted-for-years exercise (32,000 sets: ~300 ms) on each Home preview and
-  // workout start was the cost (pass 61). A session's sets are contiguous in time, so a session
-  // is complete once a set of an older one appears, or the sets run out.
+  // Reading every set of a lifted-for-years exercise (32,000 sets: ~300 ms) on each Home preview
+  // and workout start was the cost (pass 61). So the newest sets are read a page at a time only to
+  // find the sessions, in the order the full read gave them (by their newest set); each chosen
+  // session's sets are then loaded whole, by session. A session's sets need not be together in
+  // time (a clock fixed mid-workout splits them), and it all runs in one read transaction, so a
+  // set logged or discarded elsewhere can't shift a page (pass 62).
   const PAGE = 200
-  const newest = d.sets
-    .where('[exerciseId+doneAt]')
-    .between([exerciseId, -Infinity], [exerciseId, Infinity])
-    .reverse()
-  const order: string[] = []
-  const bySession = new Map<string, SetLog[]>()
-  const out: ExerciseSession[] = []
-  let judged = 0 // sessions in `order` already accepted or skipped
-  for (let offset = 0; ; offset += PAGE) {
-    const page = await newest.clone().offset(offset).limit(PAGE).toArray()
-    for (const s of page) {
-      if (s.kind !== 'work') continue
-      if (!bySession.has(s.sessionId)) {
-        order.push(s.sessionId)
-        bySession.set(s.sessionId, [])
+  return d.transaction('r', [d.sets, d.sessions], async () => {
+    const newest = d.sets
+      .where('[exerciseId+doneAt]')
+      .between([exerciseId, -Infinity], [exerciseId, Infinity])
+      .reverse()
+    const seen = new Set<string>()
+    const chosen: SessionRow[] = []
+    for (let offset = 0; chosen.length < limit; offset += PAGE) {
+      const page = await newest.clone().offset(offset).limit(PAGE).toArray()
+      const fresh: string[] = []
+      for (const s of page)
+        if (s.kind === 'work' && !seen.has(s.sessionId)) {
+          seen.add(s.sessionId)
+          fresh.push(s.sessionId)
+        }
+      for (const session of await d.sessions.bulkGet(fresh)) {
+        // Deload weeks are deliberately light: they must not become the next block's baseline.
+        if (session?.status !== 'done' || session.deload) continue
+        chosen.push(session)
+        if (chosen.length >= limit) break
       }
-      bySession.get(s.sessionId)?.push(s)
+      if (page.length < PAGE) break
     }
-    const end = page.length < PAGE
-    const complete = end ? order.length : order.length - 1 // the last may continue next page
-    const ids = order.slice(judged, complete)
-    const sessions = await d.sessions.bulkGet(ids)
-    for (const [i, id] of ids.entries()) {
-      judged += 1
-      const session = sessions[i]
-      // Deload weeks are deliberately light: they must not become the next block's baseline.
-      if (session?.status !== 'done' || session.deload) continue
-      const logged = (bySession.get(id) ?? []).sort((a, b) => a.order - b.order)
+    const out: ExerciseSession[] = []
+    for (const session of chosen) {
+      const logged = (await d.sets.where('sessionId').equals(session.id).toArray())
+        .filter((s) => s.exerciseId === exerciseId && s.kind === 'work')
+        .sort((a, b) => a.order - b.order)
       const slotId = logged[0]?.slotId ?? ''
       // Per-exercise rating; very old sessions may only have the RIR on the last set.
       const effort =
         effortOf(session, slotId, exerciseId) ??
         effortFromRir(logged[logged.length - 1]?.rir ?? null)
       out.push({ at: session.startedAt, sets: logged, effort })
-      if (out.length >= limit) return out
     }
-    if (end) return out
-  }
+    return out
+  })
 }
 
 /**
