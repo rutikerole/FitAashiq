@@ -4,7 +4,7 @@ import { cleanNickname } from '../core/text.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup } from './backup.ts'
 import { openDb, weekOf, type AppDB } from './db.ts'
-import { saveProfileAndPlan } from './repo.ts'
+import { pauseBlockedWeeks, pauseWeek, saveProfileAndPlan } from './repo.ts'
 
 const dbs: AppDB[] = []
 let n = 0
@@ -66,4 +66,26 @@ test("a pause written in the old (v1) shape by an old tab is read and exported i
   expect(checked.ok).toBe(true)
   if (checked.ok)
     expect(checked.data.data.weekFlags).toEqual([{ week: weekKey(T0), reason: 'sick' }])
+})
+
+test('a week an old tab paused in the v1 shape is one pause, not two: chosen, kept, exported once', async () => {
+  const a = fresh()
+  await saveProfileAndPlan(makeProfile({}), a, T0)
+  const old = a.table<{ week: number | string; reason: string }>('weekFlags')
+  await old.put({ week: T0, reason: 'travel' }) // an old tab, after the upgrade
+  // The automatic pause of blocked weeks keeps the person's own reason.
+  await pauseBlockedWeeks(T0, a, T0)
+  expect((await a.weekFlags.toArray()).map((f) => [weekOf(f), f.reason])).toEqual([
+    [weekKey(T0), 'travel'],
+  ])
+  // A new choice for that week replaces it rather than sitting beside it.
+  await pauseWeek('injured', a, T0)
+  expect((await a.weekFlags.toArray()).map((f) => [weekOf(f), f.reason])).toEqual([
+    [weekKey(T0), 'injured'],
+  ])
+  // And even with both rows present, the export lists the week once, today's row winning.
+  await old.put({ week: T0, reason: 'travel' })
+  const checked = await exportChecked(a, T0)
+  if (!checked.ok) throw new Error('export failed')
+  expect(checked.data.data.weekFlags).toEqual([{ week: weekKey(T0), reason: 'injured' }])
 })

@@ -33,6 +33,7 @@ import type { Units } from '../core/units.ts'
 import {
   db as defaultDb,
   DEFAULT_SETTINGS,
+  weekOf,
   type AppDB,
   type SessionItem,
   type SessionRow,
@@ -961,7 +962,13 @@ export async function pauseWeek(
   d: AppDB = defaultDb,
   now = Date.now(),
 ) {
-  await d.weekFlags.put({ week: weekKey(now), reason })
+  const week = weekKey(now)
+  await d.transaction('rw', [d.weekFlags], async () => {
+    // An old tab may have written this week in the v1 shape (a timestamp key): the person's new
+    // choice replaces it, rather than sitting beside it (ADR-003).
+    await d.weekFlags.filter((f) => typeof f.week !== 'string' && weekOf(f) === week).delete()
+    await d.weekFlags.put({ week, reason })
+  })
 }
 
 /**
@@ -975,7 +982,8 @@ export async function pauseBlockedWeeks(since: number, d: AppDB = defaultDb, now
   for (let t = weekStart(from); t <= now; t = addDays(t, 7)) weeks.add(weekKey(t))
   weeks.add(weekKey(now))
   await d.transaction('rw', [d.weekFlags], async () => {
-    const had = new Set((await d.weekFlags.bulkGet([...weeks])).flatMap((f) => (f ? [f.week] : [])))
+    // Read through weekOf: a pause an old tab wrote in the v1 shape still counts as chosen.
+    const had = new Set((await d.weekFlags.toArray()).map(weekOf))
     await d.weekFlags.bulkAdd(
       [...weeks].filter((w) => !had.has(w)).map((week) => ({ week, reason: 'sick' as const })),
     )

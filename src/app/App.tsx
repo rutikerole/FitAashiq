@@ -43,8 +43,8 @@ const RELOADED = 'fa-reloaded'
 /**
  * A lazily loaded screen. After an app update a tab still running the old code finds its chunks
  * gone: it reloads once onto the new version, but never during a workout (pass 49: leaving the
- * workout for Progress reloaded the page). Then the screen says so instead, and reloads itself
- * once the workout is over. "During a workout" is asked of the database at that moment, not of
+ * workout for Progress reloaded the page). Then the screen says so instead, and a reload is
+ * marked pending, which Routes does once no workout or onboarding is in progress. "During a workout" is asked of the database at that moment, not of
  * a flag an effect may not have set yet (pass 52).
  *
  * `isWorkout`: the workout screen's own code. Nothing of the workout lives in this tab before it
@@ -61,20 +61,21 @@ function screen<P extends object>(
       sessionStorage.removeItem(RELOADED)
       return { default: component }
     } catch (err) {
+      // Offline before the app was ever installed (no service worker yet), a reload would only
+      // show the browser's offline page, now or after the workout: never schedule one then.
+      const installed =
+        typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
+      const reloadable = navigator.onLine || installed
       const running = isWorkout
         ? false
         : (await getActiveSession().catch(() => undefined)) !== undefined
       if (running) {
         // This tab runs an old build: reload once the workout is over, wherever the person is
         // then (pass 51: after a discard they land on Home, which never noticed).
-        requestReload()
+        if (reloadable) requestReload()
         return { default: NewVersionWaiting as ComponentType<P> }
       }
-      // Offline before the app was ever installed (no service worker yet), a reload would only
-      // show the browser's offline page: stay in the app and let the error screen offer Reload.
-      const installed =
-        typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
-      if (!navigator.onLine && !installed) throw err
+      if (!reloadable) throw err
       if (!sessionStorage.getItem(RELOADED)) {
         sessionStorage.setItem(RELOADED, '1')
         reloadPage()
@@ -106,7 +107,8 @@ function NewVersionWaiting() {
         </>
       ) : (
         <>
-          {/* Reached only if the automatic reload already happened once: the person decides. */}
+          {/* After the workout, until the pending reload runs (a beat later, or after editing
+              details), or offline before install when none is pending: the person can reload. */}
           <p>Reload to open this screen on the new version. Everything you logged is saved.</p>
           <Button
             size="lg"

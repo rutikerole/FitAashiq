@@ -1019,3 +1019,21 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **One doc mismatch, fixed in code.** ADR-003 said reads accept v1's numeric week keys, but only the upgrader and the importer did. An old tab writing a pause after the upgrade would have been ignored by the streak, and would have made every later export fail its own check. `weekOf` now reads both shapes, and the streak, the "recovering" check and the export all go through it. A test writes a v1-shaped row and checks the export.
 
 `npm run check-all` exit 0: **711 tests**, **7/7** end-to-end tests.
+
+### Verification pass 56 (code review of `9a4d96e`)
+
+- **Pass 51's change broke pass 53's offline guard on the workout path.** A stale screen mid-workout requested a reload before the offline-before-install check. Offline and never installed, the reload after the workout then landed on the browser's offline page. The check now comes first: offline before install, no reload is ever scheduled, and after the workout the screen offers its Reload button.
+- **An old tab's v1-shaped pause row could sit beside today's row for the same week.** The person's chosen reason was shadowed, the export listed the week twice, and import silently kept one. Now:
+  - `pauseBlockedWeeks` reads through `weekOf`, so the old row counts as chosen.
+  - `pauseWeek` replaces an old-shaped row for that week.
+  - The export lists each week once, with today's row winning.
+- **Stale comments in `App.tsx` corrected.** The manual Reload button has a test again.
+- **Checked clean:**
+  - No reload mid-workout or mid-onboarding.
+  - No loop: the pending flag is in memory, and the once-guard catches a still-stale build.
+  - A reload can't land on the same stale build (`cleanupOutdatedCaches` plus `clients.claim`).
+  - Every week-flag reader goes through `weekOf`.
+  - The importer agrees with it.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **713 tests**, **7/7** end-to-end tests.

@@ -31,8 +31,15 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
       sessions,
       sets: sets.filter((s) => done.has(s.sessionId)),
       bodyweights,
-      // Any old-shaped (v1) pause row is written out in today's shape (ADR-003).
-      weekFlags: weekFlags.map((f) => ({ ...f, week: weekOf(f) })),
+      // Any old-shaped (v1) pause row is written out in today's shape, one per week: where an old
+      // tab's row sits beside today's for the same week, today's wins (ADR-003).
+      weekFlags: [
+        ...new Map(
+          [...weekFlags]
+            .sort((a, b) => Number(typeof a.week === 'string') - Number(typeof b.week === 'string'))
+            .map((f) => [weekOf(f), { ...f, week: weekOf(f) }]),
+        ).values(),
+      ],
     },
   }
   // The file holds exactly what an import of it will read (the import cleans every string), so
