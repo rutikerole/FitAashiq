@@ -1,3 +1,4 @@
+import fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { cleanNickname, cleanText, fitNickname, NICKNAME_MAX } from './text.ts'
 
@@ -19,4 +20,16 @@ test('a nickname is cut between visible characters, never inside one', () => {
   const family = '👨‍👩‍👧' // one visible character, 8 units
   expect(fitNickname('x'.repeat(25) + family)).toBe('x'.repeat(25))
   expect(fitNickname('Rutu ')).toBe('Rutu ')
+})
+
+test('cleaning is idempotent, even with a removed character between a letter and its accent', () => {
+  expect(cleanNickname('e‮́')).toBe('é') // é, composed
+  fc.assert(
+    fc.property(fc.string({ unit: 'binary' }), (s) => {
+      const once = cleanNickname(s)
+      expect(cleanNickname(once)).toBe(once)
+      expect(cleanText(once)).toBe(once) // what an import's reviver does to it
+    }),
+    { numRuns: 2000 },
+  )
 })

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../../../db/db.ts'
 import { useApp } from '../../../app/context.ts'
+import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
 import type { Moment } from '../../../core/copy/types.ts'
@@ -75,10 +76,7 @@ export function Home() {
       await startSession({ plan, profile, units: settings.units, ...opts })
     } catch (e) {
       setBusy(false) // the button must work again, not stay disabled
-      toast(
-        `Workout shuru nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`,
-        'plain',
-      )
+      toast(`Workout shuru nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
       return
     }
     navigate('/workout')

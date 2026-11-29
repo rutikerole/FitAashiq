@@ -659,3 +659,28 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **641 tests**, initial JS **150.6 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 41 (code review: engine confirmed; silent failures closed)
+
+- **The creation-order engine holds.**
+  - **Sweep:** 42,750 profiles and 153,150 plans across every volume step. That covers all goals and levels, 1–6 days, 30–90 min, every extras combination, and the injury, pregnancy, 70-year-old and teen modes.
+  - **Results:** 0 lost or changed slots, 0 duplicate ids, 0 days with the same exercise twice, 0 malformed superset pairs, and 0 days over budget.
+  - **Plan quality against the old display-order picks:** more main lifts sit on their best option (382,014 vs 379,298; 3,416 plans better, 660 worse). Accessories are 0.5% fewer on their first option.
+- **Action failures that were silent or left a stuck button:**
+  - **Import:** a failed run left "Replace my data" disabled with no message.
+  - **Delete all:** a failure gave no message.
+  - **Rebuilds:** Level up, "A doctor has cleared me" (More and Blocked) and "I'm better now" failed with no message. Level up and Blocked could also run twice on a double tap.
+  - **Onboarding's final save:** a failure left the button busy.
+  - **Plan swap:** a failure gave no message.
+  - **Backup date:** a failure to record it after a successful export gave no message.
+
+  Each now shows its reason and frees the button. As a backstop, every rejection nothing else handles (a rating, a rest change, a setting) is shown as a toast with its reason, never swallowed.
+
+- **The Plan screen's swap sheet offered an exercise another slot of the same day already had** (95 offers in 1,080 days). The day would then list it twice and the workout would quietly run something else. It now excludes them, as the workout's sheet already did.
+- **Text cleaning wasn't idempotent.** It normalised before stripping, so a stripped character between a letter and its accent left them uncomposed, and the restored nickname differed in bytes. It now strips first. A 2,000-run fast-check property covers cleaning twice and the import reviver.
+- **Recorded, not changed:**
+  - **Plans saved by engine 2** re-pick some unflagged defaults once, at their next rebuild (ADR-026). No engine-2 plan exists outside this branch: nothing was ever deployed.
+  - **Without `Intl.Segmenter`** (Firefox before 125), nicknames are cut by code point, so a ZWJ emoji at the limit can be split.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **646 tests**, initial JS **150.7 / 160 KB**, **6/6** end-to-end tests.

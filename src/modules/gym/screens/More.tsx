@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
+import { reasonOf } from '../../../app/errors.ts'
 import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyPicker } from '../../../app/useCopy.ts'
@@ -60,10 +61,7 @@ export function More() {
       checked = await exportChecked()
     } catch (e) {
       // E.g. the app updated in another tab and this tab's code can no longer load the checker.
-      toast(
-        `Backup nahi bana (${e instanceof Error ? e.message : String(e)}). Page reload karke phir try karo.`,
-        'plain',
-      )
+      toast(`Backup nahi bana (${reasonOf(e)}). Page reload karke phir try karo.`, 'plain')
       return false
     }
     if (!checked.ok) {
@@ -72,7 +70,12 @@ export function More() {
       return false
     }
     downloadText(backupFileName(), JSON.stringify(checked.data))
-    await updateSettings({ lastBackupAt: Date.now() })
+    try {
+      await updateSettings({ lastBackupAt: Date.now() })
+    } catch (e) {
+      toast(`Backup saved, but its date could not be recorded (${reasonOf(e)}).`, 'plain')
+      return true
+    }
     toast('Backup saved. It contains health info: keep it private.', 'plain')
     return true
   }
@@ -186,9 +189,14 @@ export function More() {
                   void rebuildPlan({
                     ...profile,
                     health: { ...profile.health, clearedAt: Date.now() },
-                  }).then(() => {
-                    toast('Noted. Plan updated to normal intensity.', 'plain')
-                  })
+                  }).then(
+                    () => {
+                      toast('Noted. Plan updated to normal intensity.', 'plain')
+                    },
+                    (e: unknown) => {
+                      toast(`Plan update nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+                    },
+                  )
                 }}
               >
                 A doctor has cleared me to exercise
@@ -306,10 +314,17 @@ export function More() {
             disabled={busy}
             onClick={() => {
               setBusy(true)
-              void deleteAllData().then(() => {
-                window.location.hash = '/'
-                window.location.reload()
-              })
+              void deleteAllData().then(
+                () => {
+                  window.location.hash = '/'
+                  window.location.reload()
+                },
+                (e: unknown) => {
+                  setBusy(false)
+                  setConfirm(null)
+                  toast(`Delete nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+                },
+              )
             }}
           >
             Yes, delete everything
@@ -344,18 +359,29 @@ export function More() {
             onClick={() => {
               if (confirm === null || confirm === 'delete') return
               setBusy(true)
-              void importBackup(confirm.text, undefined, confirm.size).then((r) => {
-                setBusy(false)
-                setConfirm(null)
-                if (r.ok) toast(`Backup restored: ${String(r.sessions)} workouts.`, 'plain')
-                else
+              void importBackup(confirm.text, undefined, confirm.size).then(
+                (r) => {
+                  setBusy(false)
+                  setConfirm(null)
+                  if (r.ok) toast(`Backup restored: ${String(r.sessions)} workouts.`, 'plain')
+                  else
+                    toast(
+                      r.reason === 'future_version'
+                        ? 'This backup is from a newer FitAashiq. Update the app first.'
+                        : 'This is not a valid FitAashiq backup. Nothing was changed.',
+                      'plain',
+                    )
+                },
+                (e: unknown) => {
+                  // The restore is one transaction: a failure leaves the old data in place.
+                  setBusy(false)
+                  setConfirm(null)
                   toast(
-                    r.reason === 'future_version'
-                      ? 'This backup is from a newer FitAashiq. Update the app first.'
-                      : 'This is not a valid FitAashiq backup. Nothing was changed.',
+                    `Import nahi hua (${reasonOf(e)}). Nothing was changed; reload and try again.`,
                     'plain',
                   )
-              })
+                },
+              )
             }}
           >
             Replace my data

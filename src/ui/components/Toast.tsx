@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { reasonOf } from '../../app/errors.ts'
 import { Icon } from './Icon.tsx'
 import { ToastContext, type Show, type ToastTone } from './toastContext.ts'
 import styles from './Toast.module.css'
@@ -20,6 +21,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, 3600)
   }, [])
   const value = useMemo(() => show, [show])
+  // The backstop for every write that has no handler of its own (a rating, a rest change, a
+  // setting): a failure is shown with its reason, never swallowed.
+  useEffect(() => {
+    const onRejection = (e: PromiseRejectionEvent) => {
+      show(`Kuch save nahi hua (${reasonOf(e.reason)}). Please try again.`, 'plain')
+    }
+    window.addEventListener('unhandledrejection', onRejection)
+    return () => {
+      window.removeEventListener('unhandledrejection', onRejection)
+    }
+  }, [show])
   return (
     <ToastContext value={value}>
       {children}

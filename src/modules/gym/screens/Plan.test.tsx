@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { beforeEach, expect, test } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../../../app/App.tsx'
+import { exercise } from '../../../core/engine/candidates.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
 import { db } from '../../../db/db.ts'
 import { deleteAllData, saveProfileAndPlan, startSession } from '../../../db/repo.ts'
@@ -23,4 +24,46 @@ test('an early deload waits until the workout in progress is finished', async ()
   )
   expect((deload as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getByText(/Workout chal raha hai: finish karo/)).toBeTruthy()
+})
+
+test('a plan swap never offers what another slot of the same day already has', async () => {
+  const profile = makeProfile({
+    nickname: 'Rutu',
+    goal: 'muscle',
+    experience: 'intermediate',
+    daysPerWeek: 4,
+    sessionMinutes: 60,
+    equipment: 'gym',
+  })
+  const plan = await saveProfileAndPlan(profile)
+  const slots = plan.days.flatMap((d) => d.slots.map((s) => ({ s, day: d })))
+  const index = slots.findIndex(
+    ({ s, day }) => day.slots.filter((x) => x.region === s.region).indexOf(s) === 1,
+  )
+  const second = slots[index]
+  if (!second) throw new Error('no day with two slots for one region')
+  const first = second.day.slots.find((x) => x.region === second.s.region)
+  if (!first) throw new Error('no first slot')
+  window.location.hash = '#/plan'
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Tumhara plan' }, { timeout: 5000 })
+  const buttons = document.querySelectorAll<HTMLElement>('main ul li button')
+  buttons[index]?.click()
+  const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 })
+  expect(dialog.textContent).toContain(exercise(second.s.exerciseId).name)
+  expect(dialog.textContent).not.toContain(exercise(first.exerciseId).name)
+})
+
+test('"I\'m better now" that fails to save says so and can be pressed again', async () => {
+  const profile = makeProfile({ nickname: 'Rutu' })
+  await saveProfileAndPlan({ ...profile, health: { ...profile.health, unwell: true } })
+  const repo = await import('../../../db/repo.ts')
+  const spy = vi.spyOn(repo, 'rebuildPlan').mockRejectedValueOnce(new Error('QuotaExceededError'))
+  window.location.hash = '#/'
+  render(<App />)
+  const better = await screen.findByRole('button', { name: 'I’m better now' }, { timeout: 5000 })
+  fireEvent.click(better)
+  await screen.findByText(/Plan update nahi hua \(QuotaExceededError\)/, {}, { timeout: 5000 })
+  expect((better as HTMLButtonElement).disabled).toBe(false)
+  spy.mockRestore()
 })

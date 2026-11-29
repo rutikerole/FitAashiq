@@ -1,16 +1,35 @@
+import { useState } from 'react'
 import { useApp } from '../../../app/context.ts'
+import { reasonOf } from '../../../app/errors.ts'
 import type { Blocker } from '../../../core/engine/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { rebuildPlan } from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Card, Screen } from '../../../ui/components/Layout.tsx'
+import { useToast } from '../../../ui/components/toastContext.ts'
 import { SAFETY } from '../safety.ts'
 import styles from './Why.module.css'
 
 /** Shown instead of a plan until the user attests medical clearance (ADR-010). No jokes here. */
 export function Blocked({ reason }: { reason: Blocker }) {
   const { profile } = useApp()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
   if (!profile) return null
+  // One rebuild per press (a double tap must not run two), and a failure is said, not swallowed.
+  const update = (next: typeof profile) => {
+    if (busy) return
+    setBusy(true)
+    void rebuildPlan(next).then(
+      () => {
+        setBusy(false)
+      },
+      (e: unknown) => {
+        setBusy(false)
+        toast(`Plan update nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+      },
+    )
+  }
   if (reason === 'unwell')
     return (
       <Screen label="Get well first">
@@ -21,8 +40,9 @@ export function Blocked({ reason }: { reason: Blocker }) {
         <Button
           size="lg"
           block
+          disabled={busy}
           onClick={() => {
-            void rebuildPlan({ ...profile, health: { ...profile.health, unwell: false } })
+            update({ ...profile, health: { ...profile.health, unwell: false } })
           }}
         >
           I’m better now
@@ -49,11 +69,9 @@ export function Blocked({ reason }: { reason: Blocker }) {
       <Button
         size="lg"
         block
+        disabled={busy}
         onClick={() => {
-          void rebuildPlan({
-            ...profile,
-            health: { ...profile.health, clearedAt: Date.now() },
-          })
+          update({ ...profile, health: { ...profile.health, clearedAt: Date.now() } })
         }}
       >
         A doctor has cleared me to exercise

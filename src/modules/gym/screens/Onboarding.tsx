@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { useApp } from '../../../app/context.ts'
+import { reasonOf } from '../../../app/errors.ts'
+import { useToast } from '../../../ui/components/toastContext.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
 import { MIN_AGE } from '../../../core/engine/context.ts'
@@ -120,6 +122,7 @@ function draftFrom(p: Profile | undefined, units: Units): Draft {
 
 export function Onboarding({ editing = false }: { editing?: boolean }) {
   const app = useApp()
+  const toast = useToast()
   const [d, setD] = useState<Draft>(() => draftFrom(app.profile, app.settings.units))
   const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
   // Each step replaces the screen under the finger (single-choice steps advance by themselves):
@@ -186,8 +189,15 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
       },
       createdAt: app.profile?.createdAt ?? now,
     }
-    await updateSettings({ units: d.units })
-    await rebuildPlan(profile)
+    try {
+      await updateSettings({ units: d.units })
+      await rebuildPlan(profile)
+    } catch (e) {
+      // The plan was not saved: say so and let them press again, not a stuck spinner.
+      setBusy(false)
+      toast(`Plan save nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+      return
+    }
     void requestPersistence()
     haptic('success')
     navigate(editing ? '/plan' : '/plan/ready', { replace: true })

@@ -7,7 +7,9 @@ const UNSAFE_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009Fâ€ª-â€
 
 /** NFC, without unsafe characters, trimmed. Idempotent. */
 export function cleanText(s: string): string {
-  return s.normalize('NFC').replace(UNSAFE_CHARS, '').trim()
+  // Stripped before normalising: a removed character between a letter and its accent would
+  // otherwise leave them uncomposed, so cleaning twice would differ from cleaning once.
+  return s.replace(UNSAFE_CHARS, '').normalize('NFC').trim()
 }
 
 export const NICKNAME_MAX = 30
@@ -29,7 +31,7 @@ function graphemes(s: string): string[] {
  * gets saved.
  */
 export function fitNickname(s: string): string {
-  const parts = graphemes(s.normalize('NFC').replace(UNSAFE_CHARS, ''))
+  const parts = graphemes(s.replace(UNSAFE_CHARS, '').normalize('NFC'))
   let out = ''
   for (const g of parts) {
     if (out.length + g.length > NICKNAME_MAX) break

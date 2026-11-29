@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../../../app/context.ts'
+import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { cautionJoints, exercise } from '../../../core/engine/candidates.ts'
@@ -35,6 +36,7 @@ export function PlanScreen() {
   const toast = useToast()
   const [editing, setEditing] = useState<Slot | null>(null)
   const [confirmDeload, setConfirmDeload] = useState(false)
+  const [levelling, setLevelling] = useState(false)
   if (!plan || !profile) return null
   const ctx = contextFrom(profile)
   const pos = blockPosition(plan, stats?.planDone ?? 0)
@@ -152,11 +154,21 @@ export function PlanScreen() {
             <Button
               variant="gold"
               block
+              disabled={levelling}
               onClick={() => {
+                if (levelling) return // a double tap levels up once
+                setLevelling(true)
                 const experience = profile.experience === 'beginner' ? 'intermediate' : 'advanced'
-                void rebuildPlan({ ...profile, experience }).then(() => {
-                  toast('Level up! Naya plan, wahi pyaar.', 'gold')
-                })
+                void rebuildPlan({ ...profile, experience }).then(
+                  () => {
+                    setLevelling(false)
+                    toast('Level up! Naya plan, wahi pyaar.', 'gold')
+                  },
+                  (e: unknown) => {
+                    setLevelling(false)
+                    toast(`Level up nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+                  },
+                )
               }}
             >
               Level up my plan
@@ -203,11 +215,23 @@ export function PlanScreen() {
           role={editing.role}
           ctx={ctx}
           currentId={editing.exerciseId}
+          // Never offer what another slot of the same day already has: the day would list it
+          // twice and the workout would quietly run something else.
+          exclude={(
+            plan.days.find((day) => day.slots.some((s) => s.id === editing.id))?.slots ?? []
+          )
+            .filter((s) => s.id !== editing.id)
+            .map((s) => s.exerciseId)}
           scopes={['always']}
           onPick={(id) => {
-            void setSlotExercise(plan.id, editing.id, id).then(() => {
-              toast(`Swapped to ${exercise(id).name}`, 'plain')
-            })
+            void setSlotExercise(plan.id, editing.id, id).then(
+              () => {
+                toast(`Swapped to ${exercise(id).name}`, 'plain')
+              },
+              (e: unknown) => {
+                toast(`Swap nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
+              },
+            )
           }}
         />
       ) : null}
@@ -237,7 +261,7 @@ export function PlanScreen() {
                   toast(
                     e instanceof WorkoutRunningError
                       ? 'Workout chal raha hai: pehle use finish karo, phir deload.'
-                      : `Deload shuru nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`,
+                      : `Deload shuru nahi hua (${reasonOf(e)}). Please try again.`,
                     'plain',
                   )
                 },

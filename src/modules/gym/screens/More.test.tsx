@@ -84,3 +84,24 @@ test('a workout that fails to start says so, and Start works again', async () =>
   expect((start as HTMLButtonElement).disabled).toBe(false)
   spy.mockRestore()
 })
+
+test('an import that fails to run says so, changes nothing, and frees the buttons', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  const backup = await import('../../../db/backup.ts')
+  const spy = vi
+    .spyOn(backup, 'importBackup')
+    .mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
+  render(<App />)
+  const input = await screen.findByLabelText(
+    'Choose a FitAashiq backup file',
+    {},
+    { timeout: 5000 },
+  )
+  const file = new File(['{"app":"fitaashiq"}'], 'b.json', { type: 'application/json' })
+  fireEvent.change(input, { target: { files: [file] } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Replace my data' }, { timeout: 5000 }))
+  await screen.findByText(/Import nahi hua/, {}, { timeout: 5000 })
+  expect(screen.queryByRole('button', { name: 'Replace my data' })).toBeNull()
+  expect(await db.profile.count()).toBe(1)
+  spy.mockRestore()
+})
