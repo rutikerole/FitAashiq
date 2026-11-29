@@ -642,3 +642,20 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **Checked clean:** the `startSession` retry (traced the transaction ordering against the raise's move), export cleaning, `weightFromInput`/`WEIGHT_EPS`, `streakGoalFor`, `weekChange`, the first-mount guard skip, `dates.ts` across DST, copy rotation, and precache sizes.
 
 `npm run check-all` exit 0: **638 tests**, initial JS **150.6 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 38 (throttled phone, against `34acda6`)
+
+- **A raise could put the same exercise twice in one day.** This is the same regression pass 39 found, and `436184d` already fixes it in the engine. Pass 38's own fuzz drove the real `saveProfileAndPlan` through 6,440 raises (every kit, including 30-minute sessions and extras); on the current code it finds 0 duplicates and 0 changed exercises. Before the fix it found 149 issues.
+- **A session saved with only 0-rep sets** flipped the exercise chart to "Heaviest weight" and plotted a fake drop to 0 kg. Weighted sessions with no completed rep are now left out of the chart.
+- **The nickname field could show something other than what was saved.** `maxLength` counted raw units, while saving measured after NFC and cut by code point (a trailing क़ was saved as क). The field now holds the fitted text as typed: NFC, cut between visible characters (grapheme clusters, so क़ or a family emoji is never split). It is left alone mid-IME-composition and fitted when the composition ends. What the field shows is what gets saved.
+- **Verified fine:**
+  - **First taps after a cold load:** Welcome and Home, 4 of 4 each at 6× and 10×. Resume at launch works.
+  - **Double taps:** blocked across 9 route and step changes and about 30 sheet steps.
+  - **The `startSession` race:** about 50 runs, same-tab and cross-tab, at home, quick, and double-tapped, always one session on the new plan.
+  - **Imperial keypad:** no fake PR, and a real change still converts.
+  - **Records, streak goal, and body weight:** Records ignore 0-rep sets, the streak goal is capped, and "vs last week" was right in 16 cases.
+  - **Held keys and keyboard:** 223 held-key comparisons and 42 keyboard checks.
+  - **Offline, kills, and errors:** offline works; 44 hard kills, including during the launch raise, all clean; no page errors.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **641 tests**, initial JS **150.6 / 160 KB**, **6/6** end-to-end tests.

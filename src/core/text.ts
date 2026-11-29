@@ -12,17 +12,33 @@ export function cleanText(s: string): string {
 
 export const NICKNAME_MAX = 30
 
+/** Visible characters (grapheme clusters): क़ or a family emoji is one, never split. */
+function graphemes(s: string): string[] {
+  if (typeof Intl.Segmenter === 'function')
+    return Array.from(
+      new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s),
+      (x) => x.segment,
+    )
+  return Array.from(s)
+}
+
 /**
- * A cleaned nickname within NICKNAME_MAX UTF-16 units, cut on code-point boundaries. Measured
- * after NFC: some letters (क़ ज़ ड़ फ़…) are two units once normalised, so a 30-letter name typed
- * with them would no longer fit the backup schema.
+ * The nickname as the input should hold it while typing: NFC, no unsafe characters, cut to
+ * NICKNAME_MAX UTF-16 units between visible characters (some letters, क़ ज़ ड़ फ़…, are two units
+ * once normalised). Not trimmed, so a space being typed stays. What the field shows is what
+ * gets saved.
  */
-export function cleanNickname(s: string): string {
-  const points = Array.from(cleanText(s))
-  let out = points.join('')
-  while (out.length > NICKNAME_MAX) {
-    points.pop()
-    out = cleanText(points.join(''))
+export function fitNickname(s: string): string {
+  const parts = graphemes(s.normalize('NFC').replace(UNSAFE_CHARS, ''))
+  let out = ''
+  for (const g of parts) {
+    if (out.length + g.length > NICKNAME_MAX) break
+    out += g
   }
   return out
+}
+
+/** The nickname as stored: fitted, then trimmed. Idempotent; reads back the same after import. */
+export function cleanNickname(s: string): string {
+  return fitNickname(s).trim()
 }

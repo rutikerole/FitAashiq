@@ -55,3 +55,13 @@ test('high-rep sessions switch the chart to heaviest weight, never mixing in raw
   expect(await screen.findByText('Heaviest weight per session', {}, { timeout: 5000 })).toBeTruthy()
   expect(screen.getByText('14 kg')).toBeTruthy() // not 18.7 (14 × 10 as an e1RM)
 })
+
+test('a session of only failed (0-rep) sets is left out of the chart, not plotted as zero', async () => {
+  await seed([[[60, 5]], [[62.5, 5]], [[70, 0]]])
+  window.location.hash = `#/progress/exercise/${BENCH}`
+  render(<App />)
+  expect(
+    await screen.findByText('Best estimated 1RM per session', {}, { timeout: 5000 }),
+  ).toBeTruthy()
+  expect(screen.getByText('72.9 kg')).toBeTruthy() // 62.5 × 5, the best real session
+})

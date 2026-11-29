@@ -36,7 +36,7 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { LoveLine } from '../../../ui/components/Layout.tsx'
 import { SAFETY } from '../safety.ts'
-import { cleanNickname } from '../../../core/text.ts'
+import { cleanNickname, fitNickname } from '../../../core/text.ts'
 import styles from './Onboarding.module.css'
 
 /** Original screening questions (RESEARCH §A.11; PAR-Q+ cannot be used in an app). */
@@ -412,12 +412,18 @@ function StepBody({
             <input
               className={styles.input}
               value={d.nickname}
-              maxLength={30}
               autoComplete="nickname"
               placeholder="Nickname"
               enterKeyHint="next"
               onChange={(e) => {
-                set({ nickname: e.target.value })
+                // Fitted as typed, so the field shows exactly what will be saved; left alone
+                // mid-composition (rewriting an IME's text would break it), fitted at its end.
+                const raw = e.target.value
+                const composing = (e.nativeEvent as InputEvent).isComposing
+                set({ nickname: composing ? raw : fitNickname(raw) })
+              }}
+              onCompositionEnd={(e) => {
+                set({ nickname: fitNickname(e.currentTarget.value) })
               }}
               onKeyDown={(e) => {
                 // The keyboard's "next" key moves on; Enter that confirms an IME composition

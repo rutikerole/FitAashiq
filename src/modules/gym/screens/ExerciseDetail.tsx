@@ -57,8 +57,13 @@ export function ExerciseDetail({ id }: { id: string }) {
   // One measure per chart: estimated 1RM only if every session has a set it can be estimated
   // from (1–10 reps); otherwise heaviest weight lifted for a rep, so high-rep sessions don't
   // plot raw kg on an e1RM line.
+  // A weighted session with no completed rep (failed attempts saved as 0 reps) has nothing to
+  // plot: it is left out rather than drawn as a drop to zero.
+  const sessions = (history ?? []).filter(
+    (h) => e.load !== 'weight' || h.sets.some((x) => (x.reps ?? 0) >= 1),
+  )
   const byE1rm =
-    e.load === 'weight' && (history ?? []).every((h) => h.sets.some((x) => estimate(x) !== null))
+    e.load === 'weight' && sessions.every((h) => h.sets.some((x) => estimate(x) !== null))
   const metric = (s: Values) =>
     e.load === 'time'
       ? (s.sec ?? 0)
@@ -69,7 +74,7 @@ export function ExerciseDetail({ id }: { id: string }) {
           : (s.reps ?? 0) >= 1
             ? (s.kg ?? 0)
             : 0
-  const points = (history ?? []).map((h) => ({
+  const points = sessions.map((h) => ({
     x: h.at,
     y:
       e.load === 'weight'

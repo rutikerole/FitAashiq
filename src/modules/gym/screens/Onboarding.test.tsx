@@ -141,3 +141,13 @@ test('the first screen of a launch takes the first tap (no ghost window on mount
     clock.mockRestore()
   }
 })
+
+test('the nickname field shows exactly what will be saved (normalised, cut between letters)', async () => {
+  renderOnboarding()
+  fireEvent.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nickname' })
+  fireEvent.change(input, { target: { value: 'Aawara Aashiq ka pyaara dost क़' } })
+  expect(input.value).toBe('Aawara Aashiq ka pyaara dost ') // क़ no longer fits: left out whole
+  fireEvent.change(input, { target: { value: 'क़'.repeat(30) } })
+  expect(input.value).toBe('क़'.repeat(15))
+})
