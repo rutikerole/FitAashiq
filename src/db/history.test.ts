@@ -195,3 +195,76 @@ test('a set logged or a workout discarded during a read never shifts what it ret
   const [got] = await Promise.all([reading, writing])
   expect(got).toEqual(before) // one consistent snapshot, from before the writes
 })
+
+test('one exercise in two slots of a session: the same set order (and rating) as the full read', async () => {
+  const d = fresh()
+  const t = Date.UTC(2026, 0, 5)
+  await d.sessions.add({
+    id: 'x',
+    planId: 'p',
+    dayId: 'd1',
+    dayIndex: 0,
+    kind: 'full_a',
+    status: 'done',
+    startedAt: t,
+    endedAt: t + 3_600_000,
+    block: 0,
+    week: 0,
+    deload: false,
+    atHome: null,
+    atHomeExtras: [],
+    items: [],
+    // Swapped in twice: slot s0 rated it easy, slot s1 (logged later) a fail.
+    effort: { 's0|leg-press': 'easy', 's1|leg-press': 'fail' },
+    restEndsAt: null,
+    restTotalSec: 0,
+    lastActivityAt: t,
+  })
+  // Keys chosen so key order and time order disagree (real keys are random UUIDs).
+  const set = (id: string, slotId: string, order: number, at: number): SetLog => ({
+    id,
+    sessionId: 'x',
+    exerciseId: 'leg-press',
+    slotId,
+    order,
+    kind: 'work',
+    kg: 50,
+    reps: 8,
+    sec: null,
+    rir: null,
+    doneAt: t + at,
+  })
+  await d.sets.bulkAdd([
+    set('a0', 's0', 0, 1),
+    set('a1', 's0', 1, 2),
+    set('z0', 's1', 0, 3),
+    set('z1', 's1', 1, 4),
+  ])
+  for (const limit of [1, 2])
+    expect(await exerciseHistory('leg-press', limit, d)).toEqual(
+      await reference('leg-press', limit, d),
+    )
+})
+
+test('a deep read (a long run of deload sessions) stays linear: about one full read', async () => {
+  const d = fresh()
+  let x = 11
+  const rand = () => (x = (x * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+  await seed(d, 300, rand, 16, 0.97) // nearly every session skipped: the walk goes to the end
+  const best = async (f: () => Promise<unknown>) => {
+    let min = Infinity
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now()
+      await f()
+      min = Math.min(min, performance.now() - t0)
+    }
+    return min
+  }
+  await exerciseHistory('leg-press', 2, d)
+  const deep = await best(() => exerciseHistory('leg-press', 2, d))
+  const full = await best(() => reference('leg-press', 2, d))
+  expect(await exerciseHistory('leg-press', 2, d)).toEqual(await reference('leg-press', 2, d))
+  // Linear: a small constant over one full read. Offset paging was ~100× here, and growing with
+  // the square of the history (pass 63).
+  expect(deep).toBeLessThan(full * 10)
+}, 120_000)

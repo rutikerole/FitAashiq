@@ -1150,3 +1150,21 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - The budget guard reorder is correct.
 
 `npm run check-all` exit 0: **720 tests**, initial JS **153.3 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.
+
+### Verification pass 63 (code review of `a794e46`)
+
+- **One exercise in two slots of a session** (swapped in twice) gave tied set `order`s. The new read broke ties by random primary key, the full read newest-first, so the effort rating could come from the other slot and change the next target. The sort now ties exactly as the full read did: order, then newest, then key descending. A test uses keys chosen to disagree with time; it fails on the previous version.
+- **Deep reads were quadratic.** Offset paging re-skipped every earlier set on each page, all inside the read transaction that `logSet` waits for: 4,000 sets of mostly deload sessions took 28.7 s. Now:
+  - The usable sessions (done, not deload) are read first.
+  - One newest-first cursor walks up to 150 sets and stops as soon as enough sessions are found, which covers every normal read.
+  - A deeper read falls back to one bulk read, the cost of the original code.
+  - All of this is in one transaction, in the full read's order, with each chosen session's sets loaded whole.
+
+  A deep-read test requires it to stay within a small constant of one full read; offset paging was about 100× there.
+
+- **Confirmed:**
+  - Every edge case matches the full read: warm-up-only sessions, discarded sessions with sets, an active session, a deload newest, a limit above the session count, a never-logged exercise. A limit of 0 now returns nothing, and no caller passes 0.
+  - No caller runs inside another transaction.
+  - Home's live query still re-fires on new sets.
+
+`npm run check-all` exit 0: **722 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.

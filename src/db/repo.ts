@@ -344,40 +344,63 @@ export async function exerciseHistory(
   d: AppDB = defaultDb,
 ): Promise<ExerciseSession[]> {
   // Reading every set of a lifted-for-years exercise (32,000 sets: ~300 ms) on each Home preview
-  // and workout start was the cost (pass 61). So the newest sets are read a page at a time only to
-  // find the sessions, in the order the full read gave them (by their newest set); each chosen
-  // session's sets are then loaded whole, by session. A session's sets need not be together in
-  // time (a clock fixed mid-workout splits them), and it all runs in one read transaction, so a
-  // set logged or discarded elsewhere can't shift a page (pass 62).
-  const PAGE = 200
+  // and workout start was the cost (pass 61). Sessions are few, sets are many: so the usable
+  // sessions are known first, and one newest-first cursor over this exercise's sets stops as soon
+  // as `limit` of them are found, in the order the full read gave them (by each session's newest
+  // set). Each chosen session's sets are then loaded whole: a session's sets need not be together
+  // in time (a clock fixed mid-workout, pass 62). One read transaction, one linear walk: nothing
+  // logged elsewhere can shift it, and a deep read doesn't hold `sets` for long (pass 63).
+  if (limit <= 0) return []
   return d.transaction('r', [d.sets, d.sessions], async () => {
-    const newest = d.sets
-      .where('[exerciseId+doneAt]')
-      .between([exerciseId, -Infinity], [exerciseId, Infinity])
-      .reverse()
-    const seen = new Set<string>()
+    // Deload weeks are deliberately light: they must not become the next block's baseline.
+    const usable = new Map(
+      (await d.sessions.where('status').equals('done').toArray())
+        .filter((x) => !x.deload)
+        .map((x) => [x.id, x]),
+    )
+    const newest = () =>
+      d.sets
+        .where('[exerciseId+doneAt]')
+        .between([exerciseId, -Infinity], [exerciseId, Infinity])
+        .reverse()
     const chosen: SessionRow[] = []
-    for (let offset = 0; chosen.length < limit; offset += PAGE) {
-      const page = await newest.clone().offset(offset).limit(PAGE).toArray()
-      const fresh: string[] = []
-      for (const s of page)
-        if (s.kind === 'work' && !seen.has(s.sessionId)) {
-          seen.add(s.sessionId)
-          fresh.push(s.sessionId)
-        }
-      for (const session of await d.sessions.bulkGet(fresh)) {
-        // Deload weeks are deliberately light: they must not become the next block's baseline.
-        if (session?.status !== 'done' || session.deload) continue
-        chosen.push(session)
+    const picked = new Set<string>()
+    const take = (s: SetLog) => {
+      if (s.kind !== 'work' || picked.has(s.sessionId)) return
+      const session = usable.get(s.sessionId)
+      if (!session) return
+      picked.add(s.sessionId)
+      chosen.push(session)
+    }
+    // Most reads end within a few sessions: walk a cursor and stop early. A cursor step costs
+    // more than a row of one bulk read, so a walk that goes deep (a long run of deload weeks)
+    // falls back to that bulk read: never slower than reading everything (pass 63).
+    const WALK = 150
+    let steps = 0
+    await newest()
+      .until(() => chosen.length >= limit || steps >= WALK)
+      .each((s) => {
+        steps += 1
+        take(s)
+      })
+    if (chosen.length < limit && steps >= WALK) {
+      chosen.length = 0
+      picked.clear()
+      for (const s of await newest().toArray()) {
+        take(s)
         if (chosen.length >= limit) break
       }
-      if (page.length < PAGE) break
     }
     const out: ExerciseSession[] = []
     for (const session of chosen) {
+      // Same order as the full read: by set order; ties (one exercise in two slots of a session)
+      // newest first, then by key descending, as that read's reverse index walk gave them.
       const logged = (await d.sets.where('sessionId').equals(session.id).toArray())
         .filter((s) => s.exerciseId === exerciseId && s.kind === 'work')
-        .sort((a, b) => a.order - b.order)
+        .sort(
+          (a, b) =>
+            a.order - b.order || b.doneAt - a.doneAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+        )
       const slotId = logged[0]?.slotId ?? ''
       // Per-exercise rating; very old sessions may only have the RIR on the last set.
       const effort =
