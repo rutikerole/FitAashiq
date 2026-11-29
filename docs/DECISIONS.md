@@ -38,6 +38,9 @@ Each record covers the context, the decision, the alternatives considered, and t
 - **Consequences.**
   - 31 KB gzip of the JS budget, in exchange for transactional migrations and reactive UI without a state library.
   - Every schema version with an upgrader is kept forever and tested.
+  - **Old tabs during a schema bump (pass 54).** When a newer version upgrades the database from one tab, Dexie closes the other tabs' connections, but their next write silently reopens the upgraded database. Their old code then writes old-shaped rows, which the upgrade never sees.
+    - Those tabs reload onto the new version on `versionchange`, but never during a workout or onboarding.
+    - So for those moments, **every migration that changes a row's shape must also accept the old shape when reading**, as v2 does for numeric week keys.
 
 ## ADR-004 · The engine is pure TypeScript in `src/core`
 
@@ -179,9 +182,10 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
 - **Copy-bank test.** It fails on any markup or URL in the copy.
 - **Service worker.** Prompt-to-update, so an update never reloads a workout screen. Same-origin GET only. Passes 47–53 closed the cross-window and stale-chunk paths:
   - The Update banner is hidden while any tab has a workout.
-  - A version taking over from another window waits until no workout or onboarding is in progress.
+  - A new version taking over, from this tab's Update or another window's, reloads only when no workout or onboarding (including editing details) is in progress. The Update banner isn't offered while it would wait.
   - A lazy screen whose old chunk is gone shows "Naya version aa gaya hai" during a workout, and reloads once after it.
-  - One exception: when the missing chunk is the Workout screen itself, the tab reloads at once, because nothing of the workout lives in a tab before that screen loads; every set is in the database. Offline before the first install, it stays on the error screen with its Reload button instead.
+  - One exception: when the missing chunk is the Workout screen itself, the tab reloads at once, because nothing of the workout lives in a tab before that screen loads; every set is in the database.
+  - Offline before the first install, any missing chunk stays on the error screen with its Reload button: a reload would only show the browser's offline page.
 - **Trusted Types.** **Not implemented in v1:** no policy exists yet, in the code or in the CSP. (An earlier version of this line said a policy shipped; pass 47 found none.) The app has no HTML sinks, and lint bans `innerHTML`, `eval` and `new Function`, so the CSP and React's escaping are the protection today. Enforcing Trusted Types needs the service-worker registration through vite-plugin-pwa tested under enforcement first. Recorded as a follow-up, not silently skipped.
 - **Supply chain.** An `.npmrc` with `save-exact`, the lockfile, `npm ci`, `npm audit --omit=dev` and `npm audit signatures`.
 

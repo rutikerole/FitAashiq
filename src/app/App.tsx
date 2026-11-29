@@ -198,8 +198,15 @@ function Routes() {
   const onboarding = !profile || !plan || path === '/onboarding'
   useEffect(() => {
     if (!reloadPending || active || onboarding) return
-    clearPendingReload()
-    reloadPage()
+    // A beat later, not at once: the moment onboarding saves its plan, its own last steps (the
+    // units, the move to the plan screen) are still running (pass 54).
+    const t = setTimeout(() => {
+      clearPendingReload()
+      reloadPage()
+    }, 1000)
+    return () => {
+      clearTimeout(t)
+    }
   }, [reloadPending, active, onboarding])
   // Compared with the previous screen, not run on mount: the first screen of a launch replaces
   // nothing under a finger, and arming then ate the first tap on Welcome (it renders after the
@@ -285,7 +292,8 @@ function Routes() {
   return (
     <>
       <Lazy>{screen}</Lazy>
-      {update && !active ? (
+      {/* Not offered where it would be deferred anyway: a tap that does nothing reads as broken. */}
+      {update && !active && !onboarding ? (
         <div className={styles.update} role="status">
           <span>Naya version ready hai.</span>
           <Button size="md" onClick={update}>

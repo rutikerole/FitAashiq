@@ -125,9 +125,12 @@ test('a new version taking over never reloads a window mid-workout; it reloads a
   expect(reload).not.toHaveBeenCalled()
   const { discardSession } = await import('../../../db/repo.ts')
   await discardSession(session.id)
-  await waitFor(() => {
-    expect(reload).toHaveBeenCalledTimes(1)
-  })
+  await waitFor(
+    () => {
+      expect(reload).toHaveBeenCalledTimes(1)
+    },
+    { timeout: 3000 }, // a beat after the moment it becomes safe
+  )
   reload.mockRestore()
 })
 
@@ -155,8 +158,27 @@ test('a new version from another window never reloads the middle of onboarding',
   await new Promise((r) => setTimeout(r, 200))
   expect(reload).not.toHaveBeenCalled() // the answers so far are not saved yet
   await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' })) // onboarding finishes
-  await waitFor(() => {
-    expect(reload).toHaveBeenCalledTimes(1)
-  })
+  await new Promise((r) => setTimeout(r, 300))
+  expect(reload).not.toHaveBeenCalled() // onboarding's own last steps still get to run
+  await waitFor(
+    () => {
+      expect(reload).toHaveBeenCalledTimes(1)
+    },
+    { timeout: 3000 }, // a beat after the moment it becomes safe
+  )
   reload.mockRestore()
+})
+
+test('the Update banner is not offered where it would only wait (editing details)', async () => {
+  const pwa = await import('../../../platform/pwaStore.ts')
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  window.location.hash = '#/onboarding'
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Tumhe kya bulayein?' }, { timeout: 5000 })
+  act(() => {
+    pwa.announceUpdate(() => undefined)
+  })
+  expect(screen.queryByRole('button', { name: 'Update' })).toBeNull()
+  window.location.hash = '#/'
+  expect(await screen.findByRole('button', { name: 'Update' }, { timeout: 5000 })).toBeTruthy()
 })

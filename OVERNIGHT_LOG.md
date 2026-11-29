@@ -972,3 +972,21 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each change has a test that fails without it.
 
 `npm run check-all` exit 0: **708 tests**, **7/7** end-to-end tests.
+
+### Verification pass 54 (code review of `be91863`)
+
+- **Tapping Update while editing details did nothing.** The banner showed, but pass 53's onboarding deferral cancelled the reload it asked for, and a second tap had no waiting worker left. The banner is no longer offered while a reload would wait (workout, onboarding, editing details).
+- **A database upgrade from a newer tab left old tabs writing old-shaped rows, silently.** Dexie closes the old connection, but the next write reopens the upgraded database with no upgrade run for those rows. No live bug exists at today's schema (v2).
+  - Old tabs now reload on `versionchange`, as soon as no workout or onboarding is in progress (`reloadOnUpgrade`).
+  - ADR-003 now requires every shape-changing migration to also read the old shape, for those moments.
+  - A test opens a newer version of a live database and checks that the reload is requested.
+- **A deferred reload could fire while onboarding's own last steps were still running** (the units, the move to the plan screen). It now waits a beat after it becomes safe.
+- ADR-016's wording now matches the code (this tab's Update too, and the offline guard applies to every lazy screen).
+- **Checked clean:**
+  - Blocked users aren't deferred.
+  - A wrong `navigator.onLine` is never worse than before.
+  - `clients.claim()` makes the first install's tab controlled.
+  - In-flight writes during a version change complete.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **710 tests**, initial JS **153.0 / 160 KB**, **7/7** end-to-end tests.
