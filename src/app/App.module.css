@@ -22,3 +22,11 @@
 main h1:focus {
   outline: none;
 }
+
+.waiting {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  max-width: 560px;
+  margin: 0 auto;
+}

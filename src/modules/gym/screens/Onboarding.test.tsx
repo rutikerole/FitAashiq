@@ -269,3 +269,17 @@ test('plain typing never touches the caret, so the browser keeps whole-word undo
   expect(moves).not.toHaveBeenCalled()
   moves.mockRestore()
 })
+
+test("an edit that needs no fitting (an undo restoring a word) keeps the browser's selection", async () => {
+  renderOnboarding()
+  fireEvent.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nickname' })
+  fireEvent.change(input, { target: { value: 'Rahul bhai' } })
+  const moves = vi.spyOn(HTMLInputElement.prototype, 'setSelectionRange')
+  // Undo restores " ji" and the browser selects it.
+  fireEvent.change(input, {
+    target: { value: 'Rahul bhai ji', selectionStart: 10, selectionEnd: 13 },
+  })
+  expect(moves).not.toHaveBeenCalled()
+  moves.mockRestore()
+})

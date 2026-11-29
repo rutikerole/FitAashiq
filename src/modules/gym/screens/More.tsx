@@ -316,8 +316,29 @@ export function More() {
           </p>
           <p className={styles.text}>
             Built with open-source software:{' '}
-            <a href={`${import.meta.env.BASE_URL}licenses/third-party-notices.txt`}>
+            {/* A new tab: an installed app on iOS has no back button out of a text file. */}
+            <a
+              href={`${import.meta.env.BASE_URL}licenses/third-party-notices.txt`}
+              target="_blank"
+              rel="noopener"
+            >
               licences and notices
+            </a>
+            . Font licences:{' '}
+            <a
+              href={`${import.meta.env.BASE_URL}licenses/OFL-BricolageGrotesque.txt`}
+              target="_blank"
+              rel="noopener"
+            >
+              Bricolage Grotesque
+            </a>
+            ,{' '}
+            <a
+              href={`${import.meta.env.BASE_URL}licenses/OFL-InstrumentSerif.txt`}
+              target="_blank"
+              rel="noopener"
+            >
+              Instrument Serif
             </a>
             .
           </p>

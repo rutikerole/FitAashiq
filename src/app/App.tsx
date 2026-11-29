@@ -1,5 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import { planBlocker } from '../core/engine/context.ts'
 import { db, DEFAULT_SETTINGS } from '../db/db.ts'
 import {
@@ -29,55 +37,77 @@ import styles from './App.module.css'
 import { match, navigate, screenOf, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
-/**
- * After an app update the old chunks are gone; a tab still running the old code reloads once
- * instead of showing the error screen.
- */
-async function retryOnce<M>(load: Promise<M>): Promise<M> {
-  try {
-    const mod = await load
-    sessionStorage.removeItem('fa-reloaded')
-    return mod
-  } catch (err) {
-    if (!sessionStorage.getItem('fa-reloaded')) {
-      sessionStorage.setItem('fa-reloaded', '1')
-      window.location.reload()
-    }
-    throw err
-  }
+/** Kept current by Routes: a reload must never land in the middle of a workout (ADR-016). */
+let workoutRunning = false
+function setWorkoutRunning(running: boolean) {
+  workoutRunning = running
 }
 
-const Onboarding = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Onboarding.tsx')).then((m) => ({
-    default: m.Onboarding,
-  })),
+const RELOADED = 'fa-reloaded'
+
+/**
+ * A lazily loaded screen. After an app update a tab still running the old code finds its chunks
+ * gone: it reloads once onto the new version, but never during a workout (pass 49: leaving the
+ * workout for Progress reloaded the page). Then the screen says so instead, and reloads itself
+ * once the workout is over.
+ */
+function screen<P extends object>(load: () => Promise<ComponentType<P>>) {
+  return lazy(async (): Promise<{ default: ComponentType<P> }> => {
+    try {
+      const component = await load()
+      sessionStorage.removeItem(RELOADED)
+      return { default: component }
+    } catch (err) {
+      if (workoutRunning) return { default: NewVersionWaiting as ComponentType<P> }
+      if (!sessionStorage.getItem(RELOADED)) {
+        sessionStorage.setItem(RELOADED, '1')
+        reloadPage()
+      }
+      throw err
+    }
+  })
+}
+
+function NewVersionWaiting() {
+  const { active } = useApp()
+  useEffect(() => {
+    // The workout is over: now the reload is safe (once; a second failure is a real error).
+    if (active || sessionStorage.getItem(RELOADED)) return
+    sessionStorage.setItem(RELOADED, '1')
+    reloadPage()
+  }, [active])
+  return (
+    <main className={styles.waiting} aria-labelledby="new-version">
+      <h1 id="new-version">Naya version aa gaya hai</h1>
+      <p>This screen opens after your workout, on the new version. Your workout is safe.</p>
+      <Button
+        size="lg"
+        block
+        onClick={() => {
+          navigate('/workout')
+        }}
+      >
+        Workout pe wapas
+      </Button>
+    </main>
+  )
+}
+
+const Onboarding = screen(() =>
+  import('../modules/gym/screens/Onboarding.tsx').then((m) => m.Onboarding),
 )
-const PlanReady = lazy(() =>
-  retryOnce(import('../modules/gym/screens/PlanReady.tsx')).then((m) => ({ default: m.PlanReady })),
+const PlanReady = screen(() =>
+  import('../modules/gym/screens/PlanReady.tsx').then((m) => m.PlanReady),
 )
-const Why = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Why.tsx')).then((m) => ({ default: m.Why })),
+const Why = screen(() => import('../modules/gym/screens/Why.tsx').then((m) => m.Why))
+const Summary = screen(() => import('../modules/gym/screens/Summary.tsx').then((m) => m.Summary))
+const Progress = screen(() => import('../modules/gym/screens/Progress.tsx').then((m) => m.Progress))
+const ExerciseDetail = screen(() =>
+  import('../modules/gym/screens/ExerciseDetail.tsx').then((m) => m.ExerciseDetail),
 )
-const Summary = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Summary.tsx')).then((m) => ({ default: m.Summary })),
-)
-const Progress = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Progress.tsx')).then((m) => ({ default: m.Progress })),
-)
-const ExerciseDetail = lazy(() =>
-  retryOnce(import('../modules/gym/screens/ExerciseDetail.tsx')).then((m) => ({
-    default: m.ExerciseDetail,
-  })),
-)
-const PlanScreen = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Plan.tsx')).then((m) => ({ default: m.PlanScreen })),
-)
-const Workout = lazy(() =>
-  retryOnce(import('../modules/gym/screens/Workout.tsx')).then((m) => ({ default: m.Workout })),
-)
-const More = lazy(() =>
-  retryOnce(import('../modules/gym/screens/More.tsx')).then((m) => ({ default: m.More })),
-)
+const PlanScreen = screen(() => import('../modules/gym/screens/Plan.tsx').then((m) => m.PlanScreen))
+const Workout = screen(() => import('../modules/gym/screens/Workout.tsx').then((m) => m.Workout))
+const More = screen(() => import('../modules/gym/screens/More.tsx').then((m) => m.More))
 
 export function App() {
   const data = useLiveQuery(async (): Promise<AppData> => {
@@ -131,6 +161,9 @@ function Routes() {
   const path = usePath()
   const { profile, plan, active } = useApp()
   const update = useUpdate()
+  useEffect(() => {
+    setWorkoutRunning(active !== undefined)
+  }, [active])
   const reloadPending = useReloadPending()
   // A new version took over in another window: reload onto it, but not during a workout.
   useEffect(() => {

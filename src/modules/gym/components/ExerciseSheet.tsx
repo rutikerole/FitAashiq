@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useReducedMotion } from '../../../platform/motion.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { cautionJoints } from '../../../core/engine/candidates.ts'
 import type { ExerciseDef, JointId, RegionId } from '../../../core/types.ts'
@@ -29,24 +28,22 @@ export function ExerciseSheet({
 }) {
   const caution = cautionJoints(e, injuries)
   const [playing, setPlaying] = useState(true)
-  const still = useReducedMotion()
   return (
     <Sheet open={open} onClose={onClose} title={e.name}>
       <div className={styles.stack}>
         <div className={styles.demo}>
-          <ExerciseDemo exercise={e} size={220} playing={playing} />
-          {/* Nothing animates under reduced motion (start and end poses instead): no pause. */}
-          {still ? null : (
-            <button
-              type="button"
-              className={styles.badge}
-              onClick={() => {
+          <ExerciseDemo
+            exercise={e}
+            size={220}
+            playing={playing}
+            // A looping animation needs a pause (WCAG 2.2.2); the demo draws it only when it animates.
+            pause={{
+              className: styles.badge,
+              onToggle: () => {
                 setPlaying((p) => !p)
-              }}
-            >
-              {playing ? 'Pause demo' : 'Play demo'}
-            </button>
-          )}
+              },
+            }}
+          />
         </div>
         <p className={styles.note}>
           {regionInfo(region).label} ·{' '}

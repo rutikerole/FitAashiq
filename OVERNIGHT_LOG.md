@@ -910,3 +910,29 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - A renamed heading in Vite's LICENSE.md would have silently shipped all 98 KB, or lost the licence. The notices test now requires Vite's section to contain the MIT licence and stay under 4 KB.
 
 `npm run check-all` exit 0: **700 tests**, **7/7** end-to-end tests.
+
+### Verification pass 49 (throttled phone, against `d1d884c`)
+
+- **Update flow, verified with two real builds and two tabs:**
+  - While any tab has a workout, no tab is offered Update.
+  - Forcing the new worker in anyway never reloaded a tab during the workout; both reloaded once when it ended.
+  - With no workout, one tap reloads both tabs once.
+- **A tab still on the old version reloaded mid-workout if the person left the workout for a screen whose code was gone** (Progress → 404 → `retryOnce` reloaded). Lazy screens now never reload while a workout runs. The screen says "Naya version aa gaya hai" with a way back to the workout, and reloads itself once the workout is over (ADR-016). A test mocks the missing chunk and checks there is no reload during the workout and exactly one after.
+- **"Pause demo" showed beside a demo that couldn't load.** The pause control now belongs to the loaded demo, drawn only when it really animates: not when it failed to load, and not under reduced motion.
+- **The font licences couldn't be reached from the app.** About now links all three licence files, in a new tab, because an installed iOS app has no back button out of a text file.
+- **The nickname field dropped the selection an undo restores.** When fitting changes nothing, the field now leaves the browser's caret and selection alone.
+- **Already fixed:** "timed holds" in plans without them (fixed by `128c405`, pass 50's nits).
+- **Verified fine:**
+  - Licences load online and offline.
+  - 33 title and tab cases.
+  - 6 reduced-motion cases, including a cold start and a live change.
+  - About 120 controls in forced colours.
+  - 27 nickname caret cases.
+  - 24 at-home trimming combinations.
+  - 6 invalid-date imports refused with the database unchanged.
+  - A Kolkata export imported in Los Angeles round-trips identically.
+  - The double-tap and held-key sweeps.
+- **Not finished (stopped on request):** the keyboard, keys, first-tap, offline and kill sweeps, and an offline cold start. The end-to-end suite now covers the offline cold start, and the next device pass reruns the rest.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **704 tests**, initial JS **152.9 / 160 KB**, **7/7** end-to-end tests.

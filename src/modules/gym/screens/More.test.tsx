@@ -166,3 +166,17 @@ test('clearing a light start folds its card away: the control that moves up is g
   await screen.findByText(/Plan updated to normal intensity/, {}, { timeout: 5000 })
   expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
 })
+
+test('About links every shipped licence, each in a new tab (an installed app has no back button)', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  render(<App />)
+  for (const [name, file] of [
+    [/licences and notices/, 'third-party-notices.txt'],
+    [/Bricolage Grotesque/, 'OFL-BricolageGrotesque.txt'],
+    [/Instrument Serif/, 'OFL-InstrumentSerif.txt'],
+  ] as const) {
+    const link = await screen.findByRole('link', { name }, { timeout: 5000 })
+    expect(link.getAttribute('href')).toMatch(new RegExp(`licenses/${file}$`))
+    expect(link.getAttribute('target')).toBe('_blank')
+  }
+})

@@ -434,7 +434,9 @@ function StepBody({
     // The end of the selection: after a drop the browser selects the dropped text, so its start
     // is where the drop began, not where the new text ends. For typing the two are the same.
     const { value, caret } = fitNicknameEdit(prev, el.value, el.selectionEnd ?? el.value.length)
-    caretAt.current = caret
+    // Nothing was rewritten: the browser's own caret or selection is right (after an undo it
+    // reselects the restored text), so it is left alone.
+    caretAt.current = value === el.value ? null : caret
     set({ nickname: value })
   }
 
