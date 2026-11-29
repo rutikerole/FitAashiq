@@ -1,5 +1,5 @@
-# Security headers for static hosting (Netlify / Cloudflare Pages format). Not deployed tonight:
-# kept here so the first deploy is safe by default. See docs/RESEARCH.md §G.7.
+# Security headers for static hosting (Netlify / Cloudflare Pages format). vercel.json mirrors them
+# for Vercel (scripts/hostHeaders.test.ts keeps the two equal). See docs/RESEARCH.md §G.7.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
