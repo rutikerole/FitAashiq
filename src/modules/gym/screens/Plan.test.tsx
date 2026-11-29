@@ -294,3 +294,53 @@ test('Home never paints day 1 while it works out which day is next (no wrong-day
   watch.disconnect()
   expect(wrong).toBe(false)
 })
+
+test('the waiting card says so to assistive tech (aria-busy reaches the element)', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  window.location.hash = '#/'
+  let busy = false
+  const watch = new MutationObserver(() => {
+    if (
+      document.querySelector('[aria-busy="true"]')?.textContent.includes("Loading today's workout")
+    )
+      busy = true
+  })
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true })
+  render(<App />)
+  await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+  watch.disconnect()
+  expect(busy).toBe(true)
+})
+
+test('a workout finished elsewhere never leaves the old list under the new day', async () => {
+  const profile = makeProfile({ nickname: 'Rutu', daysPerWeek: 3 })
+  const plan = await saveProfileAndPlan(profile)
+  window.location.hash = '#/'
+  render(<App />)
+  await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+  const { DAY_NAMES } = await import('../../../core/engine/split.ts')
+  const [day1, day2] = [plan.days[0], plan.days[1]]
+  if (!day1 || !day2) throw new Error('need two days')
+  const oldList = document.querySelector('ol')?.textContent ?? ''
+  let mixed = false
+  const watch = new MutationObserver(() => {
+    const heading = [...document.querySelectorAll('h2')].map((h) => h.textContent)
+    if (
+      heading.includes(DAY_NAMES[day2.kind]) &&
+      document.querySelector('ol')?.textContent === oldList
+    )
+      mixed = true
+  })
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+  // Another tab: a whole workout started, logged and finished, without this Home knowing.
+  const { startSession: start, logSet, finishSession } = await import('../../../db/repo.ts')
+  const s = await start({ plan, profile, units: 'metric' })
+  const item = s.items[0]
+  if (!item) throw new Error('empty workout')
+  await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: 2 }, 'work', db, Date.now())
+  await finishSession(s.id, db, Date.now() + 1000)
+  await screen.findByText(DAY_NAMES[day2.kind], {}, { timeout: 5000 })
+  await new Promise((r) => setTimeout(r, 300))
+  watch.disconnect()
+  expect(mixed).toBe(false)
+})

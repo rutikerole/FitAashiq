@@ -1210,3 +1210,15 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   The card now waits, as a same-size busy placeholder, until both the exact preview and the block position are known. In Chrome, pass 66's frame recorder shows the right day, week and rung from the first frame in both scenarios. Two tests watch every DOM mutation from the first render for the old rung and for the wrong day; both fail on the previous version.
 
 `npm run check-all` exit 0: **724 tests**, initial JS **153.5 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 67 (code review of `4c65de5`)
+
+- **The waiting card's `aria-busy` never reached the page.** `Card` passed on only `children` and `className`, and TypeScript doesn't check dashed JSX attribute names, so it compiled silently. `Card` now forwards every other attribute to its element. A test watches for `aria-busy="true"` on the waiting card; it fails on the previous version.
+- **Theoretical, closed anyway:** stats and the preview are separate live queries, so a workout finished in another tab could have left the old list under the new day heading until the preview re-ran. The card now shows only when both describe the same position (day, week, deload). A test finishes a workout behind Home's back and watches for a mixed frame. jsdom couldn't reproduce the race with the old code either, so this test guards the behaviour without proving the fix.
+- **Checked clean:**
+  - The card can't stay a placeholder forever: a throwing preview reaches the error boundary, an active workout takes the branch above, and an empty preview counts as ready.
+  - Start is held back only for the preview time.
+  - No focus targets inside the card.
+  - Discard and finish from Home go placeholder → correct card, with no stale frame.
+
+`npm run check-all` exit 0: **726 tests**, **7/7** end-to-end tests.

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { Icon } from './Icon.tsx'
 import styles from './Layout.module.css'
 
@@ -56,8 +56,18 @@ export function Section({
   )
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={`${styles.card} ${className ?? ''}`}>{children}</div>
+/** A surface. Other attributes (aria-busy, aria-label…) reach the element: dropping them was
+ * invisible to TypeScript, which doesn't check dashed JSX names (pass 67). */
+export function Card({
+  children,
+  className,
+  ...rest
+}: { children: ReactNode; className?: string } & HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...rest} className={`${styles.card} ${className ?? ''}`}>
+      {children}
+    </div>
+  )
 }
 
 /** A copy-bank line in the "love letter" serif. Rendered as plain text, always. */

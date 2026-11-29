@@ -67,7 +67,7 @@ export function Home() {
   const preview = useLiveQuery(
     async () =>
       plan && profile && !active
-        ? (await previewSession({ plan, profile, units: settings.units })).items
+        ? await previewSession({ plan, profile, units: settings.units })
         : undefined,
     [plan, profile, settings.units, active?.id, stats?.planDone],
   )
@@ -78,8 +78,15 @@ export function Home() {
   // The preview is the session the workout will run (a deload halves the sets), not the plan row.
   // Nothing is shown until both it and the block position are known: a stand-in named the old
   // rung on a graduation day, and the position before stats load painted day 1, week 1 (pass 66).
-  const ready = stats !== undefined && preview !== undefined
-  const nextUp = preview ?? []
+  // Both reads must describe the same position: stats and the preview are separate live queries,
+  // and a workout finished elsewhere could otherwise leave the old list under the new day (pass 67).
+  const ready =
+    stats !== undefined &&
+    preview !== undefined &&
+    preview.pos.dayIndex === pos.dayIndex &&
+    preview.pos.week === pos.week &&
+    preview.pos.deload === pos.deload
+  const nextUp = preview?.items ?? []
   const nextMinutes = Math.round(
     plannedMinutes(nextUp, plan.goal, plan.sessionMinutes) +
       generalWarmup(plan.sessionMinutes, plan.modes.older),
