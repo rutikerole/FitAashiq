@@ -8,7 +8,7 @@ import { useCopyLine } from '../../../app/useCopy.ts'
 import type { Moment } from '../../../core/copy/types.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { generalWarmup } from '../../../core/engine/prescribe.ts'
-import { blockPosition, plannedMinutes, sessionPlan } from '../../../core/engine/session.ts'
+import { blockPosition, plannedMinutes } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
@@ -63,8 +63,7 @@ export function Home() {
   )
   const [sheet, setSheet] = useState<null | 'skip' | 'home' | 'discard'>(null)
   const [busy, setBusy] = useState(false)
-  // Exactly what "Workout shuru karo" will start, graduations to a harder rung included. Until
-  // it is read, the plan's own session stands in (same sets; only a graduation can differ).
+  // Exactly what "Workout shuru karo" will start, graduations to a harder rung included.
   const preview = useLiveQuery(
     async () =>
       plan && profile && !active
@@ -77,9 +76,10 @@ export function Home() {
   const pos = blockPosition(plan, stats?.planDone ?? 0)
   const day = plan.days[pos.dayIndex]
   // The preview is the session the workout will run (a deload halves the sets), not the plan row.
-  const nextUp =
-    preview ??
-    (day ? sessionPlan(plan, day, profile, { week: pos.week, deload: pos.deload }).items : [])
+  // Nothing is shown until both it and the block position are known: a stand-in named the old
+  // rung on a graduation day, and the position before stats load painted day 1, week 1 (pass 66).
+  const ready = stats !== undefined && preview !== undefined
+  const nextUp = preview ?? []
   const nextMinutes = Math.round(
     plannedMinutes(nextUp, plan.goal, plan.sessionMinutes) +
       generalWarmup(plan.sessionMinutes, plan.modes.older),
@@ -177,6 +177,10 @@ export function Home() {
           >
             Discard this workout…
           </Button>
+        </Card>
+      ) : day && !ready ? (
+        <Card className={`${styles.today} ${styles.todayLoading}`} aria-busy="true">
+          <span className="visually-hidden">Loading today&apos;s workout</span>
         </Card>
       ) : day ? (
         <Card className={styles.today}>

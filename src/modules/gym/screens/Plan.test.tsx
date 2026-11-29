@@ -248,14 +248,49 @@ test('on a graduation day Home previews the harder rung the workout will start, 
   )
   if (!expected?.graduatedFrom) throw new Error('the rung was not earned in this setup')
   window.location.hash = '#/'
+  // Every frame, from the first: the old rung must never be listed, not even for a moment.
+  const oldName = exercise(ladder.exerciseId).name
+  let flashed = false
+  const watch = new MutationObserver(() => {
+    for (const list of document.querySelectorAll('ol'))
+      if (list.textContent.includes(oldName)) flashed = true
+  })
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true })
   render(<App />)
   expect(
     await screen.findByText(exercise(expected.exerciseId).name, {}, { timeout: 5000 }),
   ).toBeTruthy()
+  watch.disconnect()
+  expect(flashed).toBe(false)
   // And the workout really starts it.
   const started = await start({ plan, profile, units: 'metric' })
   expect(started.items.find((i) => i.slotId === ladder.slotId)?.exerciseId).toBe(
     expected.exerciseId,
   )
   await discardSession(started.id)
+})
+
+test('Home never paints day 1 while it works out which day is next (no wrong-day flash)', async () => {
+  const profile = makeProfile({ nickname: 'Rutu', daysPerWeek: 3 })
+  const plan = await saveProfileAndPlan(profile)
+  const { startSession: start, logSet, finishSession } = await import('../../../db/repo.ts')
+  const first = await start({ plan, profile, units: 'metric' })
+  const item = first.items[0]
+  if (!item) throw new Error('empty workout')
+  await logSet(first, item, { kg: 40, reps: 8, sec: null, rir: 2 }, 'work', db, Date.now())
+  await finishSession(first.id, db, Date.now() + 1000) // next up: day 2
+  const { DAY_NAMES } = await import('../../../core/engine/split.ts')
+  const [day1, day2] = [plan.days[0], plan.days[1]]
+  if (!day1 || !day2 || day1.kind === day2.kind) throw new Error('need two different days')
+  window.location.hash = '#/'
+  let wrong = false
+  const watch = new MutationObserver(() => {
+    for (const h of document.querySelectorAll('h2'))
+      if (h.textContent === DAY_NAMES[day1.kind]) wrong = true
+  })
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+  render(<App />)
+  expect(await screen.findByText(DAY_NAMES[day2.kind], {}, { timeout: 5000 })).toBeTruthy()
+  watch.disconnect()
+  expect(wrong).toBe(false)
 })

@@ -1189,3 +1189,24 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **A new test** with full session rows and a 4-day split requires the new code to beat the full read. It fails on the previous version.
 
 `npm run check-all` exit 0: **723 tests**, initial JS **153.4 / 160 KB**, **7/7** end-to-end tests. Two more coverage runs passed.
+
+### Verification passes 65 and 66 (code review and throttled phone, `dc2d190`)
+
+- **Pass 65 (code review): no bugs.**
+  - The history read matched the full read on pass 64's 1,600-comparison fuzz and on a new boundary grid. The grid covered walks ending at exactly 150 steps or `limit + 6` candidates, at the true end of the data and short of it, with 0–12 newest sessions unusable.
+  - `exhausted` can only be wrongly false, which costs a redundant fallback, never a wrong answer.
+  - Deep deload runs cost 1.01–1.08× the full read; normal reads are about 15× faster.
+- **Pass 66 (device): 78 of 78 progression targets correct** on 1–2-year histories:
+  - 12 started workouts: gym at about 12,000 sets and bodyweight beginners at about 3,700;
+  - deload days and graduations included;
+  - every rule exercised: add_load, add_rep, the three holds, reduce_load, rep_ceiling, deload and graduation.
+
+  Expected values were computed independently. All 12 Home previews matched the started workout. Start takes 490–540 ms at 6× CPU, against 690–730 ms before the history change. The regression sweep was clean: 165 double taps, held keys, keyboard focus, offline and cold start, 30 kills, and the stale-chunk update flow.
+
+- **Two brief visual flashes on Home, fixed:**
+  - On a graduation day, the old rung was listed for 0.2–0.35 s until the preview resolved. This came from the plan-based stand-in added with the preview.
+  - Every load first painted day 1, week 1 for 25–100 ms while stats loaded. This one predates the work.
+
+  The card now waits, as a same-size busy placeholder, until both the exact preview and the block position are known. In Chrome, pass 66's frame recorder shows the right day, week and rung from the first frame in both scenarios. Two tests watch every DOM mutation from the first render for the old rung and for the wrong day; both fail on the previous version.
+
+`npm run check-all` exit 0: **724 tests**, initial JS **153.5 / 160 KB**, **7/7** end-to-end tests.

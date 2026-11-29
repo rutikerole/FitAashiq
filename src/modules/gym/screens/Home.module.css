@@ -83,3 +83,8 @@
 .pairTag {
   color: var(--gold-soft);
 }
+
+/* Held open while today's workout is worked out (a few frames): no wrong day or exercise. */
+.todayLoading {
+  min-height: 280px;
+}
