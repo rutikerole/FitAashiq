@@ -570,3 +570,14 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it. The toast check is end-to-end, because jsdom has no CSS; it failed with `pointer-events: auto` on a rebuilt `dist`.
 
 `npm run check-all` exit 0: **612 tests**, initial JS **150.0 / 160 KB**, **6/6** end-to-end tests. Three more full-suite runs under coverage passed.
+
+### Verification pass 35 (code review: one regression of mine, four older gaps)
+
+- **Holding Enter on "Discard this workout…" deleted the workout.** This was a regression from pass 32's fix, which put focus on the red delete button. Key auto-repeat (about 400 ms) outlasts the screen's 350 ms guard, and keyboard clicks are exempt from the ghost guards. Focus now goes to "Abhi nahi, continue", the safe choice, as the WAI-ARIA alert-dialog pattern says. In real Chrome, 9 repeated Enters left the workout intact.
+- **An early deload pressed during a workout gave one light workout fewer** than the sheet promised: the running workout, built heavy, took the first deload slot. The button is now disabled while a workout runs, with a one-line reason. `startManualDeload` refuses with `WorkoutRunningError`, and Plan shows that as a toast.
+- **A raise completed at launch while a workout had already started** left that workout on the old plan. It never counted, so the same day came round again. A same-shape rebuild now moves the active workout to the new plan, in the same transaction; slot ids match by construction.
+- **Importing a file with an out-of-range `exportedAt`** (e.g. `"0"`, 1999, 2150) stored a `lastBackupAt` that later failed the export's own check, so backups failed for good. Only in-range dates are taken now (`TS_MIN`/`TS_MAX`, shared with the schema); otherwise the file's own value is kept.
+- **Info sheet → Swap → pick an option left focus on `<body>`**: the second sheet opened with nothing focused, so it had no opener. A sheet removed while open now hands its opener to a sheet that opens in the same commit. In real Chrome, focus returns to the exercise card.
+- Each fix has a test that fails without it (`src/db/activeWorkout.test.ts`, `Plan.test.tsx`, plus new cases in `Sheet.test.tsx` and `Workout.test.tsx`).
+
+`npm run check-all` exit 0: **620 tests**, initial JS **150.1 / 160 KB**, **6/6** end-to-end tests.

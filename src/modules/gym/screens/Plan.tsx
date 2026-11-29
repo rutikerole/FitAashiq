@@ -10,7 +10,12 @@ import { blockPosition } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { Slot } from '../../../core/types.ts'
-import { rebuildPlan, setSlotExercise, startManualDeload } from '../../../db/repo.ts'
+import {
+  rebuildPlan,
+  setSlotExercise,
+  startManualDeload,
+  WorkoutRunningError,
+} from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
@@ -167,10 +172,15 @@ export function PlanScreen() {
           onClick={() => {
             setConfirmDeload(true)
           }}
-          disabled={pos.deload}
+          disabled={pos.deload || active !== undefined}
         >
           Body ko break chahiye: deload now
         </Button>
+        {active !== undefined ? (
+          <p className={styles.hint}>
+            Workout chal raha hai: finish karo, phir deload ya plan rebuild yahan se.
+          </p>
+        ) : null}
         <Button
           variant="ghost"
           block
@@ -217,10 +227,21 @@ export function PlanScreen() {
             size="lg"
             block
             onClick={() => {
-              void startManualDeload(plan.id).then(() => {
-                setConfirmDeload(false)
-                toast('Deload on. Recover karo, wapas aao stronger.')
-              })
+              void startManualDeload(plan.id).then(
+                () => {
+                  setConfirmDeload(false)
+                  toast('Deload on. Recover karo, wapas aao stronger.')
+                },
+                (e: unknown) => {
+                  setConfirmDeload(false)
+                  toast(
+                    e instanceof WorkoutRunningError
+                      ? 'Workout chal raha hai: pehle use finish karo, phir deload.'
+                      : `Deload shuru nahi hua (${e instanceof Error ? e.message : String(e)}). Please try again.`,
+                    'plain',
+                  )
+                },
+              )
             }}
           >
             Haan, deload karo

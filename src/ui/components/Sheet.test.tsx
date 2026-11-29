@@ -127,3 +127,35 @@ test('a second step that replaces the focused control puts focus on the new step
     screen.getByRole('button', { name: 'Haan, 2 sets delete karo', hidden: true }),
   )
 })
+
+test('a sheet that replaces another (info → Swap) gives focus back to the first opener', async () => {
+  function Screen({ step }: { step: 'none' | 'info' | 'swap' }) {
+    return (
+      <>
+        <button type="button">Leg Press</button>
+        {step === 'info' ? (
+          <Sheet open title="Leg Press" onClose={() => undefined}>
+            <button type="button">Swap</button>
+          </Sheet>
+        ) : null}
+        {step === 'swap' ? (
+          <Sheet open title="Swap" onClose={() => undefined}>
+            <button type="button">Goblet Squat</button>
+          </Sheet>
+        ) : null}
+      </>
+    )
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0))
+  const view = render(<Screen step="none" />)
+  const card = screen.getByRole('button', { name: 'Leg Press' })
+  card.focus()
+  view.rerender(<Screen step="info" />)
+  screen.getByRole('button', { name: 'Swap', hidden: true }).focus() // showModal moves focus in
+  view.rerender(<Screen step="swap" />) // one commit: info removed, swap opened
+  screen.getByRole('button', { name: 'Goblet Squat', hidden: true }).focus()
+  await tick()
+  view.rerender(<Screen step="none" />) // an option picked: the swap sheet is removed
+  await tick()
+  expect(document.activeElement).toBe(card)
+})

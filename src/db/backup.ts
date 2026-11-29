@@ -118,6 +118,8 @@ export async function importBackup(
   const parsed = await parseBackup(text, size)
   if (!parsed.ok) return parsed
   const { data } = parsed.backup
+  // Already loaded by parseBackup; fetched before the transaction (no foreign awaits inside it).
+  const { TS_MIN, TS_MAX } = await import('./importSchema.ts')
   const tables = [
     d.profile,
     d.settings,
@@ -133,10 +135,13 @@ export async function importBackup(
     if (data.profile) await d.profile.put(data.profile)
     // This data is at least as recent as the backup it came from.
     if (data.settings) {
+      // Only a date the schema accepts: an out-of-range one (exportedAt is free text) would make
+      // every later export fail its own check, for good.
       const at = Date.parse(parsed.backup.exportedAt)
       await d.settings.put({
         ...data.settings,
-        lastBackupAt: Number.isFinite(at) ? at : data.settings.lastBackupAt,
+        lastBackupAt:
+          Number.isInteger(at) && at >= TS_MIN && at <= TS_MAX ? at : data.settings.lastBackupAt,
       })
     }
     await d.plans.bulkPut(data.plans)

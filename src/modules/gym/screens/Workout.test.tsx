@@ -786,3 +786,34 @@ test(
     expect(await db.sets.count()).toBe(1)
   },
 )
+
+test(
+  'the discard confirm puts focus on "Abhi nahi": a held Enter never reaches the delete button',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    await tapWhenReady(setDone)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /set 1 done/ })).toBeTruthy()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    const link = await screen.findByRole(
+      'button',
+      { name: 'Discard this workout…' },
+      { timeout: 5000 },
+    )
+    await new Promise((r) => setTimeout(r, 400)) // past the screen's own 350 ms tap guard
+    link.focus()
+    fireEvent.click(link, { detail: 0 }) // Enter
+    await screen.findByRole('button', { name: /^Haan, 1 set delete karo/ }, { timeout: 5000 })
+    expect(document.activeElement?.textContent).toBe('Abhi nahi, continue')
+    // Key auto-repeat clicks whatever now has focus.
+    fireEvent.click(document.activeElement as HTMLElement, { detail: 0 })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(await db.sessions.count()).toBe(1)
+    expect(await db.sets.count()).toBe(1)
+  },
+)

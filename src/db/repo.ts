@@ -158,9 +158,18 @@ export async function saveProfileAndPlan(
     oldProfile && oldProfile.experience === profile.experience
       ? (oldProfile.levelSince ?? oldProfile.createdAt)
       : now
-  await d.transaction('rw', [d.profile, d.plans, d.settings], async () => {
+  await d.transaction('rw', [d.profile, d.plans, d.settings, d.sessions], async () => {
     await d.profile.put({ ...profile, levelSince, id: 'me' })
     await d.plans.put(plan)
+    // A workout in progress (e.g. a raise completed at launch while it was already started) moves
+    // with the block: it was counted out of `carried`, so on the old plan it would never count
+    // and the same day would come round again. Same shape means the same slot ids.
+    if (sameShape)
+      await d.sessions
+        .where('planId')
+        .equals(previous.id)
+        .filter((x) => x.status === 'active')
+        .modify({ planId: plan.id })
     const s = await getSettings(d)
     await d.settings.put({
       ...s,
@@ -204,7 +213,18 @@ export async function doneCount(planId: string, d: AppDB = defaultDb): Promise<n
     .count()
 }
 
+/** An early deload needs the workout in progress finished (or discarded) first. */
+export class WorkoutRunningError extends Error {
+  constructor() {
+    super('A workout is in progress')
+    this.name = 'WorkoutRunningError'
+  }
+}
+
 export async function startManualDeload(planId: string, d: AppDB = defaultDb) {
+  // The running workout was built heavy but would take the first deload slot when it finished:
+  // the person would get one light workout fewer than the sheet promised.
+  if (await getActiveSession(d)) throw new WorkoutRunningError()
   // A raise still owed for the block just finished comes first (a deload would void it).
   await resumePendingAdvanceSafely(d, Date.now())
   // That may have rebuilt the plan: the deload goes on the plan that is active now.

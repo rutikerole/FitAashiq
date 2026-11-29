@@ -1018,6 +1018,9 @@ export function Workout({ session }: { session: SessionRow }) {
             variant={loggedCount > 0 ? 'secondary' : 'primary'}
             size="lg"
             block
+            // The confirm step puts focus on the safe choice (WAI-ARIA alert dialog): a held Enter
+            // that repeats after the link vanished must not land on the red delete button.
+            data-autofocus
             onClick={() => {
               setSheet(null)
               setConfirmDiscard(false)
@@ -1029,7 +1032,6 @@ export function Workout({ session }: { session: SessionRow }) {
             <Button
               variant="danger"
               block
-              data-autofocus={confirmDiscard ? true : undefined}
               onClick={() => {
                 // Deletes the whole workout: never on the second touch of a double tap, and the
                 // one-step "nothing logged" discard checks the database, not this screen.

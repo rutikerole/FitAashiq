@@ -4,6 +4,9 @@ import { armGhostGuard } from '../../platform/ghostGuard.ts'
 import { Icon } from './Icon.tsx'
 import styles from './Sheet.module.css'
 
+/** The opener of a sheet just removed while open, for a sheet that replaces it (same commit). */
+let handedOver: Element | null = null
+
 /** Clicks inside a sheet this soon after it opened are the second touch of a double tap. */
 export const SHEET_GUARD_MS = 250
 
@@ -42,6 +45,12 @@ export function Sheet({
       armGhostGuard()
       // A native close returns focus to the opener; removing the dialog does not.
       restoreFocus(opener.current)
+      // If another sheet replaces this one in the same commit (info → Swap), it opens with
+      // focus on <body>: it inherits this opener instead.
+      handedOver = opener.current
+      queueMicrotask(() => {
+        handedOver = null
+      })
     },
     [],
   )
@@ -50,7 +59,9 @@ export function Sheet({
     const el = ref.current
     if (!el) return
     if (open && !el.open) {
-      opener.current = document.activeElement
+      const active = document.activeElement
+      opener.current =
+        (active === null || active === document.body) && handedOver ? handedOver : active
       openedAt.current = performance.now()
       armGhostGuard(SHEET_GUARD_MS) // one marker (<html data-ghost>) for every guard window
       if (typeof el.showModal === 'function') el.showModal()

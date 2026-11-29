@@ -1,0 +1,110 @@
+// Plan changes and restores that happen while a workout is in progress (pass 35).
+import { afterEach, expect, test } from 'vitest'
+import { blockPosition } from '../core/engine/session.ts'
+import { makeProfile } from '../core/test/fixtures.ts'
+import { exportChecked, exportData, importBackup } from './backup.ts'
+import { openDb, type AppDB } from './db.ts'
+import {
+  doneCount,
+  finishSession,
+  getActivePlan,
+  logSet,
+  resumePendingAdvance,
+  saveProfileAndPlan,
+  setEffort,
+  startManualDeload,
+  startSession,
+  WorkoutRunningError,
+} from './repo.ts'
+
+let n = 0
+const dbs: AppDB[] = []
+const fresh = () => {
+  const d = openDb(`active-${String(++n)}-${String(Date.now())}`)
+  dbs.push(d)
+  return d
+}
+afterEach(async () => {
+  await Promise.all(dbs.splice(0).map((d) => d.delete()))
+})
+function need<T>(x: T | undefined): T {
+  if (x === undefined) throw new Error('missing test data')
+  return x
+}
+const T0 = Date.UTC(2026, 10, 2, 12)
+const DAY = 86_400_000
+const SET = { kg: 20, reps: 10, sec: null, rir: null }
+const profile = makeProfile({
+  daysPerWeek: 3,
+  sessionMinutes: 90,
+  experience: 'intermediate',
+  goal: 'muscle',
+})
+
+test('an early deload is refused while a workout runs (it would get one light day fewer)', async () => {
+  const d = fresh()
+  await saveProfileAndPlan(profile, d, T0)
+  const plan = need(await getActivePlan(d))
+  const active = await startSession({ plan, profile, units: 'metric' }, d, T0)
+  await expect(startManualDeload(plan.id, d)).rejects.toBeInstanceOf(WorkoutRunningError)
+  expect((await getActivePlan(d))?.manualDeloadAt).toBeUndefined()
+  await logSet(active, need(active.items[0]), SET, 'work', d, T0 + 1)
+  await finishSession(active.id, d, T0 + 3_600_000)
+  // Afterwards it goes ahead, and the next `days` workouts are all light.
+  await startManualDeload(plan.id, d)
+  const flags: boolean[] = []
+  for (let i = 1; i <= plan.days.length + 1; i++) {
+    const p = need(await getActivePlan(d))
+    const s = await startSession({ plan: p, profile, units: 'metric' }, d, T0 + i * DAY)
+    flags.push(s.deload)
+    await logSet(s, need(s.items[0]), SET, 'work', d, T0 + i * DAY + 1)
+    await finishSession(s.id, d, T0 + i * DAY + 3_600_000)
+  }
+  expect(flags).toEqual([...plan.days.map(() => true), false])
+})
+
+test('a raise completed at launch while a workout already runs keeps that workout in the block', async () => {
+  const d = fresh()
+  await saveProfileAndPlan(profile, d, T0)
+  const plan0 = need(await getActivePlan(d))
+  const blockLen = plan0.days.length * (plan0.loadingWeeks + 1)
+  for (let i = 0; i < blockLen; i++) {
+    const plan = need(await getActivePlan(d))
+    const at = T0 + i * DAY
+    const s = await startSession({ plan, profile, units: 'metric' }, d, at)
+    for (const item of s.items) {
+      await logSet(s, item, SET, 'work', d, at + 1)
+      await setEffort(s.id, item.slotId, item.exerciseId, 'right', d)
+    }
+    if (i < blockLen - 1) await finishSession(s.id, d, at + 3_600_000)
+    // The last one: killed between "saved" and "plan moved on".
+    else
+      await d.sessions.update(s.id, { status: 'done', endedAt: at + 3_600_000, restEndsAt: null })
+  }
+  const old = need(await getActivePlan(d))
+  const at = T0 + blockLen * DAY
+  // The person taps Start before the launch repair has run.
+  const active = await startSession({ plan: old, profile, units: 'metric' }, d, at)
+  await resumePendingAdvance(d, at + 1000)
+  const raised = need(await getActivePlan(d))
+  expect(raised.id).not.toBe(old.id)
+  expect(raised.volumeStep).toBe(1)
+  expect((await d.sessions.get(active.id))?.planId).toBe(raised.id)
+  await logSet(active, need(active.items[0]), SET, 'work', d, at + 2)
+  await finishSession(active.id, d, at + 3_600_000)
+  const pos = blockPosition(raised, await doneCount(raised.id, d))
+  expect(pos.dayIndex).toBe((active.dayIndex + 1) % raised.days.length)
+})
+
+test.each(['0', '1999-12-31', '2150-01-01T00:00:00Z'])(
+  'a restore whose exportedAt is out of range (%s) can still be backed up again',
+  async (exportedAt) => {
+    const a = fresh()
+    await saveProfileAndPlan(profile, a, T0)
+    const file = await exportData(a, T0)
+    const b = fresh()
+    expect((await importBackup(JSON.stringify({ ...file, exportedAt }), b)).ok).toBe(true)
+    const checked = await exportChecked(b, T0)
+    expect(checked.ok ? 'ok' : checked.issues).toBe('ok')
+  },
+)

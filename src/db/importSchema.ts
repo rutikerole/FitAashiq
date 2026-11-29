@@ -7,12 +7,10 @@ import { hasExercise } from '../core/engine/candidates.ts'
 const id = v.pipe(v.string(), v.maxLength(64), v.regex(/^[A-Za-z0-9_-]+$/))
 /** Must name an exercise this version of the app knows, or screens would have nothing to show. */
 const exerciseId = v.pipe(id, v.check(hasExercise, 'Unknown exercise'))
-const ts = v.pipe(
-  v.number(),
-  v.integer(),
-  v.minValue(Date.UTC(2015, 0, 1)),
-  v.maxValue(Date.UTC(2100, 0, 1)),
-)
+/** The range every stored timestamp must be in (also used when restoring `lastBackupAt`). */
+export const TS_MIN = Date.UTC(2015, 0, 1)
+export const TS_MAX = Date.UTC(2100, 0, 1)
+const ts = v.pipe(v.number(), v.integer(), v.minValue(TS_MIN), v.maxValue(TS_MAX))
 const num = (min: number, max: number) =>
   v.pipe(v.number(), v.finite(), v.minValue(min), v.maxValue(max))
 const int = (min: number, max: number) =>
