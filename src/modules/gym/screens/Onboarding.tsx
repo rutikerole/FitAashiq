@@ -36,6 +36,7 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { LoveLine } from '../../../ui/components/Layout.tsx'
 import { SAFETY } from '../safety.ts'
+import { cleanNickname } from '../../../core/text.ts'
 import styles from './Onboarding.module.css'
 
 /** Original screening questions (RESEARCH §A.11; PAR-Q+ cannot be used in an app). */
@@ -123,7 +124,11 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
   // Each step replaces the screen under the finger (single-choice steps advance by themselves):
   // the next question must not be answered by the second touch of this one's tap.
+  // Not on mount: the first step replaces nothing (arming then ate the first tap on Welcome).
+  const lastStep = useRef(step)
   useEffect(() => {
+    if (lastStep.current === step) return
+    lastStep.current = step
     armGhostGuard()
   }, [step])
   const [busy, setBusy] = useState(false)
@@ -159,7 +164,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
     setBusy(true)
     const now = Date.now()
     const profile: Profile = {
-      nickname: d.nickname.trim().slice(0, 30),
+      nickname: cleanNickname(d.nickname),
       age: d.age,
       sex: d.sex,
       heightCm: d.heightCm,

@@ -2,7 +2,8 @@
 import { describe, expect, test } from 'vitest'
 import { addDays, weekKey } from '../dates.ts'
 import { detectPR, e1rm } from './pr.ts'
-import { streak } from './streak.ts'
+import { streak, streakGoalFor } from './streak.ts'
+import { weekChange } from './trend.ts'
 import { heat, regionSets } from './volume.ts'
 
 describe('PRs', () => {
@@ -24,6 +25,18 @@ describe('PRs', () => {
   })
   test('more reps at a weight where e1RM is not better → rep PR', () => {
     expect(detectPR({ kg: 80, reps: 9, sec: null }, 'weight', prior)?.kind).toBe('reps_at_weight')
+  })
+  test('the same load re-typed in pounds is not a record (display rounding)', () => {
+    const shown = 132.3 * 0.45359237 // 60 kg shown as 132.3 lb, confirmed as is: 60.0103 kg
+    expect(
+      detectPR({ kg: shown, reps: 5, sec: null }, 'weight', [{ kg: 60, reps: 5, sec: null }]),
+    ).toBeNull()
+    expect(
+      detectPR({ kg: shown, reps: 6, sec: null }, 'weight', [{ kg: 60, reps: 8, sec: null }]),
+    ).toBeNull()
+    expect(
+      detectPR({ kg: 60.25, reps: 5, sec: null }, 'weight', [{ kg: 60, reps: 5, sec: null }])?.kind,
+    ).toBe('weight')
   })
   test('e1RM is only trusted up to 10 reps', () => {
     expect(e1rm(60, 12)).toBeNull()
@@ -119,4 +132,43 @@ describe('trend', () => {
     )
     expect(avg.map((p) => p.y)).toEqual([70, 71, 80])
   })
+})
+
+test("a streak goal above the plan's days (after fewer days were chosen) counts as the days", () => {
+  expect(streakGoalFor(4, 3)).toBe(3)
+  expect(streakGoalFor(2, 3)).toBe(2)
+  expect(streakGoalFor(null, 5)).toBe(5)
+})
+
+test('body weight "vs last week" uses last week only, as shown', () => {
+  const D = 86_400_000
+  const show = (kg: number) => Math.round(kg * 10) / 10
+  expect(
+    weekChange(
+      [
+        { at: 0, kg: 80 },
+        { at: 90 * D, kg: 75 },
+      ],
+      show,
+    ),
+  ).toBeNull() // months ago
+  expect(
+    weekChange(
+      [
+        { at: 0, kg: 80 },
+        { at: 7 * D, kg: 79.5 },
+      ],
+      show,
+    ),
+  ).toBe(-0.5)
+  expect(
+    weekChange(
+      [
+        { at: 0, kg: 80.02 },
+        { at: 7 * D, kg: 79.98 },
+      ],
+      show,
+    ),
+  ).toBe(0) // not −0
+  expect(weekChange([], show)).toBeNull()
 })

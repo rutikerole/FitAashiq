@@ -20,6 +20,7 @@ import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { SAFETY } from '../safety.ts'
 import styles from './More.module.css'
+import { streakGoalFor } from '../../../core/stats/streak.ts'
 
 const EXPORT_REPEAT_MS = 1500
 
@@ -146,7 +147,7 @@ export function More() {
               <Kicker>Weekly streak goal</Kicker>
               <Choice
                 label="Sessions per week for the streak"
-                value={settings.streakGoal ?? plan.daysPerWeek}
+                value={streakGoalFor(settings.streakGoal, plan.daysPerWeek)}
                 onChange={(n) =>
                   void updateSettings({ streakGoal: n === plan.daysPerWeek ? null : n })
                 }

@@ -592,3 +592,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **Open:** Safari can send the composition-ending Enter with `isComposing=false` (keyCode 229). We have no Safari to test with, so this is recorded rather than guessed at.
 
 `npm run check-all` exit 0: **621 tests**, initial JS **150.2 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 37 (code review, with fresh eyes on stats and units)
+
+- **A backup that passed its own check could not be restored** if the nickname contained precomposed nukta letters (क़ ज़ ड़ फ़…). Import normalises text to NFC, which makes each of these two UTF-16 units, so a 30-letter name became 60 and the whole restore was refused. Fixes:
+  - Nicknames are now cleaned on input: NFC, unsafe characters removed, cut to 30 units on code-point boundaries (`src/core/text.ts`).
+  - The export file now holds exactly what an import of it will read, so the check tests what will be restored. Older stored nicknames are fitted at export.
+- **Confirming a weight unchanged in pounds celebrated a fake PR**: 60 kg shows as "132.3 lb", and pressing Done logged 60.01 kg. A metric 61.25 kg shown as 61.3 did the same. Fixes:
+  - A keypad confirmed unchanged keeps the exact kg (`weightFromInput`).
+  - PR comparisons treat weights within 0.03 kg as equal. That is under the 0.1 lb display step and far under any real plate step.
+- **A block volume raise swapped exercises the lifter never touched** in 6% of raises, e.g. barbell curl → DB curl. Their history and targets restarted. A raise now keeps every slot's exercise while it is still a valid candidate (ADR-026 updated).
+- **The exercise chart mixed estimated 1RMs with raw weights** for sessions above 10 reps. It now uses one measure per chart: e1RM when every session can be estimated, otherwise heaviest weight for a rep, labelled to match.
+- **Records counted a 0-rep set** (a failed attempt saved from Edit set) as the best weight. A weight needs a rep to count.
+- **A streak goal above the plan's days** (set at 5 days, then the profile changed to 3) failed every week. It is now capped at the days trained.
+- **Body weight "vs last week"** compared against entries of any age and could read "−0 kg". It now uses an entry 6–13 days back, measured as shown ("Same as last week").
+- **Found while verifying: the first tap on Welcome could be eaten.** The launch screen renders after the data loads, and Onboarding armed the ghost guard on mount, so the first 250 ms of Welcome ignored taps. Two end-to-end tests caught this once the bundle's timing shifted. They failed 3 of 3 times with nothing else running; a trace and a marker log showed the window. App and Onboarding now arm only when a screen or step actually replaces another, compared with the previous one (StrictMode-safe).
+- Each fix has a test that fails without it.
+- **Not changed:** a phone clock set before 2015 (e.g. reset by a dead battery) would write timestamps the backup schema rejects. This is unconfirmed on a real device and recorded here.
+
+`npm run check-all` exit 0: **633 tests**, initial JS **150.4 / 160 KB**, **6/6** end-to-end tests. Two more full-suite runs under coverage passed.

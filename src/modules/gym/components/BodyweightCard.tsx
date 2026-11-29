@@ -9,7 +9,7 @@ import { Button } from '../../../ui/components/Button.tsx'
 import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { Card, Kicker } from '../../../ui/components/Layout.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
-import { movingAverage } from '../../../core/stats/trend.ts'
+import { movingAverage, weekChange } from '../../../core/stats/trend.ts'
 import { LineChart } from './LineChart.tsx'
 import styles from './BodyweightCard.module.css'
 
@@ -24,7 +24,7 @@ export function BodyweightCard({ chart = false }: { chart?: boolean }) {
   const latest = entries[entries.length - 1]
   const points = entries.map((e) => ({ x: e.at, y: toDisplayWeight(e.kg, units) }))
   const avg = movingAverage(points, 7)
-  const weekAgo = entries.filter((e) => latest && e.at <= latest.at - 6 * 86_400_000).pop()
+  const change = weekChange(entries, (kg) => toDisplayWeight(kg, units))
 
   return (
     <Card>
@@ -34,10 +34,11 @@ export function BodyweightCard({ chart = false }: { chart?: boolean }) {
           <p className={styles.value}>
             {latest ? formatWeight(latest.kg, units) : 'Not logged yet'}
           </p>
-          {latest && weekAgo ? (
+          {change !== null ? (
             <p className={styles.delta}>
-              {latest.kg - weekAgo.kg >= 0 ? '+' : '−'}
-              {formatWeight(Math.abs(latest.kg - weekAgo.kg), units)} vs last week
+              {change === 0
+                ? 'Same as last week'
+                : `${change > 0 ? '+' : '−'}${String(Math.abs(change))} ${units === 'metric' ? 'kg' : 'lb'} vs last week`}
             </p>
           ) : (
             <p className={styles.delta}>Optional. Number tumhara, marzi tumhari.</p>

@@ -97,23 +97,31 @@ export async function saveProfileAndPlan(
     oldProfile !== undefined &&
     oldProfile.equipment === profile.equipment &&
     [...oldProfile.extras].sort().join() === [...profile.extras].sort().join()
+  // A block raise only adds volume (ADR-026): every exercise the lifter has been training stays,
+  // or its history (and target) would restart for nothing. The new default could differ: the
+  // engine picks per volume step.
+  const raise = opts.raised !== undefined
+  const legacyChoice = (sl: Plan['days'][number]['slots'][number]) =>
+    sl.swapped === undefined &&
+    sl.graduated === undefined &&
+    oldDefaults.has(sl.id) &&
+    oldDefaults.get(sl.id) !== sl.exerciseId
   const kept = new Map(
     previous?.days.flatMap((day) =>
       day.slots
         .filter(
           (sl) =>
-            sl.swapped === true ||
-            (sl.graduated === true && sameKit) ||
-            (sl.swapped === undefined &&
-              sl.graduated === undefined &&
-              oldDefaults.has(sl.id) &&
-              oldDefaults.get(sl.id) !== sl.exerciseId),
+            raise || sl.swapped === true || (sl.graduated === true && sameKit) || legacyChoice(sl),
         )
         .map(
           (sl) =>
             [
               sl.id,
-              { id: sl.exerciseId, graduated: sl.graduated === true && sl.swapped !== true },
+              {
+                id: sl.exerciseId,
+                graduated: sl.graduated === true && sl.swapped !== true && sameKit,
+                chosen: sl.swapped === true || legacyChoice(sl),
+              },
             ] as const,
         ),
     ),
@@ -147,9 +155,9 @@ export async function saveProfileAndPlan(
         const valid =
           old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old.id)
         if (!valid) return sl
-        return old.graduated
-          ? { ...sl, exerciseId: old.id, graduated: true }
-          : { ...sl, exerciseId: old.id, swapped: true }
+        if (old.graduated) return { ...sl, exerciseId: old.id, graduated: true }
+        if (old.chosen) return { ...sl, exerciseId: old.id, swapped: true }
+        return { ...sl, exerciseId: old.id } // kept through a raise, still the engine's pick
       }),
     })),
   }

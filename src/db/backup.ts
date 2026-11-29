@@ -4,6 +4,7 @@
 import { db as defaultDb, type AppDB } from './db.ts'
 
 import { dayKey, weekKey } from '../core/dates.ts'
+import { cleanNickname, cleanText } from '../core/text.ts'
 
 export const BACKUP_FORMAT = 2
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
@@ -19,7 +20,7 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
     d.weekFlags.toArray(),
   ])
   const done = new Set(sessions.map((s) => s.id))
-  return {
+  const file = {
     app: 'fitaashiq' as const,
     format: BACKUP_FORMAT,
     exportedAt: new Date(now).toISOString(),
@@ -33,6 +34,15 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
       weekFlags,
     },
   }
+  // The file holds exactly what an import of it will read (the import cleans every string), so
+  // the check below tests what will be restored. Older nicknames may not fit once normalised.
+  const read = JSON.parse(JSON.stringify(file), reviver) as typeof file
+  if (read.data.profile)
+    read.data.profile = {
+      ...read.data.profile,
+      nickname: cleanNickname(read.data.profile.nickname),
+    }
+  return read
 }
 
 export function backupFileName(now = Date.now()): string {
@@ -40,13 +50,10 @@ export function backupFileName(now = Date.now()): string {
 }
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-// C0/C1 controls (except tab/newline) and bidi overrides that can disguise text.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‪-‮⁦-⁩]/g
 
 function reviver(key: string, value: unknown): unknown {
   if (FORBIDDEN_KEYS.has(key)) return undefined
-  if (typeof value === 'string') return value.normalize('NFC').replace(UNSAFE_CHARS, '').trim()
+  if (typeof value === 'string') return cleanText(value)
   return value
 }
 

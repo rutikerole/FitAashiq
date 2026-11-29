@@ -1,0 +1,57 @@
+import { render, screen, within } from '@testing-library/react'
+import { beforeEach, expect, test } from 'vitest'
+import { App } from '../../../app/App.tsx'
+import { makeProfile } from '../../../core/test/fixtures.ts'
+import { db } from '../../../db/db.ts'
+import { deleteAllData, finishSession, saveProfileAndPlan, startSession } from '../../../db/repo.ts'
+
+beforeEach(async () => {
+  await deleteAllData(db)
+  window.location.hash = ''
+})
+
+const BENCH = 'barbell-bench-press'
+
+/** Finished sessions, one per entry, each with the given bench sets (kg × reps). */
+async function seed(sessions: [number, number][][]) {
+  const profile = makeProfile({ nickname: 'Rutu' })
+  const plan = await saveProfileAndPlan(profile)
+  let at = Date.UTC(2026, 9, 1, 12)
+  for (const sets of sessions) {
+    const s = await startSession({ plan, profile, units: 'metric' }, db, at)
+    await db.sets.bulkAdd(
+      sets.map(([kg, reps], order) => ({
+        id: `${s.id}-${String(order)}`,
+        sessionId: s.id,
+        exerciseId: BENCH,
+        slotId: 'x',
+        order,
+        kind: 'work' as const,
+        kg,
+        reps,
+        sec: null,
+        rir: null,
+        doneAt: at + order,
+      })),
+    )
+    await finishSession(s.id, db, at + 3_600_000)
+    at += 2 * 86_400_000
+  }
+}
+
+test('a failed attempt saved as 0 reps is not the record', async () => {
+  await seed([[[100, 5]], [[120, 0]]])
+  window.location.hash = '#/progress'
+  render(<App />)
+  const row = (await screen.findByText('Barbell Bench Press', {}, { timeout: 5000 })).closest('a')
+  if (!row) throw new Error('no record row')
+  expect(within(row).getByText(/100 kg/)).toBeTruthy()
+})
+
+test('high-rep sessions switch the chart to heaviest weight, never mixing in raw kg', async () => {
+  await seed([[[12, 12]], [[14, 10]]])
+  window.location.hash = `#/progress/exercise/${BENCH}`
+  render(<App />)
+  expect(await screen.findByText('Heaviest weight per session', {}, { timeout: 5000 })).toBeTruthy()
+  expect(screen.getByText('14 kg')).toBeTruthy() // not 18.7 (14 × 10 as an e1RM)
+})

@@ -22,6 +22,16 @@ export function fromDisplayWeight(value: number, units: Units): number {
   return units === 'metric' ? value : lbToKg(value)
 }
 
+/**
+ * The kg for a number typed on a keypad that opened showing `previousKg`. The number shown is
+ * rounded to 0.1, so confirming it unchanged must keep the exact weight: otherwise 60 kg
+ * re-entered as "132.3 lb" becomes 60.01 kg (a fake PR, and a load that no longer matches).
+ */
+export function weightFromInput(value: number, previousKg: number | null, units: Units): number {
+  if (previousKg !== null && value === toDisplayWeight(previousKg, units)) return previousKg
+  return fromDisplayWeight(value, units)
+}
+
 export function cmToFeetInches(cm: number): { ft: number; inch: number } {
   const totalIn = Math.round(cm / CM_PER_IN)
   return { ft: Math.floor(totalIn / 12), inch: totalIn % 12 }

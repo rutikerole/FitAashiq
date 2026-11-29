@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../../app/context.ts'
 import { weekStart } from '../../core/dates.ts'
 import type { Coverage } from '../../core/engine/coverage.ts'
-import { streak, type StreakState } from '../../core/stats/streak.ts'
+import { streak, streakGoalFor, type StreakState } from '../../core/stats/streak.ts'
 import { heat, regionSets } from '../../core/stats/volume.ts'
 import { db, type SessionRow } from '../../db/db.ts'
 
@@ -30,7 +30,7 @@ export function useStats(): Stats | undefined {
       db.sets.where('doneAt').aboveOrEqual(weekStart(now)).toArray(),
     ])
     done.sort((a, b) => b.startedAt - a.startedAt)
-    const goal = settings.streakGoal ?? plan?.daysPerWeek ?? 3
+    const goal = streakGoalFor(settings.streakGoal, plan?.daysPerWeek ?? 3)
     const load = regionSets(weekSets)
     return {
       streak: streak({

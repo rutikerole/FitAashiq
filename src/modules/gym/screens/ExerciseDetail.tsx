@@ -52,12 +52,23 @@ export function ExerciseDetail({ id }: { id: string }) {
       </Screen>
     )
   const e = exercise(id)
-  const metric = (s: { kg: number | null; reps: number | null; sec: number | null }) =>
+  type Values = { kg: number | null; reps: number | null; sec: number | null }
+  const estimate = (s: Values) => e1rm(s.kg ?? 0, s.reps ?? 0)
+  // One measure per chart: estimated 1RM only if every session has a set it can be estimated
+  // from (1–10 reps); otherwise heaviest weight lifted for a rep, so high-rep sessions don't
+  // plot raw kg on an e1RM line.
+  const byE1rm =
+    e.load === 'weight' && (history ?? []).every((h) => h.sets.some((x) => estimate(x) !== null))
+  const metric = (s: Values) =>
     e.load === 'time'
       ? (s.sec ?? 0)
       : e.load === 'reps'
         ? (s.reps ?? 0)
-        : (e1rm(s.kg ?? 0, s.reps ?? 0) ?? s.kg ?? 0)
+        : byE1rm
+          ? (estimate(s) ?? 0)
+          : (s.reps ?? 0) >= 1
+            ? (s.kg ?? 0)
+            : 0
   const points = (history ?? []).map((h) => ({
     x: h.at,
     y:
@@ -87,7 +98,9 @@ export function ExerciseDetail({ id }: { id: string }) {
         <Card>
           <Kicker>
             {e.load === 'weight'
-              ? 'Best estimated 1RM per session'
+              ? byE1rm
+                ? 'Best estimated 1RM per session'
+                : 'Heaviest weight per session'
               : e.load === 'time'
                 ? 'Longest hold'
                 : 'Most reps'}

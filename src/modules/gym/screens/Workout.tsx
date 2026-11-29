@@ -23,6 +23,7 @@ import {
 import {
   formatWeight,
   fromDisplayWeight,
+  weightFromInput,
   toDisplayWeight,
   type Units,
 } from '../../../core/units.ts'
@@ -870,7 +871,10 @@ export function Workout({ session }: { session: SessionRow }) {
             onDone={(n) => {
               setDraft((d) => ({
                 ...d,
-                [current.slotId]: { ...valuesFor(current), kg: fromDisplayWeight(n, units) },
+                [current.slotId]: {
+                  ...valuesFor(current),
+                  kg: weightFromInput(n, valuesFor(current).kg, units),
+                },
               }))
               setPad(null)
             }}
@@ -1382,7 +1386,7 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
             setPad(null)
           }}
           onDone={(n) => {
-            setKg(fromDisplayWeight(n, units))
+            setKg(weightFromInput(n, kg, units))
             setPad(null)
           }}
         />

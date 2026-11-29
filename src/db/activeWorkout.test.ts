@@ -1,5 +1,6 @@
 // Plan changes and restores that happen while a workout is in progress (pass 35).
 import { afterEach, expect, test } from 'vitest'
+import { nextVolumeStep } from '../core/engine/blocks.ts'
 import { blockPosition } from '../core/engine/session.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup } from './backup.ts'
@@ -106,5 +107,40 @@ test.each(['0', '1999-12-31', '2150-01-01T00:00:00Z'])(
     expect((await importBackup(JSON.stringify({ ...file, exportedAt }), b)).ok).toBe(true)
     const checked = await exportChecked(b, T0)
     expect(checked.ok ? 'ok' : checked.issues).toBe('ok')
+  },
+)
+
+test.each([
+  {
+    goal: 'strength',
+    experience: 'intermediate',
+    daysPerWeek: 6,
+    sessionMinutes: 60,
+    equipment: 'gym',
+  },
+  { goal: 'muscle', experience: 'advanced', daysPerWeek: 4, sessionMinutes: 90, equipment: 'gym' },
+  {
+    goal: 'muscle',
+    experience: 'intermediate',
+    daysPerWeek: 5,
+    sessionMinutes: 60,
+    equipment: 'bodyweight',
+  },
+] as const)(
+  'a block raise keeps every exercise already trained ($goal, $experience, $daysPerWeek d, $equipment)',
+  async (fields) => {
+    const d = fresh()
+    const p = makeProfile(fields)
+    let plan = await saveProfileAndPlan(p, d, T0)
+    for (let up = nextVolumeStep(p, 0); up; up = nextVolumeStep(p, up.step)) {
+      const before = new Map(plan.days.flatMap((day) => day.slots.map((s) => [s.id, s.exerciseId])))
+      plan = await saveProfileAndPlan(p, d, T0, {
+        volumeStep: up.step,
+        raised: { by: 'x', sets: up.addedSets },
+      })
+      for (const s of plan.days.flatMap((day) => day.slots))
+        if (before.has(s.id))
+          expect(`${s.id}:${s.exerciseId}`).toBe(`${s.id}:${String(before.get(s.id))}`)
+    }
   },
 )

@@ -56,7 +56,8 @@ export function Progress() {
         sessions: 0,
         ids: new Set(),
       }
-      b.kg = Math.max(b.kg, s.kg ?? 0)
+      // A weight with no completed rep (a failed attempt saved as 0 reps) is not a record.
+      if ((s.reps ?? 0) >= 1 || s.sec !== null) b.kg = Math.max(b.kg, s.kg ?? 0)
       b.e1rm = Math.max(b.e1rm, e1rm(s.kg ?? 0, s.reps ?? 0) ?? 0)
       b.reps = Math.max(b.reps, s.reps ?? 0)
       b.sec = Math.max(b.sec, s.sec ?? 0)

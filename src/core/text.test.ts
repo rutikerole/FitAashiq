@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest'
+import { cleanNickname, cleanText, NICKNAME_MAX } from './text.ts'
+
+test('a nickname stays within the limit once normalised, cut between letters', () => {
+  const qa = 'क़' // क़: two UTF-16 units after NFC
+  const name = cleanNickname(qa.repeat(30))
+  expect(name.length).toBeLessThanOrEqual(NICKNAME_MAX)
+  expect(name).toBe(cleanText(name)) // already what an import would read
+  expect(name).toBe('क़'.repeat(15))
+  expect(cleanNickname('  Rutu  ')).toBe('Rutu')
+  expect(cleanNickname('😀'.repeat(20))).toBe('😀'.repeat(15)) // no lone surrogate
+})

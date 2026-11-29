@@ -76,3 +76,11 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
     daysSinceLast: latest === null ? null : daysBetween(latest, now),
   }
 }
+
+/**
+ * The weekly goal the streak counts against: the person's own goal, never above the days the
+ * plan trains (a goal set at 5 days must not fail every week after a change to 3).
+ */
+export function streakGoalFor(streakGoal: number | null, daysPerWeek: number): number {
+  return Math.min(streakGoal ?? daysPerWeek, daysPerWeek)
+}

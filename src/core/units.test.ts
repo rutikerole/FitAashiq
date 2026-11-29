@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import {
+  weightFromInput,
   cmToFeetInches,
   feetInchesToCm,
   formatHeight,
@@ -42,3 +43,10 @@ describe('units', () => {
 function lbOf(lb: number) {
   return lb * 0.45359237
 }
+
+test('a weight confirmed unchanged on the keypad keeps its exact kg', () => {
+  expect(weightFromInput(132.3, 60, 'imperial')).toBe(60) // shown as 132.3 lb
+  expect(weightFromInput(61.3, 61.25, 'metric')).toBe(61.25) // shown as 61.3
+  expect(weightFromInput(135, 60, 'imperial')).toBeCloseTo(61.235, 3) // a real change
+  expect(weightFromInput(20, null, 'metric')).toBe(20)
+})

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { App } from '../../../app/App.tsx'
+import { ghostGuardActive } from '../../../platform/ghostGuard.ts'
 import { AppContext } from '../../../app/context.ts'
 import { db, DEFAULT_SETTINGS } from '../../../db/db.ts'
 import { deleteAllData, getActivePlan, getProfile } from '../../../db/repo.ts'
@@ -120,4 +122,22 @@ describe('Onboarding', () => {
     await new Promise((r) => setTimeout(r, 300))
     expect(screen.queryByRole('heading', { name: 'Umar kitni hai?' })).toBeNull()
   })
+})
+
+test('the first screen of a launch takes the first tap (no ghost window on mount)', async () => {
+  // The guard's window is module state: start far past any window an earlier test opened.
+  let t = 5e9
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => t)
+  try {
+    window.location.hash = ''
+    render(<App />)
+    await screen.findByRole('button', { name: 'Chalo, shuru karein' }, { timeout: 5000 })
+    expect(ghostGuardActive()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Chalo, shuru karein' }), { detail: 1 })
+    await screen.findByRole('textbox', { name: 'Nickname' })
+    t += 10 // ...but the step it opened is guarded
+    expect(ghostGuardActive()).toBe(true)
+  } finally {
+    clock.mockRestore()
+  }
 })

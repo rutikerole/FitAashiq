@@ -329,6 +329,8 @@ Plans whose sessions are already full stay as they are.
 
 All four are fixed above and covered by `src/db/volume.test.ts`.
 
+**A raise keeps every exercise (pass 37).** At some volume steps the engine's default pick for an existing slot changes, e.g. barbell curl → DB curl. A raise rebuilt from those defaults, so 6% of raises swapped an exercise the lifter never touched, and its history and target restarted. A raise now keeps every slot's exercise while it is still a valid candidate. Only the added volume is new. Any other rebuild, such as a profile edit, still re-picks the defaults. Covered by `src/db/activeWorkout.test.ts`.
+
 **Not done.**
 
 - Volume never steps back down. A failed block holds volume; reactive deloads still handle fatigue.

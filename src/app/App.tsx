@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { planBlocker } from '../core/engine/context.ts'
 import { db, DEFAULT_SETTINGS } from '../db/db.ts'
 import {
@@ -137,9 +137,17 @@ function Routes() {
   const path = usePath()
   const { profile, plan, active } = useApp()
   const update = useUpdate()
+  // Compared with the previous screen, not run on mount: the first screen of a launch replaces
+  // nothing under a finger, and arming then ate the first tap on Welcome (it renders after the
+  // data loads, inside the window). StrictMode-safe, like Sheet's stepKey.
+  const screenKey = `${path}|${active?.id ?? ''}`
+  const lastScreen = useRef(screenKey)
   useEffect(() => {
     // A new screen is under the finger: a double tap's second touch must not press it.
-    armGhostGuard()
+    if (lastScreen.current !== screenKey) {
+      lastScreen.current = screenKey
+      armGhostGuard()
+    }
     // Every route is a new page for assistive tech: name it and move focus to its heading.
     const name = TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Aaj'
     document.title = `${name} · FitAashiq`
@@ -167,7 +175,7 @@ function Routes() {
       clearInterval(t)
     }
     // A resumed workout replaces the screen without a new path: treat it as a new page too.
-  }, [path, active?.id])
+  }, [path, active?.id, screenKey])
 
   if (!profile || !plan)
     return (
