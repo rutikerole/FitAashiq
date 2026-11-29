@@ -40,6 +40,32 @@ export function fitNickname(s: string): string {
   return out
 }
 
+const norm = (s: string) => s.replace(UNSAFE_CHARS, '').normalize('NFC')
+
+/**
+ * One edit of the nickname field, fitted like `fitNickname` but the way a `maxLength` would
+ * behave: text already there is never cut, only what was just typed or pasted is trimmed to the
+ * room left (whole visible characters), and the caret stays right after it. A plain rewrite
+ * would drop the tail and jump the caret to the end (pass 40).
+ */
+export function fitNicknameEdit(
+  prev: string,
+  raw: string,
+  caret: number,
+): { value: string; caret: number } {
+  const grown = raw.length - prev.length
+  const start = grown > 0 ? Math.max(0, caret - grown) : caret
+  const before = raw.slice(0, start)
+  const after = raw.slice(caret)
+  let typed = ''
+  for (const g of graphemes(norm(raw.slice(start, caret)))) {
+    if (norm(before + typed + g + after).length > NICKNAME_MAX) break
+    typed += g
+  }
+  const value = fitNickname(before + typed + after)
+  return { value, caret: Math.min(norm(before + typed).length, value.length) }
+}
+
 /** The nickname as stored: fitted, then trimmed. Idempotent; reads back the same after import. */
 export function cleanNickname(s: string): string {
   return fitNickname(s).trim()

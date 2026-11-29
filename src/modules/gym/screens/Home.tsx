@@ -7,7 +7,8 @@ import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
 import type { Moment } from '../../../core/copy/types.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
-import { blockPosition } from '../../../core/engine/session.ts'
+import { generalWarmup } from '../../../core/engine/prescribe.ts'
+import { blockPosition, plannedMinutes, sessionPlan } from '../../../core/engine/session.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { supersetTag } from '../../../core/engine/superset.ts'
 import type { EquipmentBase, EquipmentId, RegionId } from '../../../core/types.ts'
@@ -60,6 +61,14 @@ export function Home() {
 
   const pos = blockPosition(plan, stats?.planDone ?? 0)
   const day = plan.days[pos.dayIndex]
+  // The preview is the session the workout will run (a deload halves the sets), not the plan row.
+  const nextUp = day
+    ? sessionPlan(plan, day, profile, { week: pos.week, deload: pos.deload }).items
+    : []
+  const nextMinutes = Math.round(
+    plannedMinutes(nextUp, plan.goal, plan.sessionMinutes) +
+      generalWarmup(plan.sessionMinutes, plan.modes.older),
+  )
   const legRegions = new Set<RegionId>(['quads', 'hamstrings_hip', 'hamstrings_knee', 'glute_max'])
   const isLegDay = day?.slots.some((s, i) => i < 2 && legRegions.has(s.region)) ?? false
   const mood = stats ? moodFor(stats, pos.deload, isLegDay, plan.daysPerWeek) : null
@@ -165,23 +174,20 @@ export function Home() {
               </Kicker>
               <h2 className={styles.dayName}>{DAY_NAMES[day.kind]}</h2>
               <p className={styles.meta}>
-                {day.slots.length} exercises · ~{plan.sessionMinutes} min
+                {nextUp.length} exercises · ~{Math.min(nextMinutes, plan.sessionMinutes)} min
               </p>
             </div>
             <MuscleMap heat={dayHeat} size="sm" label={`Muscles in ${DAY_NAMES[day.kind]}`} />
           </div>
           <ol className={styles.preview}>
-            {day.slots.map((s) => (
-              <li key={s.id}>
-                <span className={styles.sets}>{s.sets}×</span> {exercise(s.exerciseId).name}
-                {s.pair ? (
+            {nextUp.map((s) => (
+              <li key={s.slotId}>
+                <span className={styles.sets}>{s.prescription.sets}×</span>{' '}
+                {exercise(s.exerciseId).name}
+                {s.superset ? (
                   <span className={styles.pairTag}>
                     {' '}
-                    · Superset{' '}
-                    {supersetTag(
-                      day.slots.map((x) => ({ slotId: x.id, superset: x.pair })),
-                      s.id,
-                    )}
+                    · Superset {supersetTag(nextUp, s.slotId)}
                   </span>
                 ) : null}
               </li>

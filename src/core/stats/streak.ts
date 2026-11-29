@@ -5,7 +5,10 @@ export interface StreakInput {
   sessions: readonly number[]
   /** Sessions per week that count as "kept". */
   goal: number
-  /** Paused weeks as local-Monday keys ('YYYY-MM-DD'): they neither break nor extend. */
+  /**
+   * Paused weeks as local-Monday keys ('YYYY-MM-DD'). A pause only ever protects: a paused week
+   * that missed its goal is skipped (neither breaks nor extends), one that met it still counts.
+   */
   paused: ReadonlySet<string>
   now: number
 }
@@ -23,7 +26,8 @@ export interface StreakState {
 
 /**
  * Weekly streak (ADR-009): a week is kept when its sessions reach the goal. Rest days can never
- * break it; a paused week (sick / injured / travel) is skipped over.
+ * break it; a paused week (sick / injured / travel) that missed its goal is skipped over, and one
+ * that met it still counts (a pause never costs a kept week).
  */
 export function streak({ sessions, goal, paused, now }: StreakInput): StreakState {
   const perWeek = new Map<number, number>()
@@ -40,12 +44,8 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
   let run = 0
   let w = weekStart(addDays(thisWeek, -1))
   while (w >= first) {
-    if (paused.has(weekKey(w))) {
-      w = weekStart(addDays(w, -1))
-      continue
-    }
     if ((perWeek.get(w) ?? 0) >= goal) run += 1
-    else break
+    else if (!paused.has(weekKey(w))) break
     w = weekStart(addDays(w, -1))
   }
   const current = run + (keptThisWeek ? 1 : 0)
@@ -54,11 +54,10 @@ export function streak({ sessions, goal, paused, now }: StreakInput): StreakStat
   let best = 0
   let streakRun = 0
   for (let cur = first; cur <= thisWeek; cur = weekStart(addDays(cur, 7))) {
-    if (paused.has(weekKey(cur))) continue
     if ((perWeek.get(cur) ?? 0) >= goal) {
       streakRun += 1
       best = Math.max(best, streakRun)
-    } else if (cur !== thisWeek) streakRun = 0
+    } else if (cur !== thisWeek && !paused.has(weekKey(cur))) streakRun = 0
   }
 
   const lastWeek = weekStart(addDays(thisWeek, -1))

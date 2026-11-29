@@ -92,3 +92,12 @@ test('an old review keeps the records it had: an age edit to 18 adds no e1RM to 
   await new Promise((r) => setTimeout(r, 300))
   expect(screen.queryByText(/e1RM/)).toBeNull()
 })
+
+test('the exercise page demo can be paused (a looping animation, WCAG 2.2.2)', async () => {
+  await seed([[[40, 8]]])
+  window.location.hash = `#/progress/exercise/${BENCH}`
+  render(<App />)
+  const pause = await screen.findByRole('button', { name: 'Pause demo' }, { timeout: 5000 })
+  pause.click()
+  expect(await screen.findByRole('button', { name: 'Play demo' })).toBeTruthy()
+})

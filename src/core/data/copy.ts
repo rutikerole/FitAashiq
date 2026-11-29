@@ -571,9 +571,14 @@ export const COPY: readonly CopyLine[] = [
   },
 
   // ---------- leg_day ----------
-  { id: 'leg-01', m: 'leg_day', t: 'Aaj leg day hai. Bhaagna mana hai.' },
-  { id: 'leg-02', m: 'leg_day', t: 'Kal seedhiyan dushman lagengi. Worth it.' },
-  { id: 'leg-03', m: 'leg_day', t: 'Leg day: jahan sachche aashiq pehchaane jaate hain.' },
+  { id: 'leg-01', m: 'leg_day', t: 'Aaj leg day hai. Bhaagna mana hai.', push: true },
+  { id: 'leg-02', m: 'leg_day', t: 'Kal seedhiyan dushman lagengi. Worth it.', push: true },
+  {
+    id: 'leg-03',
+    m: 'leg_day',
+    t: 'Leg day: jahan sachche aashiq pehchaane jaate hain.',
+    push: true,
+  },
   { id: 'leg-04', m: 'leg_day', t: 'Squat ho ya ishq, aadha-adhoora nahi chalega.', push: true },
   { id: 'leg-05', m: 'leg_day', t: 'Skip karna bewafai hai. Aaj leg day nibhao.', push: true },
   {
@@ -582,7 +587,12 @@ export const COPY: readonly CopyLine[] = [
     t: '{exercise} se pehle achha warm-up. Ghutne bhi pyaar maangte hain.',
   },
   { id: 'leg-07', m: 'leg_day', t: 'Aaj ka funda: gehri saans, gehra squat.', push: true },
-  { id: 'leg-08', m: 'leg_day', t: 'Kuch kuch hota hai… leg day ke baad. Mostly seedhiyon pe.' },
+  {
+    id: 'leg-08',
+    m: 'leg_day',
+    t: 'Kuch kuch hota hai… leg day ke baad. Mostly seedhiyon pe.',
+    push: true,
+  },
   { id: 'leg-09', m: 'leg_day', t: 'Aaj legs ki baari. Unhone kabhi complain nahi kiya.' },
   { id: 'leg-10', m: 'leg_day', t: 'Leg day: sabse tough date, sabse loyal partner.' },
   { id: 'leg-11', m: 'leg_day', t: 'Kal pe mat taalo. Kal bhi leg day hi hoga.', push: true },
@@ -611,6 +621,10 @@ export const COPY: readonly CopyLine[] = [
     t: 'Squat rack ne tumhara number ‘Bewafa’ naam se save kiya hai.',
     savage: true,
   },
+  // Gentle leg-day lines: for knees, hips, pregnancy and 50+ the others push too hard.
+  { id: 'leg-16', m: 'leg_day', t: 'Leg day: dheere, saaf, poore control mein. Wahi asli pyaar.' },
+  { id: 'leg-17', m: 'leg_day', t: 'Aaj legs ki baari. Apni speed, apna rhythm.' },
+  { id: 'leg-18', m: 'leg_day', t: 'Leg day hai, race nahi. Har rep saaf, har saans poori.' },
 
   // ---------- empty_history ----------
   { id: 'empty-01', m: 'empty_history', t: 'Abhi tak koi kahani nahi. Pehla chapter aaj likhein?' },
@@ -853,7 +867,12 @@ export const COPY: readonly CopyLine[] = [
     m: 'excuse_no_time',
     t: 'Calendar mein likh do: ‘Date with dumbbell’. Meeting jitna important.',
   },
-  { id: 'notime-04', m: 'excuse_no_time', t: '3 exercise, 20 minute, zero bahaana. Chalo.' },
+  {
+    id: 'notime-04',
+    m: 'excuse_no_time',
+    t: '3 exercise, 20 minute, zero bahaana. Chalo.',
+    push: true,
+  },
   { id: 'notime-05', m: 'excuse_no_time', t: 'Time milta nahi, nikaalna padta hai. Bas 10 min.' },
   {
     id: 'notime-06',
@@ -991,6 +1010,7 @@ export const COPY: readonly CopyLine[] = [
     id: 'weather-03',
     m: 'excuse_weather',
     t: 'Garmi hai? Paani zyada, intensity thodi kam. Par aao.',
+    push: true,
   },
   {
     id: 'weather-04',

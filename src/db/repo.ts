@@ -4,7 +4,12 @@ import type { CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
 import { addDays, dayKey, weekKey, weekStart } from '../core/dates.ts'
 import { candidates, cautionJoints, exercise, hasExercise } from '../core/engine/candidates.ts'
-import { contextFrom, equipmentFor, planBlocker } from '../core/engine/context.ts'
+import {
+  contextFrom,
+  equipmentFor,
+  planBlocker,
+  type EngineContext,
+} from '../core/engine/context.ts'
 import { generatePlan } from '../core/engine/generate.ts'
 import { prescribe } from '../core/engine/prescribe.ts'
 import { nextTarget, type ExerciseSession } from '../core/engine/progression.ts'
@@ -19,8 +24,10 @@ import {
   type EquipmentBase,
   type EquipmentId,
   type Plan,
+  type PlanDay,
   type Profile,
   type SetLog,
+  type Slot,
 } from '../core/types.ts'
 import type { Units } from '../core/units.ts'
 import {
@@ -63,6 +70,42 @@ export interface RebuildOptions {
 }
 
 /** Saves the profile, generates a fresh plan from it and makes that plan active. */
+/**
+ * The engine picks its defaults without knowing the person's kept swaps, so a slot a raise adds
+ * can default to the very exercise they swapped in elsewhere that day (pass 40). A day never
+ * lists an exercise twice: the engine's default gives way, the person's own choice stays.
+ */
+function withoutRepeats(day: PlanDay, ctx: EngineContext): PlanDay {
+  const chosen = (sl: Slot) => sl.swapped === true || sl.graduated === true
+  const used = new Set(day.slots.filter(chosen).map((sl) => sl.exerciseId))
+  return {
+    ...day,
+    slots: day.slots.map((sl) => {
+      if (chosen(sl)) return sl
+      if (!used.has(sl.exerciseId)) {
+        used.add(sl.exerciseId)
+        return sl
+      }
+      const current = exercise(sl.exerciseId)
+      const options = candidates(sl.region, sl.role, ctx).filter((e) => !used.has(e.id))
+      // Same timing as the budgeted default where possible (same type, same one-side flag).
+      const next =
+        options.find(
+          (e) =>
+            e.mechanic === current.mechanic &&
+            e.load === current.load &&
+            e.unilateral === current.unilateral,
+        ) ?? options[0]
+      if (!next) return sl
+      used.add(next.id)
+      return { ...sl, exerciseId: next.id }
+    }),
+  }
+}
+
+/** The engine version whose slot ids follow creation order (ADR-026); older ones did not. */
+const CREATION_ORDER_IDS = 3
+
 export async function saveProfileAndPlan(
   profile: Profile,
   d: AppDB = defaultDb,
@@ -97,6 +140,23 @@ export async function saveProfileAndPlan(
     oldProfile !== undefined &&
     oldProfile.equipment === profile.equipment &&
     [...oldProfile.extras].sort().join() === [...profile.extras].sort().join()
+  // Engine 2 numbered a region's slots in display order, engine 3 in creation order (ADR-026):
+  // two same-region slots on a day can trade ids. For an older plan, a slot is matched by its
+  // day, region and place among that region's slots, which both engines order the same way.
+  const legacy = previous !== undefined && previous.engineVersion < CREATION_ORDER_IDS
+  const keysOf = (days: readonly PlanDay[]) =>
+    new Map(
+      days.flatMap((day, di) => {
+        const seen = new Map<string, number>()
+        return day.slots.map((sl) => {
+          const n = (seen.get(sl.region) ?? 0) + 1
+          seen.set(sl.region, n)
+          return [sl.id, legacy ? `${String(di)}|${sl.region}|${String(n)}` : sl.id] as const
+        })
+      }),
+    )
+  const oldKey = keysOf(previous?.days ?? [])
+  const newKey = keysOf(fresh.days)
   const kept = new Map(
     previous?.days.flatMap((day) =>
       day.slots
@@ -112,7 +172,7 @@ export async function saveProfileAndPlan(
         .map(
           (sl) =>
             [
-              sl.id,
+              oldKey.get(sl.id) ?? sl.id,
               { id: sl.exerciseId, graduated: sl.graduated === true && sl.swapped !== true },
             ] as const,
         ),
@@ -140,36 +200,65 @@ export async function saveProfileAndPlan(
         }
       : {}),
     ...(opts.raised ? { volumeRaised: opts.raised } : {}),
-    days: fresh.days.map((day) => ({
-      ...day,
-      slots: day.slots.map((sl) => {
-        const old = kept.get(sl.id)
-        const valid =
-          old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old.id)
-        if (!valid) return sl
-        return old.graduated
-          ? { ...sl, exerciseId: old.id, graduated: true }
-          : { ...sl, exerciseId: old.id, swapped: true }
-      }),
-    })),
+    days: fresh.days.map((day) =>
+      withoutRepeats(
+        {
+          ...day,
+          slots: day.slots.map((sl) => {
+            const old = kept.get(newKey.get(sl.id) ?? sl.id)
+            const valid =
+              old !== undefined && candidates(sl.region, sl.role, ctx).some((e) => e.id === old.id)
+            if (!valid) return sl
+            return old.graduated
+              ? { ...sl, exerciseId: old.id, graduated: true }
+              : { ...sl, exerciseId: old.id, swapped: true }
+          }),
+        },
+        ctx,
+      ),
+    ),
   }
   // A new experience level restarts the level-up count (no double level-up from old sessions).
   const levelSince =
     oldProfile && oldProfile.experience === profile.experience
       ? (oldProfile.levelSince ?? oldProfile.createdAt)
       : now
-  await d.transaction('rw', [d.profile, d.plans, d.settings, d.sessions], async () => {
+  await d.transaction('rw', [d.profile, d.plans, d.settings, d.sessions, d.sets], async () => {
     await d.profile.put({ ...profile, levelSince, id: 'me' })
     await d.plans.put(plan)
     // A workout in progress (e.g. a raise completed at launch while it was already started) moves
     // with the block: it was counted out of `carried`, so on the old plan it would never count
     // and the same day would come round again. Same shape means the same slot ids.
-    if (sameShape)
-      await d.sessions
+    if (sameShape) {
+      // An older plan's slot ids may differ from the new one's: the workout's items, its logged
+      // sets and its effort ratings all name slots, so all three are translated together.
+      const byKey = new Map([...newKey].map(([id, key]) => [key, id]))
+      const translate = (id: string) => (legacy ? (byKey.get(oldKey.get(id) ?? '') ?? id) : id)
+      const moved = await d.sessions
         .where('planId')
         .equals(previous.id)
         .filter((x) => x.status === 'active')
-        .modify({ planId: plan.id })
+        .toArray()
+      for (const row of moved) {
+        await d.sessions.update(row.id, {
+          planId: plan.id,
+          items: row.items.map((i) => ({ ...i, slotId: translate(i.slotId) })),
+          effort: Object.fromEntries(
+            Object.entries(row.effort).map(([key, e]) => {
+              const [slotId = '', ...rest] = key.split('|')
+              return [[translate(slotId), ...rest].join('|'), e]
+            }),
+          ),
+        })
+        if (legacy)
+          await d.sets
+            .where('sessionId')
+            .equals(row.id)
+            .modify((x) => {
+              x.slotId = translate(x.slotId)
+            })
+      }
+    }
     const s = await getSettings(d)
     await d.settings.put({
       ...s,
@@ -803,10 +892,11 @@ export async function resumePendingAdvance(d: AppDB = defaultDb, now = Date.now(
  */
 export async function rebuildPlan(profile: Profile, d: AppDB = defaultDb, now = Date.now()) {
   await resumePendingAdvanceSafely(d, now)
-  // Lifting a block ("I'm better now", a doctor's clearance, edited health answers): the weeks
-  // it kept them from training are paused, not counted against the streak.
+  // While blocked (unwell, waiting for a doctor), the weeks it kept them from training are
+  // paused, not counted against the streak. Paused on every rebuild during the block, not only
+  // when it lifts: re-saving the health answers resets screenedAt, which would lose the start.
   const before = await getProfile(d)
-  if (before && planBlocker(before) !== null && planBlocker(profile) === null)
+  if (before && planBlocker(before) !== null)
     await pauseBlockedWeeks(before.health.screenedAt, d, now)
   return saveProfileAndPlan(profile, d, now)
 }
@@ -893,7 +983,7 @@ export async function nextCopy(
   d: AppDB = defaultDb,
   rand = Math.random(),
 ): Promise<string | null> {
-  // The 355-line copy bank loads on first use, keeping ~10 KB out of the initial download
+  // The copy bank (some 360 lines) loads on first use, keeping ~10 KB out of the initial download
   // (it is precached for offline use like every other chunk).
   const [{ pickLine }, state] = await Promise.all([
     import('../core/copy/pick.ts'),

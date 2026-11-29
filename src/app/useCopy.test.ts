@@ -42,3 +42,17 @@ test('lines that push are never drawn for a gentle context, in any moment', () =
     expect(eligible(moment, ctx).some((l) => l.push)).toBe(true)
   }
 })
+
+test('every moment keeps at least 5 gentle lines, so the same one never repeats in a row', () => {
+  const ctx = {
+    savage: false,
+    gentle: true,
+    sex: 'male' as const,
+    name: 'R',
+    days: 12,
+    streak: 3,
+    exercise: 'Squat',
+  }
+  for (const m of new Set(COPY.map((l) => l.m)))
+    expect(eligible(m, ctx).length, m).toBeGreaterThanOrEqual(5)
+})

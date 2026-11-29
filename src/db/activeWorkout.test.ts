@@ -1,8 +1,11 @@
 // Plan changes and restores that happen while a workout is in progress (pass 35).
 import { afterEach, expect, test } from 'vitest'
 import { nextVolumeStep } from '../core/engine/blocks.ts'
-import { weekKey } from '../core/dates.ts'
-import { exercise } from '../core/engine/candidates.ts'
+import { addDays, weekKey, weekStart } from '../core/dates.ts'
+import { streak } from '../core/stats/streak.ts'
+import { candidates, exercise } from '../core/engine/candidates.ts'
+import { contextFrom } from '../core/engine/context.ts'
+import { generatePlan } from '../core/engine/generate.ts'
 import { blockPosition } from '../core/engine/session.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup } from './backup.ts'
@@ -16,6 +19,7 @@ import {
   resumePendingAdvance,
   saveProfileAndPlan,
   setEffort,
+  setSlotExercise,
   startManualDeload,
   startSession,
   WorkoutRunningError,
@@ -222,4 +226,113 @@ test('weeks the app kept someone from training are paused when the block lifts',
   await saveProfileAndPlan(sick, e, T0)
   await rebuildPlan({ ...sick, weightKg: 80 }, e, later)
   expect(await e.weekFlags.count()).toBe(0)
+})
+
+test('the week someone fell ill in, and the comeback week, still count when trained', async () => {
+  const d = fresh()
+  const MON = weekStart(Date.UTC(2026, 10, 4, 12)) + 10 * 3_600_000
+  const ok = makeProfile({ daysPerWeek: 3 })
+  await saveProfileAndPlan(ok, d, MON - 40 * DAY)
+  const sessions: number[] = []
+  for (let w = -4; w <= 0; w++) for (const dd of [0, 1, 2]) sessions.push(addDays(MON, w * 7 + dd))
+  const fellIll = addDays(MON, 3) // after a kept Mon/Tue/Wed
+  const sick = { ...ok, health: { ...ok.health, unwell: true, screenedAt: fellIll } }
+  await rebuildPlan(sick, d, fellIll)
+  const better = addDays(MON, 14)
+  await rebuildPlan({ ...sick, health: { ...sick.health, unwell: false } }, d, better)
+  for (const dd of [0, 1, 2]) sessions.push(addDays(better, dd))
+  const paused = new Set((await d.weekFlags.toArray()).map((f) => f.week))
+  expect(streak({ sessions, goal: 3, paused, now: addDays(better, 7) }).current).toBe(6)
+})
+
+test('re-saving health answers while still unwell keeps the whole blocked range paused', async () => {
+  const d = fresh()
+  const MON = weekStart(Date.UTC(2026, 10, 4, 12)) + 10 * 3_600_000
+  const ok = makeProfile({ daysPerWeek: 3 })
+  await saveProfileAndPlan(ok, d, MON - 40 * DAY)
+  const sessions: number[] = []
+  for (let w = -4; w <= -1; w++) for (const dd of [0, 1, 2]) sessions.push(addDays(MON, w * 7 + dd))
+  const sick = { ...ok, health: { ...ok.health, unwell: true, screenedAt: MON } }
+  await rebuildPlan(sick, d, MON)
+  const reedit = addDays(MON, 10) // the health check again: screenedAt moves on
+  const sick2 = { ...sick, health: { ...sick.health, screenedAt: reedit } }
+  await rebuildPlan(sick2, d, reedit)
+  const better = addDays(MON, 21)
+  await rebuildPlan({ ...sick2, health: { ...sick2.health, unwell: false } }, d, better)
+  for (const dd of [0, 1, 2]) sessions.push(addDays(better, dd))
+  const paused = new Set((await d.weekFlags.toArray()).map((f) => f.week))
+  expect(streak({ sessions, goal: 3, paused, now: addDays(better, 3) }).current).toBe(5)
+})
+
+test('a raise never repeats a swapped-in exercise on the same day', async () => {
+  const d = fresh()
+  const p = makeProfile({
+    goal: 'muscle',
+    experience: 'intermediate',
+    daysPerWeek: 5,
+    sessionMinutes: 90,
+    equipment: 'gym',
+  })
+  const plan = await saveProfileAndPlan(p, d, T0)
+  const day = need(plan.days.find((x) => x.slots.some((s) => s.id === 'd3-delt_side-1')))
+  await setSlotExercise(plan.id, 'd3-delt_side-1', 'cable-lateral-raise', d)
+  const up = need(nextVolumeStep(p, 0) ?? undefined)
+  const raised = await saveProfileAndPlan(p, d, T0, {
+    volumeStep: up.step,
+    raised: { by: 'x', sets: up.addedSets },
+  })
+  const after = need(raised.days.find((x) => x.id === day.id))
+  const ids = after.slots.map((s) => s.exerciseId)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(after.slots.find((s) => s.id === 'd3-delt_side-1')?.exerciseId).toBe('cable-lateral-raise')
+})
+
+test('an engine-2 plan keeps each swap on the slot it was made on, though ids were renumbered', async () => {
+  // Engine 2 numbered a region's slots in display order; engine 3 numbers them by creation. Find
+  // a day where the two differ and rebuild an engine-2 copy of it.
+  const p = makeProfile({
+    goal: 'muscle',
+    experience: 'advanced',
+    daysPerWeek: 4,
+    sessionMinutes: 90,
+  })
+  const v3 = generatePlan(p, { id: 'v3', now: T0, volumeStep: 2 })
+  const asV2 = {
+    ...v3,
+    id: 'v2',
+    engineVersion: 2,
+    volumeStep: 2,
+    days: v3.days.map((day) => {
+      const seen = new Map<string, number>()
+      return {
+        ...day,
+        slots: day.slots.map((sl) => {
+          const n = (seen.get(sl.region) ?? 0) + 1
+          seen.set(sl.region, n)
+          return { ...sl, id: `${day.id}-${sl.region}-${String(n)}` }
+        }),
+      }
+    }),
+  }
+  const di = asV2.days.findIndex((day, i) =>
+    day.slots.some((sl, j) => sl.id !== v3.days[i]?.slots[j]?.id),
+  )
+  if (di < 0) throw new Error('no renumbered day for this profile')
+  const day = need(asV2.days[di])
+  const at = day.slots.findIndex((sl, j) => sl.id !== v3.days[di]?.slots[j]?.id)
+  const target = need(day.slots[at])
+  const other = need(
+    candidates(target.region, target.role, contextFrom(p)).find(
+      (e) => !day.slots.some((s) => s.exerciseId === e.id),
+    ),
+  )
+  day.slots[at] = { ...target, exerciseId: other.id, swapped: true }
+  const d = fresh()
+  await saveProfileAndPlan(p, d, T0)
+  await d.plans.put(asV2)
+  await d.settings.update('me', { activePlanId: 'v2' })
+  const rebuilt = await rebuildPlan({ ...p, weightKg: (p.weightKg ?? 70) + 1 }, d, T0 + DAY)
+  // Same day, same place in the list: still the person's swap.
+  expect(rebuilt.days[di]?.slots[at]?.exerciseId).toBe(other.id)
+  expect(rebuilt.days[di]?.slots[at]?.swapped).toBe(true)
 })

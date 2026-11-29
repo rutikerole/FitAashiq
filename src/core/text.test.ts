@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { cleanNickname, cleanText, fitNickname, NICKNAME_MAX } from './text.ts'
+import { cleanNickname, cleanText, fitNickname, fitNicknameEdit, NICKNAME_MAX } from './text.ts'
 
 test('a nickname stays within the limit once normalised, cut between letters', () => {
   const qa = 'क़' // क़: two UTF-16 units after NFC
@@ -32,4 +32,25 @@ test('cleaning is idempotent, even with a removed character between a letter and
     }),
     { numRuns: 2000 },
   )
+})
+
+test('editing in the middle never drops text after the caret, and the caret stays put', () => {
+  const full = 'a'.repeat(30)
+  // At the limit: a letter typed at position 5 is refused in place, like maxLength.
+  expect(fitNicknameEdit(full, `${full.slice(0, 5)}X${full.slice(5)}`, 6)).toEqual({
+    value: full,
+    caret: 5,
+  })
+  // न then the nukta key in the middle: composed to ऩ, the caret right after it, the tail kept.
+  expect(fitNicknameEdit('Rajन bhai', 'Rajऩ bhai', 5)).toEqual({
+    value: 'Rajऩ bhai',
+    caret: 4,
+  })
+  // A paste longer than the room is cut, not the text around it.
+  expect(fitNicknameEdit('ab', `a${'x'.repeat(40)}b`, 41)).toEqual({
+    value: `a${'x'.repeat(28)}b`,
+    caret: 29,
+  })
+  // Deleting works as usual.
+  expect(fitNicknameEdit('Rutu', 'Rtu', 1)).toEqual({ value: 'Rtu', caret: 1 })
 })

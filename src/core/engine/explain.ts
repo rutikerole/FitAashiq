@@ -36,6 +36,14 @@ function pairCount(min: number, max: number): string {
   return `${String(min)}–${String(max)} ${unit}`
 }
 
+/** "chest 2×, back 2×, legs 2× and shoulders 1×" (or "shoulders not at all"). */
+function weekly(facts: PlanFacts): string {
+  const parts = Object.entries<number>(facts.groupDays).map(([g, n]) =>
+    n === 0 ? `${g} not at all` : `${g} ${String(n)}×`,
+  )
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`
+}
+
 const span = ([lo, hi]: readonly [number, number]) =>
   lo === hi ? String(lo) : `${String(lo)}–${String(hi)}`
 
@@ -46,22 +54,26 @@ const span = ([lo, hi]: readonly [number, number]) =>
 export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanation {
   const p = note.params
   const twice = facts.bigMinDays >= 2
+  const allBig = facts.bigMinDays >= 1
+  const weighted8 = facts.weightedMinReps !== null && facts.weightedMinReps >= 8
   switch (note.id) {
     case 'split':
       return {
         title: `${SPLIT_LABEL[p.split as SplitId]}, ${s(p.days)} day${p.days === 1 ? '' : 's'} a week`,
         body:
           p.days === 1
-            ? 'One day a week works when it is full body: every big muscle gets a hard dose. It is the minimum that still builds strength.'
+            ? `One day a week works when it is full body: ${allBig ? 'every big muscle gets' : 'the big muscles that fit get'} a hard dose. It is the minimum that still builds strength.`
             : p.split === 'full_body'
-              ? `Full-body sessions hit every muscle on most training days.${twice ? ' At your schedule that is the most efficient way to train each muscle at least twice a week.' : ''}`
+              ? twice
+                ? 'Full-body sessions hit every muscle on most training days. At your schedule that is the most efficient way to train each muscle at least twice a week.'
+                : 'Full-body sessions train several big muscles together in every session.'
               : p.split === 'upper_lower'
                 ? twice
                   ? 'Upper and lower days let each session go deeper on fewer muscles, while every muscle is still trained twice a week.'
-                  : `Upper and lower days let each session go deeper on fewer muscles. With ${s(p.days)} days, each big muscle gets one focused session a week.`
+                  : 'Upper and lower days let each session go deeper on fewer muscles.'
                 : twice
                   ? 'With this many days, each session focuses on a few muscles and still hits everything about twice a week.'
-                  : 'With this many days, each session focuses on a few muscles; some get one session a week.',
+                  : 'With this many days, each session focuses on a few muscles.',
       }
     case 'frequency':
       return twice
@@ -70,8 +82,8 @@ export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanati
             body: 'Chest, back, legs and shoulders are spread over two or more sessions, so every set stays high quality — research favours at least twice a week per muscle. Smaller muscles fit in where time allows.',
           }
         : {
-            title: 'Big muscles, once a week each',
-            body: 'At this schedule each of chest, back, legs and shoulders gets one session a week. Research favours twice a week per muscle: one more training day would let the plan spread them.',
+            title: 'Big muscles, not yet twice a week',
+            body: `Each week: ${weekly(facts)}. Research favours twice a week per muscle; more training days let the plan spread them.`,
           }
     case 'volume':
       return {
@@ -89,11 +101,13 @@ export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanati
       return {
         title:
           p.goal === 'strength'
-            ? 'Heavy first, then volume'
+            ? facts.mainReps && facts.mainReps[1] <= 8
+              ? 'Heavy first, then volume'
+              : 'Main lifts first, then the rest'
             : `Stop ${reserve} reps before failure`,
         body:
           p.goal === 'strength'
-            ? `${facts.mainReps ? `Main lifts sit in the ${span(facts.mainReps)} rep range to build strength; accessories` : 'Accessories'} use more reps to build the muscle behind it. Sets end ${reserve} reps before failure.${toFailure}`
+            ? `${facts.mainReps ? `Main lifts: ${span(facts.mainReps)} reps. ` : ''}${facts.otherReps ? `Other lifts: ${span(facts.otherReps)} reps. ` : ''}Sets end ${reserve} reps before failure.${toFailure}`
             : `Growth happens across a wide rep range as long as sets are hard. Sets end ${reserve} reps before failure: hard enough to count, never ugly.${toFailure}`,
       }
     }
@@ -137,14 +151,14 @@ export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanati
     case 'youth':
       return {
         title: 'Under-18 mode',
-        body: 'Technique first: moderate weights, 8+ reps, no max-weight tests and nothing to failure. Learn your lifts with a coach or PE teacher watching if you can.',
+        body: `Technique first: moderate weights${weighted8 ? ', weighted lifts at 8+ reps' : ''}, no max-weight tests and nothing to failure. Learn your lifts with a coach or PE teacher watching if you can.`,
       }
     case 'older':
       return {
         title: p.senior === 1 ? 'Built for 65+' : 'Built for 50+',
         body:
           p.senior === 1
-            ? 'Stable exercises, moderate weights, at least 8 reps, nothing to failure and a longer warm-up. Strength training is one of the best things you can do at any age.'
+            ? `Stable exercises, moderate weights${weighted8 ? ', weighted lifts at 8+ reps' : ''}, nothing to failure and a longer warm-up. Strength training is one of the best things you can do at any age.`
             : 'A slightly longer warm-up and an extra rep in reserve on big lifts, so you can train hard for years.',
       }
     case 'conservative':

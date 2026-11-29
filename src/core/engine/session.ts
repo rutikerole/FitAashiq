@@ -10,7 +10,13 @@ import type {
 } from '../types.ts'
 import { candidates, cautionJoints, exclusionReason, exercise, hasExercise } from './candidates.ts'
 import { contextFrom, equipmentFor, type EngineContext } from './context.ts'
-import { prescribe } from './prescribe.ts'
+import {
+  generalWarmup,
+  pairRoundMinutes,
+  prescribe,
+  setMinutes,
+  slotOverhead,
+} from './prescribe.ts'
 import { needsWeights, practical, withoutHalfPairs } from './superset.ts'
 
 export interface BlockPosition {
@@ -138,7 +144,71 @@ export function sessionPlan(
       }),
     })
   }
-  return { items: withoutHalfPairs(withoutImpracticalPairs(items, ctx.base)), skipped }
+  const today = withoutHalfPairs(withoutImpracticalPairs(items, ctx.base))
+  // At home the re-picked exercises can cost more time than the gym ones the day was budgeted
+  // on (a one-side-at-a-time row for a pull-up, a pair that must be split): trim sets until the
+  // session fits again, the biggest non-main slot first, never below one set.
+  return { items: opts.equipment ? fitted(today, plan, ctx) : today, skipped }
+}
+
+/** Minutes of work a session takes, timed exactly as the generator times a day (no warm-up). */
+export function plannedMinutes(
+  items: readonly PlannedExercise[],
+  goal: Plan['goal'],
+  sessionMinutes: number,
+): number {
+  const straight = (x: PlannedExercise, sets: number) =>
+    sets * setMinutes(x.prescription.type, goal, sessionMinutes, exercise(x.exerciseId).unilateral)
+  let sum = 0
+  const counted = new Set<string>()
+  for (const x of items) {
+    if (counted.has(x.slotId)) continue
+    counted.add(x.slotId)
+    sum += slotOverhead(x.prescription.type, sessionMinutes)
+    const p = x.superset
+      ? items.find((y) => y.superset === x.superset && y.slotId !== x.slotId)
+      : undefined
+    if (!p) {
+      sum += straight(x, x.prescription.sets)
+      continue
+    }
+    counted.add(p.slotId)
+    const rounds = Math.min(x.prescription.sets, p.prescription.sets)
+    const timed = (y: PlannedExercise) => ({
+      type: y.prescription.type,
+      uni: exercise(y.exerciseId).unilateral,
+    })
+    sum +=
+      slotOverhead(p.prescription.type, sessionMinutes) +
+      rounds * pairRoundMinutes(timed(x), timed(p), goal, sessionMinutes) +
+      straight(x, x.prescription.sets - rounds) +
+      straight(p, p.prescription.sets - rounds)
+  }
+  return sum
+}
+
+function fitted(
+  items: readonly PlannedExercise[],
+  plan: Plan,
+  ctx: EngineContext,
+): PlannedExercise[] {
+  const budget = plan.sessionMinutes - generalWarmup(plan.sessionMinutes, ctx.modes.older)
+  let out = [...items]
+  for (let guard = 0; guard < 60; guard++) {
+    if (plannedMinutes(out, plan.goal, plan.sessionMinutes) <= budget) break
+    const trim = [...out]
+      .filter((x) => x.prescription.sets > 1)
+      .sort(
+        (a, b) =>
+          Number(a.role === 'main') - Number(b.role === 'main') ||
+          b.prescription.sets - a.prescription.sets,
+      )[0]
+    if (!trim) break
+    out = out.map((x) =>
+      x === trim ? { ...x, prescription: { ...x.prescription, sets: x.prescription.sets - 1 } } : x,
+    )
+  }
+  return out
 }
 
 /**

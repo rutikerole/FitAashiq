@@ -752,3 +752,42 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **672 tests**, initial JS **151.7 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification passes 40 and 44 (throttled phone against `5fdb59c`; code review of `e565178`)
+
+- **Pass 44: my pass 43 fixes had gaps.**
+  - **The automatic pause hid weeks that were trained.** It paused the week someone fell ill and their comeback week, and a paused week never counted even when its goal was met (streak 4 instead of 6). The streak rule is now: a pause only ever protects. A paused week that met its goal still counts; one that missed it is skipped. This holds for manual pauses too.
+  - **Re-saving the health check while still unwell moved `screenedAt`** and shortened the paused range (streak 5 → 1). Blocked weeks are now paused on every rebuild during the block, not only when it lifts.
+  - **"Why this plan" still had false sentences:**
+    - "8+ reps" for youth and 65+, where bodyweight lifts are 3–15;
+    - "chest, back, legs and shoulders get one session each", where shoulders can get none;
+    - "accessories use more reps", where they often don't;
+    - "every big muscle" on 1-day plans missing shoulders.
+
+    `planFacts` now also measures per-group days, other lifts' rep range and the weighted-lift rep floor, and the text says exactly that ("Each week: chest 2×, back 2×, legs 2× and shoulders 1×"). A 1,215-profile sweep checks each sentence directly against the generated sessions, and pass 44's own sweep passes.
+
+  - **Six more pushing lines tagged** (soreness praise on leg day, "zero bahaana", "Garmi hai… par aao" for pregnancy). Three gentle leg-day lines were added, so every moment keeps at least 5 gentle lines.
+  - **Accessibility:**
+    - High-contrast (forced-colors) mode drops box-shadows and backgrounds. The current tab and the chosen segment now keep explicit fallbacks: an underline and a `Highlight` outline.
+    - The done card's dashed border is now 3.9:1.
+    - The exercise page's looping demo has a pause button (WCAG 2.2.2).
+  - **"Aaj ghar pe" sessions ran over their time** (156 of 29,484 by more than 5 minutes, worst 46 minutes for a 30-minute plan). `OVERNIGHT_LOG` had understated this as "about a minute". At-home sessions are now re-timed with the generator's own timing (`plannedMinutes`) and trimmed set by set until they fit: the biggest non-main slot first, never below one set. A sweep of more than 3,000 at-home sessions checks the budget; gym sessions, timed the same way, all fit, which confirms the timing matches.
+  - **Home's card showed full sets in a deload week.** It now previews the session the workout will really run.
+- **Pass 40 (device):**
+  - **A raise could repeat a swapped-in exercise on the same day** (69 of 18,332 single swaps). The engine picks defaults without knowing kept swaps, so a final pass now re-picks any engine default that repeats an exercise that day. The person's own choices stay. Its fuzzes through `saveProfileAndPlan`: 0 duplicates (was 14 on engine 3 and 58 on engine 2).
+  - **Rebuilding an engine-2 plan could move a swap to the other same-region slot** and bring back the exercise the person removed: engine 2 numbered in display order, engine 3 by creation. Older plans are now matched by day, region and place in the list. A workout in progress has its items, logged sets and effort keys translated in the same transaction. In pass 40's repro the swap now stays in place.
+  - **The nickname caret jumped to the end** when fitting rewrote the middle of the text: typing at the limit dropped the last character, and a nukta typed mid-name sent the next letter to the end. `fitNicknameEdit` now behaves like `maxLength`: text already there is never cut, only the inserted part is trimmed to the room left, and the caret stays after it. IME commits are fitted against the text from before the composition.
+  - **Verified fine:**
+    - 6,440-raise fuzz;
+    - engine 2 vs 3 shapes across 8,540 configurations;
+    - failed start and export;
+    - nickname round trips, including real CDP IME input;
+    - about 55 double-tap targets;
+    - 223 held-key checks;
+    - keyboard focus;
+    - offline;
+    - 32 kills;
+    - the launch-raise race at 10×.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **684 tests**, initial JS **152.4 / 160 KB**, **6/6** end-to-end tests.

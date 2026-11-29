@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
@@ -15,6 +16,7 @@ import styles from './Progress.module.css'
 /** One exercise: demo, cues, best numbers and the trend over time. */
 export function ExerciseDetail({ id }: { id: string }) {
   const { settings, plan } = useApp()
+  const [playing, setPlaying] = useState(true)
   const units = settings.units
   const history = useLiveQuery(async () => {
     if (!hasExercise(id)) return []
@@ -96,7 +98,17 @@ export function ExerciseDetail({ id }: { id: string }) {
         }}
       />
       <div className={sheet.demo}>
-        <ExerciseDemo exercise={e} size={220} />
+        <ExerciseDemo exercise={e} size={220} playing={playing} />
+        {/* A looping animation needs a pause (WCAG 2.2.2), as in the exercise sheet. */}
+        <button
+          type="button"
+          className={sheet.badge}
+          onClick={() => {
+            setPlaying((p) => !p)
+          }}
+        >
+          {playing ? 'Pause demo' : 'Play demo'}
+        </button>
       </div>
       <p className={styles.sub}>
         {regionInfo(primaryRegion(e)).label} · {regionInfo(primaryRegion(e)).hint}

@@ -229,3 +229,17 @@ test('a units save that fails after the plan saved says exactly that, and carrie
   expect(await getActivePlan()).toBeDefined()
   spy.mockRestore()
 })
+
+test('typing in the middle of a full nickname keeps the text and the caret where they were', async () => {
+  renderOnboarding()
+  fireEvent.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nickname' })
+  const full = 'abcdefghij'.repeat(3)
+  fireEvent.change(input, { target: { value: full } })
+  input.setSelectionRange(5, 5)
+  fireEvent.change(input, {
+    target: { value: `${full.slice(0, 5)}X${full.slice(5)}`, selectionStart: 6, selectionEnd: 6 },
+  })
+  expect(input.value).toBe(full) // refused in place, like maxLength: nothing dropped from the end
+  expect(input.selectionStart).toBe(5)
+})

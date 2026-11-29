@@ -1,56 +1,97 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
+import { REGIONS } from '../data/regions.ts'
 import { makeProfile } from '../test/fixtures.ts'
-import type { Experience, Goal } from '../types.ts'
+import type { EquipmentBase, Experience, Goal, MuscleGroup, SessionMinutes } from '../types.ts'
+import { exercise } from './candidates.ts'
 import { explainReason } from './explain.ts'
 import { planFacts } from './facts.ts'
 import { generatePlan } from './generate.ts'
 import { sessionPlan } from './session.ts'
 
-describe('"Why this plan" says only what the plan delivers (pass 43)', () => {
-  test('across profiles: frequency, rep range and reps-in-reserve claims match the sessions', () => {
-    let checked = 0
-    for (const goal of ['muscle', 'strength', 'fat_loss', 'general', 'recomp'] as Goal[])
-      for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
-        for (const daysPerWeek of [1, 2, 3, 4, 5, 6])
-          for (const age of [16, 30, 70]) {
-            const profile = makeProfile({ goal, experience, daysPerWeek, age })
-            const plan = generatePlan(profile, { id: 'p', now: 0 })
-            const facts = planFacts(plan, profile)
-            const text = plan.reasons.map((r) => {
-              const x = explainReason(r, facts)
-              return `${x.title} ${x.body}`
-            })
-            const all = text.join(' ')
-            if (/twice a week/.test(all.replace(/Research favours twice a week/, '')))
-              expect(facts.bigMinDays).toBeGreaterThanOrEqual(2)
-            // Every working set of every loading week, as the workout will prescribe it.
-            const rirs = Array.from({ length: plan.loadingWeeks }, (_, week) =>
-              plan.days.flatMap((d) =>
-                sessionPlan(plan, d, profile, { week, deload: false }).items.map(
-                  (i) => i.prescription.rir,
-                ),
-              ),
-            ).flat()
-            expect(Math.min(...rirs)).toBe(facts.rir[0])
-            if (age >= 65 || age < 18) expect(Math.min(...rirs)).toBeGreaterThanOrEqual(2)
-            if (goal === 'strength' && facts.mainReps)
-              expect(all).toContain(
-                `${String(facts.mainReps[0])}–${String(facts.mainReps[1])} rep range`,
-              )
-            checked += 1
-          }
-    expect(checked).toBe(270)
-  })
+const groupOf = new Map(REGIONS.map((r) => [r.id, r.group]))
+const LEGS: MuscleGroup[] = ['quads', 'hamstrings', 'glutes']
 
-  test('a 2-day advanced Upper/Lower plan says each muscle trains once, not twice', () => {
+describe('"Why this plan" says only what the plan delivers (passes 43–44)', () => {
+  test('every claim is checked against the sessions themselves, across profiles and kits', () => {
+    let checked = 0
+    for (const goal of ['muscle', 'strength', 'general'] as Goal[])
+      for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+        for (const daysPerWeek of [1, 2, 3, 4, 6])
+          for (const sessionMinutes of [30, 60, 90] as SessionMinutes[])
+            for (const equipment of ['gym', 'home', 'bodyweight'] as EquipmentBase[])
+              for (const age of [16, 30, 70]) {
+                const profile = makeProfile({
+                  goal,
+                  experience,
+                  daysPerWeek,
+                  sessionMinutes,
+                  equipment,
+                  age,
+                  extras: equipment === 'bodyweight' ? ['pullup_bar'] : [],
+                })
+                const plan = generatePlan(profile, { id: 'p', now: 0 })
+                const facts = planFacts(plan, profile)
+                const all = plan.reasons
+                  .map((r) => {
+                    const x = explainReason(r, facts)
+                    return `${x.title} ${x.body}`
+                  })
+                  .join(' ')
+                const weeks = Array.from({ length: plan.loadingWeeks }, (_, week) =>
+                  plan.days.map(
+                    (d) => sessionPlan(plan, d, profile, { week, deload: false }).items,
+                  ),
+                )
+                const week1 = weeks[0] ?? []
+                const items = weeks.flat(2)
+                const days = (groups: MuscleGroup[]) =>
+                  week1.filter((d) =>
+                    d.some((i) => groups.includes(groupOf.get(i.region) ?? 'core')),
+                  ).length
+                const groupDays = [['chest'], ['back'], LEGS, ['shoulders']].map((g) =>
+                  days(g as MuscleGroup[]),
+                )
+                if (
+                  /twice a week/.test(
+                    all.replace(/Research favours twice a week|not yet twice a week/g, ''),
+                  )
+                )
+                  expect(Math.min(...groupDays)).toBeGreaterThanOrEqual(2)
+                if (/every big muscle/.test(all))
+                  expect(Math.min(...groupDays)).toBeGreaterThanOrEqual(1)
+                if (/weighted lifts at 8\+ reps/.test(all))
+                  for (const i of week1.flat())
+                    if (exercise(i.exerciseId).load === 'weight')
+                      expect(i.prescription.range[0]).toBeGreaterThanOrEqual(8)
+                const rirs = items.map((i) => i.prescription.rir)
+                expect(all).toContain(
+                  `${String(Math.min(...rirs))}${Math.min(...rirs) === Math.max(...rirs) ? '' : `–${String(Math.max(...rirs))}`} reps before failure`,
+                )
+                if (age >= 65 || age < 18) expect(Math.min(...rirs)).toBeGreaterThanOrEqual(2)
+                const mains = week1.flat().filter((i) => i.role === 'main')
+                if (goal === 'strength' && mains.length > 0) {
+                  const lo = Math.min(...mains.map((i) => i.prescription.range[0]))
+                  const hi = Math.max(...mains.map((i) => i.prescription.range[1]))
+                  expect(all).toContain(
+                    `Main lifts: ${lo === hi ? String(lo) : `${String(lo)}–${String(hi)}`} reps`,
+                  )
+                }
+                checked += 1
+              }
+    expect(checked).toBe(1215)
+  }, 120_000)
+
+  test('a 2-day advanced Upper/Lower plan says how often each muscle really trains', () => {
     const profile = makeProfile({ experience: 'advanced', daysPerWeek: 2 })
     const plan = generatePlan(profile, { id: 'p', now: 0 })
     const facts = planFacts(plan, profile)
     expect(facts.bigMinDays).toBe(1)
     const frequency = plan.reasons.find((r) => r.id === 'frequency')
     if (!frequency) throw new Error('frequency reason')
-    expect(explainReason(frequency, facts).title).toBe('Big muscles, once a week each')
+    const x = explainReason(frequency, facts)
+    expect(x.title).toBe('Big muscles, not yet twice a week')
+    expect(x.body).toMatch(/chest 1×, back 1×, legs 1× and shoulders 1×/)
   })
 
   test('65+: no set to failure, isolation included, and no rep range the plan breaks', () => {

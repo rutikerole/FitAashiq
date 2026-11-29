@@ -5,7 +5,9 @@ import { exclusionReason, exercise } from './candidates.ts'
 import { contextFrom } from './context.ts'
 import { explainReason, explainTarget, explainWarning } from './explain.ts'
 import { generatePlan } from './generate.ts'
-import { blockPosition, sessionPlan } from './session.ts'
+import { generalWarmup } from './prescribe.ts'
+import { blockPosition, plannedMinutes, sessionPlan } from './session.ts'
+import type { EquipmentBase, EquipmentId, Experience, Goal, SessionMinutes } from '../types.ts'
 
 const profile = makeProfile({ daysPerWeek: 3, experience: 'intermediate' })
 const plan = generatePlan(profile, { id: 'p', now: 0 })
@@ -173,5 +175,45 @@ describe('planBlocker (ADR-010)', () => {
       'pregnancy_clearance',
     )
     expect(planBlocker(makeProfile({ health }))).toBeNull() // conservative, but not blocked
+  })
+})
+
+describe('"Aaj ghar pe" sessions fit the time the day was planned for (pass 44)', () => {
+  test('re-picked at home, every session stays within budget; gym sessions are timed alike', () => {
+    const kits: [EquipmentBase, EquipmentId[]][] = [
+      ['bodyweight', []],
+      ['bodyweight', ['band']],
+      ['bodyweight', ['pullup_bar']],
+      ['home', []],
+      ['home', ['band']],
+    ]
+    let sessions = 0
+    for (const goal of ['muscle', 'strength', 'general'] as Goal[])
+      for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+        for (const daysPerWeek of [2, 3, 5])
+          for (const sessionMinutes of [30, 45, 60, 90] as SessionMinutes[])
+            for (const age of [30, 70]) {
+              const p = makeProfile({ goal, experience, daysPerWeek, sessionMinutes, age })
+              const plan = generatePlan(p, { id: 'p', now: 0 })
+              const budget = sessionMinutes - generalWarmup(sessionMinutes, age >= 50)
+              for (const d of plan.days) {
+                const gym = sessionPlan(plan, d, p, { week: 0, deload: false }).items
+                expect(plannedMinutes(gym, plan.goal, sessionMinutes)).toBeLessThanOrEqual(
+                  budget + 1e-9,
+                )
+                for (const [base, extras] of kits) {
+                  const home = sessionPlan(plan, d, p, {
+                    week: 0,
+                    deload: false,
+                    equipment: { base, extras },
+                  }).items
+                  const m = plannedMinutes(home, plan.goal, sessionMinutes)
+                  if (home.some((i) => i.prescription.sets > 1))
+                    expect(m).toBeLessThanOrEqual(budget + 1e-9)
+                  sessions += 1
+                }
+              }
+            }
+    expect(sessions).toBeGreaterThan(3000)
   })
 })

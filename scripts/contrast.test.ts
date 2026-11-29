@@ -46,6 +46,8 @@ test('containers with text are never faded with opacity (finished cards, disable
     new RegExp(`${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ''
   expect(block(workoutCss, '.cardDone')).not.toMatch(/opacity/)
   expect(block(workoutCss, '.cardDone')).toMatch(/border-style: dashed/) // told apart by shape
+  expect(block(workoutCss, '.cardDone')).toMatch(/border-color: var\(--line-input\)/)
+  expect(ratio('line-input', 'bg')).toBeGreaterThanOrEqual(3)
   expect(block(controlsCss, '.toggleRow:disabled')).not.toMatch(/opacity/)
 })
 
@@ -63,4 +65,13 @@ test('state is never shown by hue alone, and every visible label is readable', (
   expect(ratio('bg', 'text-1')).toBeGreaterThanOrEqual(4.5)
   // The nickname placeholder is the field's visible label: a body text colour, not "disabled".
   expect(block(onboardingCss, '.input::placeholder')).toMatch(/var\(--text-[123]\)/)
+})
+
+test('high-contrast (forced-colors) mode keeps the current tab and the chosen segment marked', () => {
+  expect(tabBarCss).toMatch(
+    /@media \(forced-colors: active\)[^@]*aria-current='page'[^}]*text-decoration: underline/,
+  )
+  expect(controlsCss).toMatch(
+    /@media \(forced-colors: active\)[^@]*aria-checked='true'[^}]*outline: 2px solid Highlight/,
+  )
 })

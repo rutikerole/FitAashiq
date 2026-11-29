@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
@@ -38,7 +38,7 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { LoveLine } from '../../../ui/components/Layout.tsx'
 import { SAFETY } from '../safety.ts'
-import { cleanNickname, fitNickname } from '../../../core/text.ts'
+import { cleanNickname, fitNicknameEdit } from '../../../core/text.ts'
 import styles from './Onboarding.module.css'
 
 /** Original screening questions (RESEARCH §A.11; PAR-Q+ cannot be used in an app). */
@@ -416,6 +416,22 @@ function StepBody({
   )
   const [pad, setPad] = useState<null | 'age' | 'height' | 'weight'>(null)
   const metric = d.units === 'metric'
+  // The nickname field rewrites its value (normalised, fitted): put the caret back where the
+  // person was typing once React has written it, not at the end.
+  const nameRef = useRef<HTMLInputElement>(null)
+  const caretAt = useRef<number | null>(null)
+  const beforeIme = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const el = nameRef.current
+    if (caretAt.current === null || !el) return
+    el.setSelectionRange(caretAt.current, caretAt.current)
+    caretAt.current = null
+  })
+  const editName = (prev: string, el: HTMLInputElement) => {
+    const { value, caret } = fitNicknameEdit(prev, el.value, el.selectionStart ?? el.value.length)
+    caretAt.current = caret
+    set({ nickname: value })
+  }
 
   switch (step) {
     case 'welcome':
@@ -434,15 +450,20 @@ function StepBody({
               autoComplete="nickname"
               placeholder="Nickname"
               enterKeyHint="next"
+              ref={nameRef}
               onChange={(e) => {
                 // Fitted as typed, so the field shows exactly what will be saved; left alone
-                // mid-composition (rewriting an IME's text would break it), fitted at its end.
-                const raw = e.target.value
-                const composing = (e.nativeEvent as InputEvent).isComposing
-                set({ nickname: composing ? raw : fitNickname(raw) })
+                // mid-composition (rewriting an IME's text would break it), fitted at its end
+                // against the text from before it began, so the commit is what gets trimmed.
+                if ((e.nativeEvent as InputEvent).isComposing) set({ nickname: e.target.value })
+                else editName(d.nickname, e.target)
+              }}
+              onCompositionStart={() => {
+                beforeIme.current = d.nickname
               }}
               onCompositionEnd={(e) => {
-                set({ nickname: fitNickname(e.currentTarget.value) })
+                editName(beforeIme.current ?? d.nickname, e.currentTarget)
+                beforeIme.current = null
               }}
               onKeyDown={(e) => {
                 // The keyboard's "next" key moves on; Enter that confirms an IME composition

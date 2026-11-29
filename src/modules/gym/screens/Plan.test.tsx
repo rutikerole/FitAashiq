@@ -94,3 +94,17 @@ test('clearing one safety screen guards the next one against the same double tap
   // The second touch lands on "I'm better now": the screen change armed the guard.
   expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
 })
+
+test('in a deload week, Home previews the lighter session the workout will really run', async () => {
+  const profile = makeProfile({ nickname: 'Rutu' })
+  const plan = await saveProfileAndPlan(profile)
+  const { startManualDeload } = await import('../../../db/repo.ts')
+  await startManualDeload(plan.id)
+  window.location.hash = '#/'
+  render(<App />)
+  await screen.findByText('Deload week · halka rakho', {}, { timeout: 5000 })
+  const first = plan.days[0]?.slots[0]
+  if (!first) throw new Error('empty day')
+  const row = screen.getByText(exercise(first.exerciseId).name, { exact: false }).closest('li')
+  expect(row?.textContent).toMatch(new RegExp(`^${String(Math.ceil(first.sets / 2))}×`))
+})

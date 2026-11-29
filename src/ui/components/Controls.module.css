@@ -138,6 +138,13 @@
   color: var(--bg);
   font-weight: var(--fw-semibold);
 }
+/* High-contrast mode drops the pill's background: an outline in the system highlight marks it. */
+@media (forced-colors: active) {
+  .segment[aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 
 .stepper {
   display: grid;

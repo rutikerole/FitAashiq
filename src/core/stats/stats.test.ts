@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
-import { addDays, weekKey } from '../dates.ts'
+import { addDays, weekKey, weekStart } from '../dates.ts'
 import { detectPR, e1rm } from './pr.ts'
 import { streak, streakGoalFor } from './streak.ts'
 import { weekChange } from './trend.ts'
@@ -182,4 +182,14 @@ test('under-18s get no estimated-1RM PRs (ADR-010), only weight and reps at a we
   expect(
     detectPR({ kg: 42.5, reps: 8, sec: null }, 'weight', prior, { noEstimate: true })?.kind,
   ).toBe('weight')
+})
+
+test('a pause never costs a kept week: paused weeks that met the goal still count', () => {
+  const MON = weekStart(Date.UTC(2026, 10, 4, 12)) + 10 * 3_600_000
+  const sessions = [-2, -1, 0].flatMap((w) => [0, 1, 2].map((d) => addDays(MON, w * 7 + d)))
+  const paused = new Set([weekKey(addDays(MON, -7))]) // the kept middle week was paused
+  expect(streak({ sessions, goal: 3, paused, now: addDays(MON, 7) }).current).toBe(3)
+  // A paused week that missed the goal is still just skipped.
+  const missed = sessions.filter((t) => weekStart(t) !== weekStart(addDays(MON, -7)))
+  expect(streak({ sessions: missed, goal: 3, paused, now: addDays(MON, 7) }).current).toBe(2)
 })
