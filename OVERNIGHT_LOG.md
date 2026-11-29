@@ -1222,3 +1222,11 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - Discard and finish from Home go placeholder → correct card, with no stale frame.
 
 `npm run check-all` exit 0: **726 tests**, **7/7** end-to-end tests.
+
+### Verification pass 69 (code review of `1c0842d`): no product bugs
+
+- **`Card` forwarding attributes is clean.** Of 21 usages, only the waiting card passes an extra attribute (`aria-busy`), and `className` is pulled out by name.
+- **The readiness gate can't leave a permanent placeholder.** `planDone` and `doneCount` apply the same rule to the same plan, and any gap between the two live queries closes once both re-run. A scratch test drove Home through a raise, a same-shape rebuild, an early deload, a rebuild to 4 days, and an export and import. The card was right after every step.
+- **Test fixed: the "finished elsewhere" test passed on the old code.** Starting the workout swapped Home's card and hid the race. The test now writes the finished workout in one write, so Home never sees it running (another tab's changes arriving together, or an import). It fails on the pre-fix Home (checked) and passes now.
+
+`npm run check-all` exit 0: **726 tests**, **7/7** end-to-end tests.

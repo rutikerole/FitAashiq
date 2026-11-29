@@ -315,12 +315,19 @@ test('the waiting card says so to assistive tech (aria-busy reaches the element)
 test('a workout finished elsewhere never leaves the old list under the new day', async () => {
   const profile = makeProfile({ nickname: 'Rutu', daysPerWeek: 3 })
   const plan = await saveProfileAndPlan(profile)
+  const { startSession: start } = await import('../../../db/repo.ts')
+  // A finished row this Home never sees running (another tab's changes arriving together, or an
+  // import): built, then removed, then written back finished in one write (pass 69).
+  const s = await start({ plan, profile, units: 'metric' })
+  const row = await db.sessions.get(s.id)
+  if (!row) throw new Error('no session')
+  await db.sessions.delete(s.id)
   window.location.hash = '#/'
   render(<App />)
   await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
   const { DAY_NAMES } = await import('../../../core/engine/split.ts')
-  const [day1, day2] = [plan.days[0], plan.days[1]]
-  if (!day1 || !day2) throw new Error('need two days')
+  const day2 = plan.days[1]
+  if (!day2) throw new Error('need two days')
   const oldList = document.querySelector('ol')?.textContent ?? ''
   let mixed = false
   const watch = new MutationObserver(() => {
@@ -332,13 +339,9 @@ test('a workout finished elsewhere never leaves the old list under the new day',
       mixed = true
   })
   watch.observe(document.body, { childList: true, subtree: true, characterData: true })
-  // Another tab: a whole workout started, logged and finished, without this Home knowing.
-  const { startSession: start, logSet, finishSession } = await import('../../../db/repo.ts')
-  const s = await start({ plan, profile, units: 'metric' })
-  const item = s.items[0]
-  if (!item) throw new Error('empty workout')
-  await logSet(s, item, { kg: 40, reps: 8, sec: null, rir: 2 }, 'work', db, Date.now())
-  await finishSession(s.id, db, Date.now() + 1000)
+  await act(async () => {
+    await db.sessions.put({ ...row, status: 'done', endedAt: Date.now() })
+  })
   await screen.findByText(DAY_NAMES[day2.kind], {}, { timeout: 5000 })
   await new Promise((r) => setTimeout(r, 300))
   watch.disconnect()
