@@ -327,6 +327,7 @@ export async function startSession(
   opts: StartOptions,
   d: AppDB = defaultDb,
   now = Date.now(),
+  retried = false,
 ): Promise<SessionRow> {
   const { plan, profile, units, atHome, quick = false } = opts
   const running = await getActiveSession(d)
@@ -428,14 +429,22 @@ export async function startSession(
     restTotalSec: 0,
     lastActivityAt: now,
   }
-  // Check-and-add in one transaction: two taps or two tabs can never create two workouts.
-  const stored = await d.transaction('rw', [d.sessions], async () => {
+  // Check-and-add in one transaction: two taps or two tabs can never create two workouts. The
+  // plan is checked there too: a rebuild (the launch-time raise) may have committed while this
+  // session was being built from the screen's copy. Its own move of active workouts ran before
+  // this one existed, so the session would be stranded on the old plan: build again instead.
+  const stored = await d.transaction('rw', [d.sessions, d.settings], async () => {
     const existing = await d.sessions.where('status').equals('active').first()
     if (existing) return existing
+    const { activePlanId } = await getSettings(d)
+    if (activePlanId && activePlanId !== plan.id) return null
     await d.sessions.add(session)
     return session
   })
-  return stored
+  if (stored) return stored
+  const current = await getActivePlan(d)
+  if (!current || retried) throw new Error('The plan changed while the workout was starting')
+  return startSession({ ...opts, plan: current }, d, now, true)
 }
 
 async function targetFor(

@@ -144,3 +144,19 @@ test.each([
     }
   },
 )
+
+test('a workout started from a plan that a rebuild just replaced lands on the new plan', async () => {
+  const d = fresh()
+  const stale = await saveProfileAndPlan(profile, d, T0) // what Home still shows
+  const s0 = await startSession({ plan: stale, profile, units: 'metric' }, d, T0)
+  await logSet(s0, need(s0.items[0]), SET, 'work', d, T0 + 1)
+  await finishSession(s0.id, d, T0 + 3_600_000)
+  // The launch-time raise commits while the person taps Start with the screen's copy.
+  const fresh2 = await saveProfileAndPlan(profile, d, T0 + DAY, {
+    volumeStep: 1,
+    raised: { by: s0.id, sets: 1 },
+  })
+  const s1 = await startSession({ plan: stale, profile, units: 'metric' }, d, T0 + DAY)
+  expect(s1.planId).toBe(fresh2.id)
+  expect(s1.dayIndex).toBe(1) // the block went on: day 2, not day 1 again
+})

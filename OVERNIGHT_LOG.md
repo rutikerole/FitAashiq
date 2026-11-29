@@ -611,3 +611,19 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **Not changed:** a phone clock set before 2015 (e.g. reset by a dead battery) would write timestamps the backup schema rejects. This is unconfirmed on a real device and recorded here.
 
 `npm run check-all` exit 0: **633 tests**, initial JS **150.4 / 160 KB**, **6/6** end-to-end tests. Two more full-suite runs under coverage passed.
+
+### Verification pass 36 (throttled phone, against `6003ab2`)
+
+- **Five recent changes confirmed on the device:** held keys, the safe Discard focus, the early deload disabled during a workout, the opener handed over when one sheet replaces another (info → Swap), and the raise moving a running workout (7 launches plus 6 hard kills, always one active session on the active plan).
+- **Sweeps:**
+  - 168 double-tap runs and 223 single-vs-held key comparisons, with no differences.
+  - 42 keyboard focus checks; focus never stranded.
+  - Offline workout, and 30 hard kills with no orphans or duplicates.
+  - A held key no longer auto-steps the ± steppers. This is expected.
+- **A race at launch could still strand a workout on the old plan.** It happened only at 10× and 20× CPU throttling: 2 of 6 clean runs at 10× (and 3 more in earlier 10×/20× runs), and 0 at 6×/8×.
+  - Home handed `startSession` its copy of the plan. When the launch-time raise committed between that and the insert, the raise's move of active workouts had already run, so the new workout stayed on the old plan and the same day came round again.
+  - Fix: the insert transaction now also checks `activePlanId`. If the plan changed, the session is built again from the active plan (once; a second change is reported as an error, not hidden).
+  - Pass 36's repro script on the fixed build at 10×: 6 of 6 runs on the new plan.
+  - The regression test fails without the fix.
+
+`npm run check-all` exit 0: **634 tests**, initial JS **150.5 / 160 KB**, **6/6** end-to-end tests.
