@@ -479,14 +479,18 @@ export async function logSet(
   d: AppDB = defaultDb,
   now = Date.now(),
 ): Promise<{ set: SetLog; pr: PR | null }> {
-  return d.transaction('rw', [d.sets, d.sessions], async () => {
+  return d.transaction('rw', [d.sets, d.sessions, d.profile], async () => {
     const existing = await d.sets.where('sessionId').equals(session.id).toArray()
     const mine = existing.filter(
       (s) => s.slotId === item.slotId && s.exerciseId === item.exerciseId,
     )
     const order = mine.reduce((max, s) => Math.max(max, s.order + 1), 0)
     const prior = kind === 'work' ? await priorWorkSets(item.exerciseId, session.id, d) : []
-    const pr = kind === 'work' ? detectPR(values, exercise(item.exerciseId).load, prior) : null
+    const youth = ((await d.profile.get('me'))?.age ?? 18) < 18
+    const pr =
+      kind === 'work'
+        ? detectPR(values, exercise(item.exerciseId).load, prior, { noEstimate: youth })
+        : null
     const set: SetLog = {
       id: newId(),
       sessionId: session.id,

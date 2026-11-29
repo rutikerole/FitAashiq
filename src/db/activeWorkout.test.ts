@@ -1,6 +1,7 @@
 // Plan changes and restores that happen while a workout is in progress (pass 35).
 import { afterEach, expect, test } from 'vitest'
 import { nextVolumeStep } from '../core/engine/blocks.ts'
+import { exercise } from '../core/engine/candidates.ts'
 import { blockPosition } from '../core/engine/session.ts'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { exportChecked, exportData, importBackup } from './backup.ts'
@@ -179,4 +180,25 @@ test('after a raise, a no-op profile edit changes no exercise', async () => {
     x.days.flatMap((day) => day.slots.map((s) => `${s.id}=${s.exerciseId}`))
   const edited = await saveProfileAndPlan({ ...p, weightKg: (p.weightKg ?? 70) + 1 }, d, T0)
   expect(ids(edited)).toEqual(ids(plan))
+})
+
+test('a 16-year-old logging more reps gets a reps PR, never an estimated 1RM', async () => {
+  const d = fresh()
+  const teen = makeProfile({ age: 16 })
+  const plan = await saveProfileAndPlan(teen, d, T0)
+  const a = await startSession({ plan, profile: teen, units: 'metric' }, d, T0)
+  const item = need(a.items.find((i) => exercise(i.exerciseId).load === 'weight'))
+  await logSet(a, item, { kg: 40, reps: 8, sec: null, rir: null }, 'work', d, T0 + 1)
+  await finishSession(a.id, d, T0 + 3_600_000)
+  const b = await startSession({ plan, profile: teen, units: 'metric' }, d, T0 + DAY)
+  // The same lift next time (logged against its slot from the first session).
+  const { pr } = await logSet(
+    b,
+    item,
+    { kg: 40, reps: 9, sec: null, rir: null },
+    'work',
+    d,
+    T0 + DAY + 1,
+  )
+  expect(pr?.kind).toBe('reps_at_weight')
 })

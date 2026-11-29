@@ -13,8 +13,8 @@ beforeEach(async () => {
 const BENCH = 'barbell-bench-press'
 
 /** Finished sessions, one per entry, each with the given bench sets (kg × reps). */
-async function seed(sessions: [number, number][][]) {
-  const profile = makeProfile({ nickname: 'Rutu' })
+async function seed(sessions: [number, number][][], age = 30) {
+  const profile = makeProfile({ nickname: 'Rutu', age })
   const plan = await saveProfileAndPlan(profile)
   let at = Date.UTC(2026, 9, 1, 12)
   for (const sets of sessions) {
@@ -64,4 +64,17 @@ test('a session of only failed (0-rep) sets is left out of the chart, not plotte
     await screen.findByText('Best estimated 1RM per session', {}, { timeout: 5000 }),
   ).toBeTruthy()
   expect(screen.getByText('72.9 kg')).toBeTruthy() // 62.5 × 5, the best real session
+})
+
+test('a teen sees no estimated 1RM: records and the chart use real weights (ADR-010)', async () => {
+  await seed([[[40, 8]], [[42.5, 8]]], 16)
+  window.location.hash = '#/progress'
+  const view = render(<App />)
+  await screen.findByText('Barbell Bench Press', {}, { timeout: 5000 })
+  expect(screen.queryByText(/e1RM/)).toBeNull()
+  view.unmount()
+  window.location.hash = `#/progress/exercise/${BENCH}`
+  render(<App />)
+  expect(await screen.findByText('Heaviest weight per session', {}, { timeout: 5000 })).toBeTruthy()
+  expect(screen.queryByText(/1RM/)).toBeNull()
 })

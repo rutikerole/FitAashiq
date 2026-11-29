@@ -32,7 +32,16 @@ const WEIGHT_EPS = 0.03
  * Best new record this set sets against every earlier working set of the same exercise.
  * The first ever log of an exercise is a baseline, never a "PR" (no fake celebrations).
  */
-export function detectPR(set: SetValues, load: LoadType, prior: readonly SetValues[]): PR | null {
+/**
+ * `noEstimate`: under-18s never see estimated 1RMs (ADR-010). Their PRs are heavier weight or more
+ * reps at a weight.
+ */
+export function detectPR(
+  set: SetValues,
+  load: LoadType,
+  prior: readonly SetValues[],
+  { noEstimate = false }: { noEstimate?: boolean } = {},
+): PR | null {
   if (prior.length === 0) return null
   const kg = set.kg ?? 0
   const reps = set.reps ?? 0
@@ -52,7 +61,7 @@ export function detectPR(set: SetValues, load: LoadType, prior: readonly SetValu
     if (kg > bestKg + WEIGHT_EPS) return { kind: 'weight', value: kg, previous: bestKg }
     const mine = e1rm(kg, reps)
     const best1rm = Math.max(0, ...prior.map((p) => e1rm(p.kg ?? 0, p.reps ?? 0) ?? 0))
-    if (mine !== null && best1rm > 0 && mine > best1rm + 2 * WEIGHT_EPS)
+    if (!noEstimate && mine !== null && best1rm > 0 && mine > best1rm + 2 * WEIGHT_EPS)
       return { kind: 'e1rm', value: round1(mine), previous: round1(best1rm) }
   }
 

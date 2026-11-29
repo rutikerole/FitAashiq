@@ -172,3 +172,14 @@ test('body weight "vs last week" uses last week only, as shown', () => {
   ).toBe(0) // not −0
   expect(weekChange([], show)).toBeNull()
 })
+
+test('under-18s get no estimated-1RM PRs (ADR-010), only weight and reps at a weight', () => {
+  const prior = [{ kg: 40, reps: 8, sec: null }]
+  expect(detectPR({ kg: 40, reps: 9, sec: null }, 'weight', prior)?.kind).toBe('e1rm')
+  expect(
+    detectPR({ kg: 40, reps: 9, sec: null }, 'weight', prior, { noEstimate: true })?.kind,
+  ).toBe('reps_at_weight')
+  expect(
+    detectPR({ kg: 42.5, reps: 8, sec: null }, 'weight', prior, { noEstimate: true })?.kind,
+  ).toBe('weight')
+})

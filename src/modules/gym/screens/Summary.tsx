@@ -24,6 +24,7 @@ interface SessionPR {
 /** Workout summary: what you did, what you broke (records), what you lit up. */
 export function Summary({ id, review = false }: { id: string; review?: boolean }) {
   const { plan, settings } = useApp()
+  const youth = plan?.modes.youth === true // no estimated 1RM for under-18s (ADR-010)
   const stats = useStats()
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id)
@@ -40,13 +41,13 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
       const earlier = (await priorWorkSets(exId, id)).filter((p) => p.doneAt < session.startedAt)
       let best: PR | null = null
       for (const s of sets.filter((x) => x.exerciseId === exId)) {
-        const pr = detectPR(s, exercise(exId).load, earlier)
+        const pr = detectPR(s, exercise(exId).load, earlier, { noEstimate: youth })
         if (pr && (!best || pr.value - pr.previous >= best.value - best.previous)) best = pr
       }
       if (best) prs.push({ exerciseId: exId, pr: best })
     }
     return { session, sets, prs }
-  }, [id])
+  }, [id, youth])
 
   const weekJustKept =
     !review &&

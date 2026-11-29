@@ -105,3 +105,38 @@ test('an import that fails to run says so, changes nothing, and frees the button
   expect(await db.profile.count()).toBe(1)
   spy.mockRestore()
 })
+
+test('a backup file that cannot be read says so and changes nothing', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  render(<App />)
+  const input = await screen.findByLabelText(
+    'Choose a FitAashiq backup file',
+    {},
+    { timeout: 5000 },
+  )
+  const file = new File(['{}'], 'b.json', { type: 'application/json' })
+  Object.defineProperty(file, 'text', {
+    value: () => Promise.reject(new Error('NotReadableError')),
+  })
+  fireEvent.change(input, { target: { files: [file] } })
+  await screen.findByText(/That file could not be read \(NotReadableError\)/, {}, { timeout: 5000 })
+  expect(screen.queryByRole('button', { name: 'Replace my data' })).toBeNull()
+})
+
+test('a double tap on "A doctor has cleared me" rebuilds the plan once', async () => {
+  const base = makeProfile({ nickname: 'Rutu' })
+  await saveProfileAndPlan({ ...base, health: { ...base.health, clearanceAdvised: true } })
+  const repo = await import('../../../db/repo.ts')
+  const spy = vi.spyOn(repo, 'rebuildPlan')
+  render(<App />)
+  const cleared = await screen.findByRole(
+    'button',
+    { name: 'A doctor has cleared me to exercise' },
+    { timeout: 5000 },
+  )
+  fireEvent.click(cleared)
+  fireEvent.click(cleared)
+  await screen.findByText(/Plan updated to normal intensity/, {}, { timeout: 5000 })
+  expect(spy).toHaveBeenCalledTimes(1)
+  spy.mockRestore()
+})

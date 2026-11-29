@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { installGhostGuard } from '../platform/ghostGuard.ts'
+import { installAudioUnlock } from '../platform/sound.ts'
 import { announceUpdate } from '../platform/pwaStore.ts'
 import { App } from './App.tsx'
 
@@ -18,6 +19,7 @@ const updateSW = registerSW({
 })
 
 installGhostGuard()
+installAudioUnlock()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')

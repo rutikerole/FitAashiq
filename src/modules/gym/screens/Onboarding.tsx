@@ -190,8 +190,9 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
       createdAt: app.profile?.createdAt ?? now,
     }
     try {
-      await updateSettings({ units: d.units })
+      // The plan first: if it fails, nothing (not even the units) has changed.
       await rebuildPlan(profile)
+      await updateSettings({ units: d.units })
     } catch (e) {
       // The plan was not saved: say so and let them press again, not a stuck spinner.
       setBusy(false)

@@ -15,7 +15,6 @@ import { discardSession, finishErrorText, finishSession, startSession } from '..
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { haptic } from '../../../platform/haptics.ts'
-import { unlockAudio } from '../../../platform/sound.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Kicker, LoveLine, Screen } from '../../../ui/components/Layout.tsx'
@@ -70,7 +69,6 @@ export function Home() {
   ) {
     if (!plan || !profile || busy) return
     setBusy(true)
-    unlockAudio()
     haptic('success')
     try {
       await startSession({ plan, profile, units: settings.units, ...opts })

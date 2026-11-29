@@ -184,16 +184,20 @@ export function More() {
               <Button
                 variant="secondary"
                 block
-                disabled={active !== undefined}
+                disabled={active !== undefined || busy}
                 onClick={() => {
+                  if (busy) return // a double tap rebuilds once
+                  setBusy(true)
                   void rebuildPlan({
                     ...profile,
                     health: { ...profile.health, clearedAt: Date.now() },
                   }).then(
                     () => {
+                      setBusy(false)
                       toast('Noted. Plan updated to normal intensity.', 'plain')
                     },
                     (e: unknown) => {
+                      setBusy(false)
                       toast(`Plan update nahi hua (${reasonOf(e)}). Please try again.`, 'plain')
                     },
                   )
@@ -268,9 +272,18 @@ export function More() {
                 toast('That file is too big to be a FitAashiq backup.', 'plain')
                 return
               }
-              void f.text().then((text) => {
-                setConfirm({ text, size: f.size })
-              })
+              void f.text().then(
+                (text) => {
+                  setConfirm({ text, size: f.size })
+                },
+                (err: unknown) => {
+                  // E.g. a cloud file that isn't on the phone. Nothing was read or changed.
+                  toast(
+                    `That file could not be read (${reasonOf(err)}). Nothing was changed.`,
+                    'plain',
+                  )
+                },
+              )
             }}
           />
           <Button

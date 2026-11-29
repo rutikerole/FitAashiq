@@ -51,8 +51,11 @@
     0 0 0 1px var(--accent-tint),
     0 0 24px -12px var(--accent-glow);
 }
+/* Finished: set back on the page colour instead of faded, so every text on it keeps AA contrast
+   (opacity 0.72 put --text-3 and the done badge at 3.5:1). */
 .cardDone {
-  opacity: 0.72;
+  background: var(--bg);
+  border-color: var(--line-soft);
 }
 .cardHead {
   display: flex;

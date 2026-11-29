@@ -213,6 +213,14 @@ export function Workout({ session }: { session: SessionRow }) {
     if (!current || !onLastSet || lastAnnounced.current.has(current.slotId)) return
     const slotId = current.slotId
     lastAnnounced.current.add(slotId)
+    // "Sab kuch de do" contradicts a plan that keeps reps in reserve on purpose: no hype line for
+    // pregnancy, a light start, an injury or a deload.
+    const gentle =
+      session.deload ||
+      plan?.modes.pregnancy === true ||
+      plan?.modes.conservative === true ||
+      (profile?.injuries.length ?? 0) > 0
+    if (gentle) return
     void pick('last_set', { exercise: exercise(current.exerciseId).name }).then((text) => {
       if (text) setLastLine({ slotId, text })
     })

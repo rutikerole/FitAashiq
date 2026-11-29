@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // setting): a failure is shown with its reason, never swallowed.
   useEffect(() => {
     const onRejection = (e: PromiseRejectionEvent) => {
-      show(`Kuch save nahi hua (${reasonOf(e.reason)}). Please try again.`, 'plain')
+      show(`Kuch galat hua (${reasonOf(e.reason)}). Please try again.`, 'plain')
     }
     window.addEventListener('unhandledrejection', onRejection)
     return () => {

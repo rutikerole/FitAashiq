@@ -67,3 +67,30 @@ test('"I\'m better now" that fails to save says so and can be pressed again', as
   expect((better as HTMLButtonElement).disabled).toBe(false)
   spy.mockRestore()
 })
+
+test('clearing one safety screen guards the next one against the same double tap', async () => {
+  await saveProfileAndPlan(
+    makeProfile({
+      health: {
+        clearanceAdvised: true,
+        locked: false,
+        pregnant: true,
+        unwell: true,
+        clearedAt: null,
+        screenedAt: 0,
+      },
+    }),
+  )
+  window.location.hash = '#/'
+  render(<App />)
+  const cleared = await screen.findByRole(
+    'button',
+    { name: /A doctor has cleared me/ },
+    { timeout: 5000 },
+  )
+  await new Promise((r) => setTimeout(r, 400)) // read the screen; any earlier window has passed
+  fireEvent.click(cleared, { detail: 1 })
+  await screen.findByRole('button', { name: 'I’m better now' }, { timeout: 5000 })
+  // The second touch lands on "I'm better now": the screen change armed the guard.
+  expect(document.documentElement.hasAttribute('data-ghost')).toBe(true)
+})

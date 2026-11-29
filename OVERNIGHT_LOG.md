@@ -684,3 +684,31 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **646 tests**, initial JS **150.7 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification pass 42 (code review: safety screens, youth rules, sound, contrast, copy)
+
+- **Clearing one safety screen could confirm the next by accident.** Someone pregnant and also unwell double-tapped "A doctor has cleared me". The unwell screen's "I'm better now" then appears in nearly the same place, on the same path, so the ghost guard never armed. The screen key now includes which safety screen is shown, so clearing one (or reaching Home) arms the guard.
+- **Under-18s saw estimated 1RMs,** which ADR-010 forbids: in the PR overlay, on the Summary, in Records and on the exercise chart. Youth sets are 8+ reps, so this came up regularly. `detectPR` now takes `noEstimate`. A teen's PR is now heavier weight or more reps at a weight, and every e1RM display is hidden for youth.
+- **No rest-end chime after a reload, or when sound was turned on mid-session.** Audio was unlocked only by Home's Start tap, and only if sound was already on. Now every tap or key press unlocks audio, or resumes it after iOS suspends it in the background, while sound is on. A refused resume (autoplay policy) is not reported as an error.
+- **Contrast below WCAG AA:**
+  - Finished exercise cards were faded to 0.72, which put `--text-3` and the done badge at 3.5:1. They are now set back on the page colour instead.
+  - The under-18 Savage hint sat on a row faded to 0.5 (2.3:1). Now only the switch itself fades.
+  - A test computes the real ratios from `tokens.css` (all body text tokens are at least 4.5:1 on every surface) and checks that no container with text is faded.
+- **"Go all out" copy for people whose plan says otherwise.**
+  - The last-set lines ("Sab kuch de do", "Jaan laga do") are no longer shown in pregnancy mode, on a light start, with an injury, or during a deload.
+  - Savage roasts (e.g. a tiredness roast) are off while pregnant or unwell, as well as under 18 (`savageAllowed`).
+- **Smaller fixes:**
+  - The app-wide backstop said "save" for failures that aren't saves. It now reads "Kuch galat hua (reason)".
+  - A backup file that can't be read (a cloud file not on the phone) now says so.
+  - "A doctor has cleared me" in More now runs once on a double tap.
+  - Onboarding saves the plan before the units, so a failed save changes nothing.
+  - A swap sheet with nothing else to offer (22% of slots in some modes, mostly pregnancy-mode accessories) now says so, instead of showing a lone row that does nothing.
+- **Checked clean:**
+  - **PWA update:** it can't reload mid-workout, because the banner is hidden while any tab has an active workout.
+  - **Backstop false alarms:** no false toasts from Dexie, `liveQuery`, lazy chunks, persistence, wake lock or the service worker.
+  - **Copy and accessibility basics:** the copy bank's under-18 rules, icon-button names and reduced motion all hold.
+  - **Summary numbers:** correct for swapped, at-home and deload workouts.
+- **Not changed (unconfirmed):** if `deleteAllData` deletes the database but reopening it then fails, the toast says the delete failed although the data is gone.
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **658 tests**, initial JS **150.9 / 160 KB**, **6/6** end-to-end tests.

@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { Moment } from '../core/copy/types.ts'
 import { nextCopy } from '../db/repo.ts'
+import type { Profile } from '../core/types.ts'
 import { useApp } from './context.ts'
+
+/**
+ * Savage roasts only for adults who chose them, and never while pregnant or unwell: "Thakaan gym
+ * ke time hi kyun aati hai?" is not for someone whose tiredness is the point (ADR-010).
+ */
+export function savageAllowed(chosen: boolean, profile: Profile | undefined): boolean {
+  if (!chosen || !profile) return false
+  return profile.age >= 18 && !profile.health.pregnant && !profile.health.unwell
+}
 
 export interface CopyExtras {
   days?: number
@@ -22,7 +32,7 @@ export function useCopyLine(
     if (!moment) return
     let alive = true
     void nextCopy(moment, {
-      savage: settings.savage && (profile?.age ?? 18) >= 18,
+      savage: savageAllowed(settings.savage, profile),
       sex: profile?.sex ?? 'unspecified',
       name: profile?.nickname ?? '',
       days,
@@ -49,7 +59,7 @@ export function useCopyPicker() {
   const { settings, profile } = useApp()
   return (moment: Moment, extras: CopyExtras = {}) =>
     nextCopy(moment, {
-      savage: settings.savage && (profile?.age ?? 18) >= 18,
+      savage: savageAllowed(settings.savage, profile),
       sex: profile?.sex ?? 'unspecified',
       name: profile?.nickname ?? '',
       ...extras,

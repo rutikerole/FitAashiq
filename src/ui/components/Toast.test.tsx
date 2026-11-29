@@ -14,5 +14,5 @@ test('a failure nothing else handled is shown, with its reason', async () => {
     Object.defineProperty(event, 'reason', { value: reason })
     window.dispatchEvent(event)
   })
-  expect(await screen.findByText(/Kuch save nahi hua \(QuotaExceededError\)/)).toBeTruthy()
+  expect(await screen.findByText(/Kuch galat hua \(QuotaExceededError\)/)).toBeTruthy()
 })

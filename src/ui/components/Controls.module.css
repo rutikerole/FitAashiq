@@ -107,7 +107,11 @@
   transform: translateX(20px);
   background: var(--text-on-accent);
 }
+/* Only the switch fades: the label and hint stay readable (WCAG AA), they explain why. */
 .toggleRow:disabled {
+  cursor: default;
+}
+.toggleRow:disabled > .track {
   opacity: 0.5;
 }
 

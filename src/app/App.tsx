@@ -140,7 +140,10 @@ function Routes() {
   // Compared with the previous screen, not run on mount: the first screen of a launch replaces
   // nothing under a finger, and arming then ate the first tap on Welcome (it renders after the
   // data loads, inside the window). StrictMode-safe, like Sheet's stepKey.
-  const screenKey = `${path}|${active?.id ?? ''}`
+  // A cleared safety screen gives way to the next one (or to Home) on the same path: that too is
+  // a new screen under the finger ("I'm better now" sits where "A doctor has cleared me" was).
+  const blocker = profile ? planBlocker(profile) : null
+  const screenKey = `${path}|${active?.id ?? ''}|${blocker ?? ''}`
   const lastScreen = useRef(screenKey)
   useEffect(() => {
     // A new screen is under the finger: a double tap's second touch must not press it.
@@ -184,7 +187,6 @@ function Routes() {
       </Lazy>
     )
 
-  const blocker = planBlocker(profile)
   let screen: ReactNode
   let tabs = true
   let params: Record<string, string> | null

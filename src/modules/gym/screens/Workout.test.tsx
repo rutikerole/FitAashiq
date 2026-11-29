@@ -14,6 +14,8 @@ import {
 } from '../../../db/repo.ts'
 import { candidates } from '../../../core/engine/candidates.ts'
 import { contextFrom } from '../../../core/engine/context.ts'
+import { render as render_ } from '../../../core/copy/pick.ts'
+import { COPY } from '../../../core/data/copy.ts'
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -815,5 +817,39 @@ test(
     await new Promise((r) => setTimeout(r, 300))
     expect(await db.sessions.count()).toBe(1)
     expect(await db.sets.count()).toBe(1)
+  },
+)
+
+async function reachLastSet(health: Partial<ReturnType<typeof makeProfile>['health']> = {}) {
+  const base = makeProfile({ nickname: 'Rutu', sessionMinutes: 60 })
+  await saveProfileAndPlan({ ...base, health: { ...base.health, ...health } })
+  const view = render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+  await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+  const total = Number(/of (\d+)/.exec(screen.getByText(/^Set 1 of \d+/).textContent)?.[1])
+  for (let n = 1; n < total; n++) {
+    await tapWhenReady(setDone)
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip: end rest now' }))
+    await screen.findByText(new RegExp(`^Set ${String(n + 1)} of`), {}, { timeout: 5000 })
+  }
+  await new Promise((r) => setTimeout(r, 300)) // the line is picked asynchronously
+  const lines = COPY.filter((l) => l.m === 'last_set').map((l) =>
+    render_(l.t, { name: 'Rutu', sex: 'male', savage: true, exercise: '' }).replace(/\{.*$/, ''),
+  )
+  const shown = lines.some(
+    (t) => t.length > 6 && document.body.textContent.includes(t.slice(0, 12)),
+  )
+  view.unmount()
+  return shown
+}
+
+test(
+  'the "sab kuch de do" last-set line is shown normally, never in pregnancy mode',
+  { timeout: 60_000 },
+  async () => {
+    expect(await reachLastSet()).toBe(true) // the control: the line exists and is found
+    await deleteAllData(db)
+    window.location.hash = ''
+    expect(await reachLastSet({ pregnant: true, clearedAt: Date.now() })).toBe(false)
   },
 )

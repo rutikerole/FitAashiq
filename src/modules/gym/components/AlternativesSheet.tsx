@@ -60,6 +60,12 @@ export function AlternativesSheet({
         <p className={styles.note}>
           {info.hint} Every option here trains the same region, so your plan stays balanced.
         </p>
+        {!chosen && options.every((e) => e.id === currentId) ? (
+          // Said plainly instead of a lone "current" row that does nothing when tapped.
+          <p className={styles.note} role="status">
+            Abhi koi aur option nahi: your kit, plan and health answers leave just this one here.
+          </p>
+        ) : null}
         {chosen ? (
           <div className={styles.stack}>
             <p className={styles.optionName}>

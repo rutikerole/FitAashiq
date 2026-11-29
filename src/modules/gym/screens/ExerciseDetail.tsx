@@ -14,7 +14,7 @@ import styles from './Progress.module.css'
 
 /** One exercise: demo, cues, best numbers and the trend over time. */
 export function ExerciseDetail({ id }: { id: string }) {
-  const { settings } = useApp()
+  const { settings, plan } = useApp()
   const units = settings.units
   const history = useLiveQuery(async () => {
     if (!hasExercise(id)) return []
@@ -63,7 +63,9 @@ export function ExerciseDetail({ id }: { id: string }) {
     (h) => e.load !== 'weight' || h.sets.some((x) => (x.reps ?? 0) >= 1),
   )
   const byE1rm =
-    e.load === 'weight' && sessions.every((h) => h.sets.some((x) => estimate(x) !== null))
+    e.load === 'weight' &&
+    plan?.modes.youth !== true && // no estimated 1RM for under-18s (ADR-010)
+    sessions.every((h) => h.sets.some((x) => estimate(x) !== null))
   const metric = (s: Values) =>
     e.load === 'time'
       ? (s.sec ?? 0)

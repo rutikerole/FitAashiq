@@ -174,7 +174,7 @@ export function Progress() {
                         <span className={styles.rowName}>{e.name}</span>
                         <span className={styles.sub}>
                           {b.sessions} {b.sessions === 1 ? 'session' : 'sessions'}
-                          {b.e1rm > 0 && e.load === 'weight'
+                          {b.e1rm > 0 && e.load === 'weight' && plan?.modes.youth !== true
                             ? ` · e1RM ${formatWeight(b.e1rm, units)}`
                             : ''}
                         </span>
