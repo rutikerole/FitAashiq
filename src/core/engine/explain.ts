@@ -119,13 +119,25 @@ export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanati
           : 'Hit the top of the rep range on every set two sessions in a row'
       const weights = facts.loads.weight > 0
       const others = facts.loads.reps + facts.loads.time > 0
-      const bodyweight =
-        'Bodyweight moves step up to a harder variation, or more reps; timed holds get 5 seconds longer.'
+      // Only the kinds of lift the plan has (pass 50).
+      const repsLine = 'Bodyweight moves step up to a harder variation, or more reps'
+      const timeLine = 'timed holds get 5 seconds longer'
+      const bodyweight = [
+        facts.loads.reps > 0 ? repsLine : '',
+        facts.loads.time > 0
+          ? facts.loads.reps > 0
+            ? timeLine
+            : 'Timed holds get 5 seconds longer'
+          : '',
+      ]
+        .filter(Boolean)
+        .join('; ')
+        .concat('.')
       return {
         title: 'Double progression',
         body: weights
           ? `${when} and the weight goes up${p.experience === 'beginner' ? ' next time' : ''}. Miss the bottom twice and it comes down 10%.${others ? ` ${bodyweight}` : ''}`
-          : `${when} and you step up to a harder variation, or more reps; timed holds get 5 seconds longer. Miss the bottom and the target holds until you get there.`,
+          : `${when}: ${bodyweight.charAt(0).toLowerCase()}${bodyweight.slice(1)} Miss the bottom and the target holds until you get there.`,
       }
     }
     case 'deload':

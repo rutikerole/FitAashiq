@@ -16,25 +16,22 @@ export function prefersReducedMotion(): boolean {
  * first render, and the OS setting can change at any time. A demo that read it once at mount
  * kept animating on a cold start straight onto a page (pass 45).
  */
+/** One subscription for the setting and the OS preference (module scope: a new function per
+ * render would make React re-subscribe on every render). */
+function subscribeMotion(onChange: () => void) {
+  const watch = new MutationObserver(onChange)
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+  const media =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null
+  media?.addEventListener('change', onChange)
+  return () => {
+    watch.disconnect()
+    media?.removeEventListener('change', onChange)
+  }
+}
+
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const watch = new MutationObserver(onChange)
-      watch.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-motion'],
-      })
-      const media =
-        typeof window.matchMedia === 'function'
-          ? window.matchMedia('(prefers-reduced-motion: reduce)')
-          : null
-      media?.addEventListener('change', onChange)
-      return () => {
-        watch.disconnect()
-        media?.removeEventListener('change', onChange)
-      }
-    },
-    prefersReducedMotion,
-    () => false,
-  )
+  return useSyncExternalStore(subscribeMotion, prefersReducedMotion, () => false)
 }

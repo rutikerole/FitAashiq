@@ -73,6 +73,8 @@ describe('"Why this plan" says only what the plan delivers (passes 43–44)', ()
                 const weighted = week1.flat().some((i) => exercise(i.exerciseId).load === 'weight')
                 if (!weighted)
                   expect(all).not.toMatch(/weight goes up|lighter weights|comes down 10%/)
+                const timed = week1.flat().some((i) => exercise(i.exerciseId).load === 'time')
+                if (!timed) expect(all).not.toMatch(/timed holds/i)
                 if (goal === 'strength' && mains.length > 0) {
                   const lo = Math.min(...mains.map((i) => i.prescription.range[0]))
                   const hi = Math.max(...mains.map((i) => i.prescription.range[1]))

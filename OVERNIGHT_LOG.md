@@ -891,3 +891,22 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **699 tests**, initial JS **152.7 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 50 (code review of `d1d884c`): no bugs
+
+- **No data-loss, security, accessibility or functional bug found** in `6373f4b..d1d884c`.
+- **Checked:**
+  - `useReducedMotion` correctness.
+  - CSP and inline styles: a real build in Chrome with the CSP meta tag, at 360 px, OS and in-app reduced motion, showed no violations and no sideways scroll.
+  - `fitted()` can't starve main lifts, and pairs left with unequal sets are timed right.
+  - Deload and progression claims against `progression.ts`.
+  - The caret fix under IME.
+  - The focus ring in forced colours.
+  - Title effects as a block lifts.
+  - `.gitattributes`: every binary file is detected.
+- **Three nits, fixed anyway:**
+  - The motion hook re-subscribed on every render (6 observers for 6 renders). Its subscribe function is now at module scope; a test counts 1.
+  - The progression sentence could mention timed holds in a plan with none. It now names only the kinds of lift the plan has, and the sweep checks it.
+  - A renamed heading in Vite's LICENSE.md would have silently shipped all 98 KB, or lost the licence. The notices test now requires Vite's section to contain the MIT licence and stay under 4 KB.
+
+`npm run check-all` exit 0: **700 tests**, **7/7** end-to-end tests.
