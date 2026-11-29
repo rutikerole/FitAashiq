@@ -1090,3 +1090,16 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **One low-severity edge in the PWA library, closed anyway.** If Update is tapped in another tab within about 200 ms of a recently opened tab registering, workbox-window never fires its takeover event there. That tab stayed on the old build until its next missing screen. `reloadOnTakeover` now also listens for the browser's own `controllerchange`, which fires in every tab the new version takes over, and marks the reload pending under the same rules. A first install taking control doesn't count. Re-running pass 57's exact repro on two fresh builds: the second tab now reloads once after the finish, onto the new build (before: never). A unit test covers the first-install case.
 
 `npm run check-all` exit 0: **715 tests**, **7/7** end-to-end tests.
+
+### Verification pass 60 (code review of `e93f42b`): no bugs. Loop complete
+
+- **The `controllerchange` backstop holds:**
+  - A first install's `clients.claim()` is ignored, because there was no controller at startup.
+  - A change while a controller exists is a new worker, so it is never a false update.
+  - Together with workbox-window's own signal it gives exactly one reload: `requestReload` is a flag, and a scratch test fired both plus a duplicate and an `online` event.
+  - No other cause of `controllerchange` produced a spurious reload, and any reload is still barred during a workout or onboarding and offline before install.
+- **One nit, shared with the library and not new:** a Shift+Reloaded tab has no controller, so it ignores the next takeover. The stale-chunk and `versionchange` paths still catch it.
+
+**Exit criterion met.** Passes 57 (device), 58, 59 and 60 (code reviews) are consecutive passes with no confirmed bug. Pass 60 reviewed the final code.
+
+`npm run check-all` exit 0 at `e93f42b`: **715 tests**, initial JS **153.2 / 160 KB**, **7/7** end-to-end tests.
