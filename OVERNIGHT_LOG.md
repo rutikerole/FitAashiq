@@ -1037,3 +1037,18 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **713 tests**, **7/7** end-to-end tests.
+
+### Verification pass 58 (code review of `86dd1d6`): no confirmed bugs
+
+- **All three changes do what they claim:**
+  - The `reloadable` order is right for both branches.
+  - `pauseWeek` can't delete a string row.
+  - The export dedupe is stable and leaves normal data unchanged.
+- The new tests fail on the old code.
+- **One unconfirmed edge, closed anyway:** whether a reload is safe was decided when the chunk failed, not when the pending reload ran. If the signal was lost in between (a gym basement), before the first install, it would land on the browser's offline page. `canReloadNow()` is now asked again at run time, and an offline tab waits for the `online` event. A test schedules the reload online, drops the signal, and checks that nothing happens until the connection returns.
+- **Wording:**
+  - The waiting screen no longer promises "the new version" when no reload is pending (offline before install).
+  - ADR-016 states the offline rule for both cases.
+  - The offline test restores its spies in a `finally`.
+
+`npm run check-all` exit 0: **714 tests**, **7/7** end-to-end tests.

@@ -185,7 +185,7 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
   - A new version taking over, from this tab's Update or another window's, reloads only when no workout or onboarding (including editing details) is in progress. The Update banner isn't offered while it would wait.
   - A lazy screen whose old chunk is gone shows "Naya version aa gaya hai" during a workout, and reloads once after it.
   - One exception: when the missing chunk is the Workout screen itself, the tab reloads at once, because nothing of the workout lives in a tab before that screen loads; every set is in the database.
-  - Offline before the first install, any missing chunk stays on the error screen with its Reload button: a reload would only show the browser's offline page.
+  - Offline before the first install, a reload would only show the browser's offline page. Nothing reloads by itself then: outside a workout a missing chunk stays on the error screen with its Reload button, and during one the waiting screen says so. A reload scheduled while online checks again before it runs, and waits for the connection.
 - **Trusted Types.** **Not implemented in v1:** no policy exists yet, in the code or in the CSP. (An earlier version of this line said a policy shipped; pass 47 found none.) The app has no HTML sinks, and lint bans `innerHTML`, `eval` and `new Function`, so the CSP and React's escaping are the protection today. Enforcing Trusted Types needs the service-worker registration through vite-plugin-pwa tested under enforcement first. Recorded as a follow-up, not silently skipped.
 - **Supply chain.** An `.npmrc` with `save-exact`, the lockfile, `npm ci`, `npm audit --omit=dev` and `npm audit signatures`.
 

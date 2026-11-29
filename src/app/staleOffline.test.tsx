@@ -21,21 +21,24 @@ beforeEach(async () => {
 test("offline before install, a stale screen mid-workout never schedules a reload into the browser's offline page", async () => {
   const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
   const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false) // no service worker in jsdom
-  const profile = makeProfile({ nickname: 'Rutu' })
-  const plan = await saveProfileAndPlan(profile)
-  const session = await startSession({ plan, profile, units: 'metric' })
-  window.location.hash = '#/workout'
-  render(<App />)
-  await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
-  window.location.hash = '#/progress'
-  await screen.findByText('Naya version aa gaya hai', {}, { timeout: 5000 })
-  await discardSession(session.id)
-  // The person decides when: a Reload button, and nothing automatic.
-  const button = await screen.findByRole('button', { name: 'Reload' }, { timeout: 5000 })
-  await new Promise((r) => setTimeout(r, 1500))
-  expect(reload).not.toHaveBeenCalled()
-  button.click()
-  expect(reload).toHaveBeenCalledTimes(1)
-  online.mockRestore()
-  reload.mockRestore()
+  try {
+    const profile = makeProfile({ nickname: 'Rutu' })
+    const plan = await saveProfileAndPlan(profile)
+    const session = await startSession({ plan, profile, units: 'metric' })
+    window.location.hash = '#/workout'
+    render(<App />)
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
+    window.location.hash = '#/progress'
+    await screen.findByText('Naya version aa gaya hai', {}, { timeout: 5000 })
+    await discardSession(session.id)
+    // The person decides when: a Reload button, and nothing automatic.
+    const button = await screen.findByRole('button', { name: 'Reload' }, { timeout: 5000 })
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(reload).not.toHaveBeenCalled()
+    button.click()
+    expect(reload).toHaveBeenCalledTimes(1)
+  } finally {
+    online.mockRestore()
+    reload.mockRestore()
+  }
 })

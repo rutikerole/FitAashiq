@@ -41,6 +41,17 @@ import { match, navigate, screenOf, usePath } from './router.ts'
 const RELOADED = 'fa-reloaded'
 
 /**
+ * Offline before the app was ever installed (no service worker yet), a reload only shows the
+ * browser's offline page. Asked when a reload is decided and again when it would run (pass 58:
+ * signal lost in between, a gym basement).
+ */
+function canReloadNow(): boolean {
+  const installed =
+    typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
+  return navigator.onLine || installed
+}
+
+/**
  * A lazily loaded screen. After an app update a tab still running the old code finds its chunks
  * gone: it reloads once onto the new version, but never during a workout (pass 49: leaving the
  * workout for Progress reloaded the page). Then the screen says so instead, and a reload is
@@ -61,11 +72,7 @@ function screen<P extends object>(
       sessionStorage.removeItem(RELOADED)
       return { default: component }
     } catch (err) {
-      // Offline before the app was ever installed (no service worker yet), a reload would only
-      // show the browser's offline page, now or after the workout: never schedule one then.
-      const installed =
-        typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
-      const reloadable = navigator.onLine || installed
+      const reloadable = canReloadNow()
       const running = isWorkout
         ? false
         : (await getActiveSession().catch(() => undefined)) !== undefined
@@ -89,12 +96,17 @@ function NewVersionWaiting() {
   // The reload itself is pending (requestReload) and done by Routes once no workout or
   // onboarding is in progress; until then this screen explains, and offers a manual Reload.
   const { active } = useApp()
+  const pending = useReloadPending()
   return (
     <main className={styles.waiting} aria-labelledby="new-version">
       <h1 id="new-version">Naya version aa gaya hai</h1>
       {active ? (
         <>
-          <p>This screen opens after your workout, on the new version. Your workout is safe.</p>
+          <p>
+            {pending
+              ? 'This screen opens after your workout, on the new version. Your workout is safe.'
+              : 'This screen can’t load right now (are you offline?). Your workout is safe; it opens once you reload, online.'}
+          </p>
           <Button
             size="lg"
             block
@@ -204,12 +216,21 @@ function Routes() {
     if (!reloadPending || active || onboarding) return
     // A beat later, not at once: the moment onboarding saves its plan, its own last steps (the
     // units, the move to the plan screen) are still running (pass 54).
-    const t = setTimeout(() => {
+    let ready = false
+    const go = () => {
+      if (!ready) return
+      if (!canReloadNow()) return // offline before install: wait for the connection
       clearPendingReload()
       reloadPage()
+    }
+    const t = setTimeout(() => {
+      ready = true
+      go()
     }, 1000)
+    window.addEventListener('online', go)
     return () => {
       clearTimeout(t)
+      window.removeEventListener('online', go)
     }
   }, [reloadPending, active, onboarding])
   // Compared with the previous screen, not run on mount: the first screen of a launch replaces

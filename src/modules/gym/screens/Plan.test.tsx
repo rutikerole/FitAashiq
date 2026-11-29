@@ -182,3 +182,29 @@ test('the Update banner is not offered where it would only wait (editing details
   window.location.hash = '#/'
   expect(await screen.findByRole('button', { name: 'Update' }, { timeout: 5000 })).toBeTruthy()
 })
+
+test('a pending reload checks again when it runs: lost signal before install waits for the connection', async () => {
+  const pwa = await import('../../../platform/pwaStore.ts')
+  const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  try {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+    window.location.hash = '#/'
+    render(<App />)
+    await screen.findByRole('button', { name: 'Workout shuru karo' }, { timeout: 5000 })
+    act(() => {
+      pwa.requestReload() // decided while online
+    })
+    online.mockReturnValue(false) // then the signal goes (no service worker in jsdom)
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(reload).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(reload).toHaveBeenCalledTimes(1)
+  } finally {
+    online.mockRestore()
+    reload.mockRestore()
+  }
+})
