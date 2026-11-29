@@ -64,6 +64,11 @@ function screen<P extends object>(
         ? false
         : (await getActiveSession().catch(() => undefined)) !== undefined
       if (running) return { default: NewVersionWaiting as ComponentType<P> }
+      // Offline before the app was ever installed (no service worker yet), a reload would only
+      // show the browser's offline page: stay in the app and let the error screen offer Reload.
+      const installed =
+        typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
+      if (!navigator.onLine && !installed) throw err
       if (!sessionStorage.getItem(RELOADED)) {
         sessionStorage.setItem(RELOADED, '1')
         reloadPage()
@@ -188,12 +193,14 @@ function Routes() {
   const { profile, plan, active } = useApp()
   const update = useUpdate()
   const reloadPending = useReloadPending()
-  // A new version took over in another window: reload onto it, but not during a workout.
+  // A new version took over in another window: reload onto it, but not during a workout, nor
+  // in the middle of onboarding, whose answers are only saved at the end (pass 53).
+  const onboarding = !profile || !plan || path === '/onboarding'
   useEffect(() => {
-    if (!reloadPending || active) return
+    if (!reloadPending || active || onboarding) return
     clearPendingReload()
     reloadPage()
-  }, [reloadPending, active])
+  }, [reloadPending, active, onboarding])
   // Compared with the previous screen, not run on mount: the first screen of a launch replaces
   // nothing under a finger, and arming then ate the first tap on Welcome (it renders after the
   // data loads, inside the window). StrictMode-safe, like Sheet's stepKey.

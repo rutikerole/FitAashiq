@@ -177,7 +177,11 @@ Savage roasts are off for under-18s, and while someone is pregnant, unwell or on
 - **Banned patterns.** ESLint bans `dangerouslySetInnerHTML`, `innerHTML`, `eval` and `new Function`.
 - **Import hardening.** A 10 MB cap, a reviver that strips `__proto__` / `constructor` / `prototype`, strict schemas, bidi/control-character stripping, and a replace-all inside one transaction with confirmation.
 - **Copy-bank test.** It fails on any markup or URL in the copy.
-- **Service worker.** Prompt-to-update, so the app never reloads mid-workout. Same-origin GET only.
+- **Service worker.** Prompt-to-update, so an update never reloads a workout screen. Same-origin GET only. Passes 47–53 closed the cross-window and stale-chunk paths:
+  - The Update banner is hidden while any tab has a workout.
+  - A version taking over from another window waits until no workout or onboarding is in progress.
+  - A lazy screen whose old chunk is gone shows "Naya version aa gaya hai" during a workout, and reloads once after it.
+  - One exception: when the missing chunk is the Workout screen itself, the tab reloads at once, because nothing of the workout lives in a tab before that screen loads; every set is in the database. Offline before the first install, it stays on the error screen with its Reload button instead.
 - **Trusted Types.** **Not implemented in v1:** no policy exists yet, in the code or in the CSP. (An earlier version of this line said a policy shipped; pass 47 found none.) The app has no HTML sinks, and lint bans `innerHTML`, `eval` and `new Function`, so the CSP and React's escaping are the protection today. Enforcing Trusted Types needs the service-worker registration through vite-plugin-pwa tested under enforcement first. Recorded as a follow-up, not silently skipped.
 - **Supply chain.** An `.npmrc` with `save-exact`, the lockfile, `npm ci`, `npm audit --omit=dev` and `npm audit signatures`.
 

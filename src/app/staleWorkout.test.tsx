@@ -32,3 +32,20 @@ test('the workout screen whose code is gone reloads (nothing of it is in this ta
   expect(screen.queryByText('Naya version aa gaya hai')).toBeNull()
   reload.mockRestore()
 })
+
+test('offline before the app was ever installed, it stays in the app instead of reloading away', async () => {
+  const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const profile = makeProfile({ nickname: 'Rutu' })
+  const plan = await saveProfileAndPlan(profile)
+  await startSession({ plan, profile, units: 'metric' })
+  window.location.hash = '#/'
+  render(<App />)
+  await screen.findByText('Workout chal raha hai', {}, { timeout: 5000 })
+  window.location.hash = '#/workout'
+  // The error screen, with its own Reload and a way to settings: not the browser's offline page.
+  expect(await screen.findByRole('button', { name: /Reload/ }, { timeout: 5000 })).toBeTruthy()
+  expect(reload).not.toHaveBeenCalled()
+  online.mockRestore()
+  reload.mockRestore()
+})

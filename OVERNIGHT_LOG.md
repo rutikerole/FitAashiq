@@ -951,3 +951,24 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **706 tests**, **7/7** end-to-end tests.
+
+### Verification pass 53 (code review of `90ead5c`): no bugs
+
+- **No bugs found:**
+  - No data loss.
+  - No screen without a way forward.
+  - No reload while the Workout screen is mounted.
+  - The Workout reload path cannot loop: a second failure goes to the error screen, whose Reload needs a tap.
+- **Every lazy import traced:**
+  - **Route screens:** they wait during a workout.
+  - **Summary:** it loads after the finish has committed.
+  - **Demos:** they say "not available".
+  - **The copy bank:** its callers catch the failure.
+  - **The import schema:** export and import show a toast.
+- **Three notes, done anyway:**
+  - Offline before the app was ever installed, a missing Workout chunk no longer reloads into the browser's offline page. The app stays on its error screen, with Reload and a way to settings.
+  - A version taking over from another window no longer reloads the middle of onboarding, whose answers are saved only at the end.
+  - ADR-016 now states the update rules, including the Workout-chunk exception.
+- Each change has a test that fails without it.
+
+`npm run check-all` exit 0: **708 tests**, **7/7** end-to-end tests.

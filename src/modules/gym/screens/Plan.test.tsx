@@ -142,3 +142,21 @@ test('"#/progressx" shows Home and says so: page title and current tab are Home\
   expect(screen.getByRole('link', { name: /Progress/ }).getAttribute('aria-current')).toBeNull()
   expect(screen.getByRole('link', { name: /Aaj/ }).getAttribute('aria-current')).toBe('page')
 })
+
+test('a new version from another window never reloads the middle of onboarding', async () => {
+  const pwa = await import('../../../platform/pwaStore.ts')
+  const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
+  window.location.hash = '#/'
+  render(<App />)
+  await screen.findByRole('button', { name: 'Chalo, shuru karein' }, { timeout: 5000 })
+  act(() => {
+    pwa.requestReload()
+  })
+  await new Promise((r) => setTimeout(r, 200))
+  expect(reload).not.toHaveBeenCalled() // the answers so far are not saved yet
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' })) // onboarding finishes
+  await waitFor(() => {
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+  reload.mockRestore()
+})
