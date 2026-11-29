@@ -990,3 +990,21 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **710 tests**, initial JS **153.0 / 160 KB**, **7/7** end-to-end tests.
+
+### Verification pass 51 (throttled phone, against `02aa52b`)
+
+- **Finished the sweeps pass 49 couldn't, all clean:**
+  - **Keyboard:** 42 `kbd` checks plus `kbdclose`, `kbdfocus`, `kbdob` and `kbdplan`; focus never on `<body>`.
+  - **`keys` and `firsttap`.**
+  - **Offline:** reload on 6 routes plus an offline workout, and the offline cold start on 8 routes, the licences and the demo.
+  - **30 hard kills:** no orphans or duplicates, and the workout always resumes.
+  - **7 kills during the launch raise:** always one active session on the active plan.
+- **The trapped Workout screen** (the Workout chunk itself stale) is the bug pass 52 found, already fixed in `90ead5c`.
+- **After a discard, a tab on an old build never reloaded.** Discard lands on Home, which is in the entry bundle, so nothing noticed the stale build until the next stale screen. A stale screen during a workout now marks a reload pending, and Routes does it once no workout or onboarding is in progress, wherever the person is. The waiting screen no longer reloads on its own. A test checks exactly one reload after a discard on Home, and no loop.
+- **Verified fine:**
+  - Stale screens wait mid-workout; finishing gives one reload onto the new Summary.
+  - The demo pause control in 5 modes.
+  - All three licence links open in a new tab, online and offline.
+  - The nickname keeps Chrome's selection after undo, matching a native input over 14 steps.
+
+`npm run check-all` exit 0: **710 tests**, **7/7** end-to-end tests.

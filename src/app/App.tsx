@@ -23,6 +23,7 @@ import { armGhostGuard } from '../platform/ghostGuard.ts'
 import { setHapticsEnabled } from '../platform/haptics.ts'
 import {
   clearPendingReload,
+  requestReload,
   reloadPage,
   useReloadPending,
   useUpdate,
@@ -63,7 +64,12 @@ function screen<P extends object>(
       const running = isWorkout
         ? false
         : (await getActiveSession().catch(() => undefined)) !== undefined
-      if (running) return { default: NewVersionWaiting as ComponentType<P> }
+      if (running) {
+        // This tab runs an old build: reload once the workout is over, wherever the person is
+        // then (pass 51: after a discard they land on Home, which never noticed).
+        requestReload()
+        return { default: NewVersionWaiting as ComponentType<P> }
+      }
       // Offline before the app was ever installed (no service worker yet), a reload would only
       // show the browser's offline page: stay in the app and let the error screen offer Reload.
       const installed =
@@ -79,13 +85,9 @@ function screen<P extends object>(
 }
 
 function NewVersionWaiting() {
+  // The reload itself is pending (requestReload) and done by Routes once no workout or
+  // onboarding is in progress; until then this screen explains, and offers a manual Reload.
   const { active } = useApp()
-  useEffect(() => {
-    // The workout is over: now the reload is safe (once; a second failure is a real error).
-    if (active || sessionStorage.getItem(RELOADED)) return
-    sessionStorage.setItem(RELOADED, '1')
-    reloadPage()
-  }, [active])
   return (
     <main className={styles.waiting} aria-labelledby="new-version">
       <h1 id="new-version">Naya version aa gaya hai</h1>

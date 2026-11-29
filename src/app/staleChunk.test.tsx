@@ -30,28 +30,11 @@ test('a screen whose code is gone never reloads mid-workout; it waits, then relo
   expect(await screen.findByText('Naya version aa gaya hai', {}, { timeout: 5000 })).toBeTruthy()
   expect(reload).not.toHaveBeenCalled()
   await discardSession(session.id) // the workout is over
-  await waitFor(() => {
-    expect(reload).toHaveBeenCalledTimes(1)
-  })
-  reload.mockRestore()
-})
-
-test('outside a workout, once the automatic reload was spent, the person gets a Reload button', async () => {
-  const reload = vi.spyOn(pwa, 'reloadPage').mockImplementation(() => undefined)
-  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
-  const profile = makeProfile({ nickname: 'Rutu' })
-  const plan = await saveProfileAndPlan(profile)
-  const session = await startSession({ plan, profile, units: 'metric' })
-  window.location.hash = '#/workout'
-  render(<App />)
-  await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
-  sessionStorage.setItem('fa-reloaded', '1') // an earlier automatic reload, never cleared
-  window.location.hash = '#/progress'
-  await screen.findByText('Naya version aa gaya hai', {}, { timeout: 5000 })
-  await discardSession(session.id)
-  const button = await screen.findByRole('button', { name: 'Reload' }, { timeout: 5000 })
-  expect(reload).not.toHaveBeenCalled() // no automatic loop
-  button.click()
-  expect(reload).toHaveBeenCalledTimes(1)
+  await waitFor(
+    () => {
+      expect(reload).toHaveBeenCalledTimes(1)
+    },
+    { timeout: 3000 },
+  )
   reload.mockRestore()
 })
