@@ -210,6 +210,13 @@ describe('"Aaj ghar pe" sessions fit the time the day was planned for (pass 44)'
                   const m = plannedMinutes(home, plan.goal, sessionMinutes)
                   if (home.some((i) => i.prescription.sets > 1))
                     expect(m).toBeLessThanOrEqual(budget + 1e-9)
+                  // Accessories are trimmed before any compound loses a set.
+                  const planned = new Map(d.slots.map((s) => [s.id, s.sets]))
+                  const trimmed = (i: (typeof home)[number]) =>
+                    i.prescription.sets < (planned.get(i.slotId) ?? 0)
+                  if (home.some((i) => i.role !== 'accessory' && trimmed(i)))
+                    for (const i of home.filter((x) => x.role === 'accessory'))
+                      expect(i.prescription.sets).toBe(1)
                   sessions += 1
                 }
               }

@@ -867,3 +867,27 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - Each fix has a test that fails without it.
 
 `npm run check-all` exit 0: **696 tests**, initial JS **152.7 / 160 KB**, precache **871.1 KB**, **7/7** end-to-end tests.
+
+### Verification pass 45 (throttled phone, against `bd8c18d`)
+
+- **Undo in the nickname field went one letter at a time.** This was a regression from the caret fix: `setSelectionRange` after every key started a new undo step. The caret is now moved only when it is not already in place, so plain typing keeps the browser's whole-word undo.
+- **In high-contrast (forced-colors) mode, most choices looked the same chosen or not.** That covers the streak-goal chips, the "Aaj ghar pe" kit cards, onboarding answer cards and the switches, whose thumbs came out black on black. Every chosen chip, card and segment now gets a `Highlight` outline. Switches keep system colours: on is a highlighted track with a light thumb, off a plain track with a dark thumb. Checked in Chrome's forced-colors emulation; the contrast test covers the CSS.
+- **With reduced motion, the exercise demo overflowed.** It was drawn 2.1× its box (462 px on a 360 px screen), clipping the end pose and scrolling the page sideways, and it still offered "Pause demo" with nothing animating. It now scales to the space there is, and has no pause.
+  - **Found while testing this:** the demo read the motion setting once, while rendering. On a cold start straight onto an exercise page it kept animating despite "Reduced", because App applies the setting only after its screens first render. `useReducedMotion` now follows the setting and the OS preference live.
+- **"Why this plan" told bodyweight plans about weights.** It said "the weight goes up… comes down 10%" and promised "slightly lighter weights" in the deload. `planFacts` now counts how lifts are loaded, so progression and deload are described for the lifts the plan has: weights, harder variations or more reps, and longer holds. The sweep checks that a plan with no weighted lift is never told about weights.
+- **At home, compounds were trimmed before accessories** (a day's only back compound went 3 → 1 while a calf raise kept 2). Trimming now takes accessories first, then secondary lifts, main lifts last. A property test across every home kit checks that no compound loses a set while an accessory still has more than one.
+- **Verified fine:**
+  - 34 nickname caret cases, including real IME input at 6× and 10×.
+  - No duplicate after a raise with a kept swap.
+  - Engine-2 rebuilds with a workout in progress, items, sets and ratings remapped.
+  - 78 at-home starts, all within budget.
+  - The Home preview matched in 18 snapshots.
+  - 5 streak scenarios.
+  - "Why" on 5 profiles.
+  - 54 double-tap targets, held keys, keyboard focus, offline, and 15 kills.
+- **Recorded, not changed:**
+  - On the day a ladder graduation is earned, Home's preview shows the old exercise name; counts and sets match.
+  - A travel-paused week's comeback line can push (by design: travel isn't sick or injured).
+- Each fix has a test that fails without it.
+
+`npm run check-all` exit 0: **699 tests**, initial JS **152.7 / 160 KB**, **7/7** end-to-end tests.

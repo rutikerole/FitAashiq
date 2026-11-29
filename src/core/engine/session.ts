@@ -196,13 +196,13 @@ function fitted(
   let out = [...items]
   for (let guard = 0; guard < 60; guard++) {
     if (plannedMinutes(out, plan.goal, plan.sessionMinutes) <= budget) break
+    // Accessories give way first, then secondary compounds, main lifts last; within a rank, the
+    // slot with the most sets (a day's only back compound must not drop to 1 set while a calf
+    // raise keeps 2, pass 45).
+    const rank = { accessory: 0, secondary: 1, main: 2 } as const
     const trim = [...out]
       .filter((x) => x.prescription.sets > 1)
-      .sort(
-        (a, b) =>
-          Number(a.role === 'main') - Number(b.role === 'main') ||
-          b.prescription.sets - a.prescription.sets,
-      )[0]
+      .sort((a, b) => rank[a.role] - rank[b.role] || b.prescription.sets - a.prescription.sets)[0]
     if (!trim) break
     out = out.map((x) =>
       x === trim ? { ...x, prescription: { ...x.prescription, sets: x.prescription.sets - 1 } } : x,

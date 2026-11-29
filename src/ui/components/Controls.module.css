@@ -138,11 +138,35 @@
   color: var(--bg);
   font-weight: var(--fw-semibold);
 }
-/* High-contrast mode drops the pill's background: an outline in the system highlight marks it. */
+/* High-contrast mode drops backgrounds and tints, which is all that marks most choices: an
+   outline in the system highlight marks every chosen chip, card and segment instead. */
 @media (forced-colors: active) {
-  .segment[aria-checked='true'] {
+  .segment[aria-checked='true'],
+  .chip[aria-pressed='true'],
+  .chip[aria-checked='true'],
+  .card[aria-checked='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  /* Switches keep their own system colours: on is a highlighted track, off a plain one (the
+     forced palette drew both thumbs black on black). */
+  .track,
+  .thumb {
+    forced-color-adjust: none;
+  }
+  .track {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .thumb {
+    background: CanvasText;
+  }
+  [aria-checked='true'] > .track {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  [aria-checked='true'] > .track > .thumb {
+    background: HighlightText;
   }
 }
 

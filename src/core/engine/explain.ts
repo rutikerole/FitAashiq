@@ -111,18 +111,27 @@ export function explainReason(note: Note<ReasonId>, facts: PlanFacts): Explanati
             : `Growth happens across a wide rep range as long as sets are hard. Sets end ${reserve} reps before failure: hard enough to count, never ugly.${toFailure}`,
       }
     }
-    case 'progression':
+    case 'progression': {
+      // Said for the lifts the plan really has: weights go up, bodyweight moves get harder.
+      const when =
+        p.experience === 'beginner'
+          ? 'Hit the top of the rep range on every set'
+          : 'Hit the top of the rep range on every set two sessions in a row'
+      const weights = facts.loads.weight > 0
+      const others = facts.loads.reps + facts.loads.time > 0
+      const bodyweight =
+        'Bodyweight moves step up to a harder variation, or more reps; timed holds get 5 seconds longer.'
       return {
         title: 'Double progression',
-        body:
-          p.experience === 'beginner'
-            ? 'Hit the top of the rep range on every set and the weight goes up next time. Miss the bottom twice and it comes down 10%. Simple, honest, effective.'
-            : 'Hit the top of the rep range on every set two sessions in a row and the weight goes up. Miss the bottom twice and it comes down 10%.',
+        body: weights
+          ? `${when} and the weight goes up${p.experience === 'beginner' ? ' next time' : ''}. Miss the bottom twice and it comes down 10%.${others ? ` ${bodyweight}` : ''}`
+          : `${when} and you step up to a harder variation, or more reps; timed holds get 5 seconds longer. Miss the bottom and the target holds until you get there.`,
       }
+    }
     case 'deload':
       return {
         title: `Every ${s(Number(p.weeks) + 1)}th week is lighter`,
-        body: `${s(p.weeks)} weeks of building, then one week with half the sets and slightly lighter weights so your body catches up. Rest week hai, breakup nahi.`,
+        body: `${s(p.weeks)} weeks of building, then one week with half the sets${facts.loads.weight > 0 ? ', slightly lighter weights' : ''} and easier reps so your body catches up. Rest week hai, breakup nahi.`,
       }
     case 'session_fit':
       return {

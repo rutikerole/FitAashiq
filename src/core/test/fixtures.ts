@@ -35,4 +35,5 @@ export const SOME_FACTS = {
   otherReps: [8, 15],
   weightedMinReps: 6,
   rir: [1, 3],
+  loads: { weight: 8, reps: 1, time: 1 },
 } as const

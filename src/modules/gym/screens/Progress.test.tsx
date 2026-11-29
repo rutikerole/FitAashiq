@@ -101,3 +101,21 @@ test('the exercise page demo can be paused (a looping animation, WCAG 2.2.2)', a
   pause.click()
   expect(await screen.findByRole('button', { name: 'Play demo' })).toBeTruthy()
 })
+
+test('reduced motion: the start/end demo fits the screen and offers no pause for nothing', async () => {
+  await seed([[[40, 8]]])
+  await db.settings.update('me', { motion: 'reduced' }) // More → Motion → Reduced
+  try {
+    window.location.hash = `#/progress/exercise/${BENCH}`
+    render(<App />)
+    const demo = await screen.findByRole(
+      'img',
+      { name: /Start and end positions/ },
+      { timeout: 5000 },
+    )
+    expect(demo.getAttribute('width')).toBe('100%')
+    expect(screen.queryByRole('button', { name: /Pause demo|Play demo/ })).toBeNull()
+  } finally {
+    delete document.documentElement.dataset.motion
+  }
+}, 15_000)

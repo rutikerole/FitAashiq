@@ -73,4 +73,14 @@ test('high-contrast (forced-colors) mode keeps the current tab and the chosen se
     /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
   expect(forced(tabBarCss)).toMatch(/aria-current='page'\][^}]*text-decoration: underline/)
   expect(forced(controlsCss)).toMatch(/aria-checked='true'\][^}]*outline: 2px solid Highlight/)
+  // Every kind of choice, and switches (on vs off), keep a visible mark.
+  for (const chosen of [
+    ".chip[aria-pressed='true']",
+    ".chip[aria-checked='true']",
+    ".card[aria-checked='true']",
+  ])
+    expect(forced(controlsCss)).toContain(chosen)
+  expect(forced(controlsCss)).toMatch(
+    /\[aria-checked='true'\] > \.track \{[^}]*background: Highlight/,
+  )
 })

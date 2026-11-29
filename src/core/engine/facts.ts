@@ -20,6 +20,8 @@ export interface PlanFacts {
   weightedMinReps: number | null
   /** Reps in reserve across every working set of every loading week. */
   rir: readonly [number, number]
+  /** How the plan's lifts are loaded: weights, bodyweight reps, timed holds (week one). */
+  loads: Readonly<{ weight: number; reps: number; time: number }>
 }
 
 const BIG: Readonly<Record<BigGroup, readonly MuscleGroup[]>> = {
@@ -45,6 +47,7 @@ export function planFacts(plan: Plan, profile: Profile): PlanFacts {
   let otherReps: [number, number] | null = null
   let weightedMin: number | null = null
   let rir: [number, number] | null = null
+  const loads = { weight: 0, reps: 0, time: 0 }
   for (let week = 0; week < plan.loadingWeeks; week++)
     for (const day of plan.days)
       for (const item of sessionPlan(plan, day, profile, { week, deload: false }).items) {
@@ -52,6 +55,7 @@ export function planFacts(plan: Plan, profile: Profile): PlanFacts {
         rir = widen(rir, r, r)
         if (week > 0) continue
         const load = exercise(item.exerciseId).load
+        loads[load] += 1
         // A timed hold's range is in seconds: it is not a rep range.
         if (load === 'time') continue
         if (item.role === 'main') mainReps = widen(mainReps, range[0], range[1])
@@ -65,5 +69,6 @@ export function planFacts(plan: Plan, profile: Profile): PlanFacts {
     otherReps,
     weightedMinReps: weightedMin,
     rir: rir ?? [2, 3],
+    loads,
   }
 }

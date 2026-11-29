@@ -1,7 +1,7 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef } from 'react'
 import type { ExerciseDef } from '../../core/types.ts'
 import { cycleSeconds, draw, paramsOf, solve, solveAt, type Item } from './rig.ts'
-import { prefersReducedMotion } from '../../platform/motion.ts'
+import { useReducedMotion } from '../../platform/motion.ts'
 import styles from './ExerciseDemo.module.css'
 
 export interface ExerciseDemoProps {
@@ -35,7 +35,7 @@ export function ExerciseDemo({
   const a11y = (label: string) =>
     decorative ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': label }
   const params = useMemo(() => paramsOf(exercise), [exercise])
-  const [reduced] = useState(prefersReducedMotion)
+  const reduced = useReducedMotion()
   const group = useRef<SVGGElement>(null)
 
   useEffect(() => {
@@ -85,8 +85,10 @@ export function ExerciseDemo({
       <svg
         className={styles.demo}
         viewBox="0 0 420 200"
-        width={size * 2.1}
-        height={size}
+        // Two poses side by side: scale to the space there is (it was 2.1× size wide, clipping
+        // the end pose and scrolling a 360 px screen sideways), never above the natural size.
+        width="100%"
+        style={{ maxWidth: size * 2.1, height: 'auto' }}
         {...a11y(`Start and end positions of ${name}`)}
       >
         <g data-figure="start">{render(draw(solveAt(pattern, 0, params)))}</g>

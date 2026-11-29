@@ -256,3 +256,16 @@ test('text dropped into a full nickname never deletes what was already there', a
   })
   expect(input.value).toBe(full)
 })
+
+test('plain typing never touches the caret, so the browser keeps whole-word undo', async () => {
+  renderOnboarding()
+  fireEvent.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+  const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nickname' })
+  const moves = vi.spyOn(HTMLInputElement.prototype, 'setSelectionRange')
+  for (const value of ['R', 'Ra', 'Rah', 'Rahul', 'Rahul bhai'])
+    fireEvent.change(input, {
+      target: { value, selectionStart: value.length, selectionEnd: value.length },
+    })
+  expect(moves).not.toHaveBeenCalled()
+  moves.mockRestore()
+})

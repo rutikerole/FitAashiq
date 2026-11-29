@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useReducedMotion } from '../../../platform/motion.ts'
 import { useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
@@ -17,6 +18,7 @@ import styles from './Progress.module.css'
 export function ExerciseDetail({ id }: { id: string }) {
   const { settings, plan } = useApp()
   const [playing, setPlaying] = useState(true)
+  const still = useReducedMotion()
   const units = settings.units
   const history = useLiveQuery(async () => {
     if (!hasExercise(id)) return []
@@ -100,15 +102,18 @@ export function ExerciseDetail({ id }: { id: string }) {
       <div className={sheet.demo}>
         <ExerciseDemo exercise={e} size={220} playing={playing} />
         {/* A looping animation needs a pause (WCAG 2.2.2), as in the exercise sheet. */}
-        <button
-          type="button"
-          className={sheet.badge}
-          onClick={() => {
-            setPlaying((p) => !p)
-          }}
-        >
-          {playing ? 'Pause demo' : 'Play demo'}
-        </button>
+        {/* Nothing animates under reduced motion (start and end poses instead): no pause. */}
+        {still ? null : (
+          <button
+            type="button"
+            className={sheet.badge}
+            onClick={() => {
+              setPlaying((p) => !p)
+            }}
+          >
+            {playing ? 'Pause demo' : 'Play demo'}
+          </button>
+        )}
       </div>
       <p className={styles.sub}>
         {regionInfo(primaryRegion(e)).label} · {regionInfo(primaryRegion(e)).hint}

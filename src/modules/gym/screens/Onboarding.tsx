@@ -423,9 +423,12 @@ function StepBody({
   const beforeIme = useRef<string | null>(null)
   useLayoutEffect(() => {
     const el = nameRef.current
-    if (caretAt.current === null || !el) return
-    el.setSelectionRange(caretAt.current, caretAt.current)
+    const caret = caretAt.current
     caretAt.current = null
+    // Only when it is not already there: every setSelectionRange starts a new undo step, so
+    // calling it after each key made Ctrl+Z undo one letter at a time (pass 45).
+    if (caret === null || !el || (el.selectionStart === caret && el.selectionEnd === caret)) return
+    el.setSelectionRange(caret, caret)
   })
   const editName = (prev: string, el: HTMLInputElement) => {
     // The end of the selection: after a drop the browser selects the dropped text, so its start
