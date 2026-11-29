@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { armGhostGuard } from '../../../platform/ghostGuard.ts'
+import { restoreFocus } from '../../../platform/focus.ts'
+import { SHEET_GUARD_MS } from '../../../ui/components/Sheet.tsx'
 import styles from './PRCelebration.module.css'
 
 /**
@@ -33,7 +35,12 @@ export function PRCelebration({
   useEffect(() => {
     // Native modal: focus is trapped, the page behind is inert, focus returns afterwards.
     const el = dialog.current
+    // Where focus was before (usually "Set done"): it goes back there when the overlay leaves.
+    const opener = document.activeElement
     if (el && typeof el.showModal === 'function' && !el.open) el.showModal()
+    // The overlay appears under the finger that logged the set: its "Aage badho" must not be
+    // pressed by that double tap's second touch.
+    armGhostGuard(SHEET_GUARD_MS)
     button.current?.focus()
     const timer = setTimeout(() => {
       done.current()
@@ -43,6 +50,7 @@ export function PRCelebration({
       if (el?.open && typeof el.close === 'function') el.close()
       // The overlay leaves from under the finger ("Aage badho"): guard the screen beneath.
       armGhostGuard()
+      restoreFocus(opener)
     }
   }, [])
 

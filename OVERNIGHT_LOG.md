@@ -552,3 +552,21 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
 - **One more environment stall.** A `check-all` run stalled for 35 minutes, two end-to-end tests taking about 17 minutes each, and two coverage runs had failures in the same window. Straight afterwards, with no code change, coverage passed 3 of 3, end-to-end passed 6 of 6 in 1.3 minutes, and `check-all` passed. Same pattern as the earlier stalls; recorded rather than hidden.
 
 `npm run check-all` exit 0: **608 tests**, initial JS **149.9 / 160 KB**, **6/6** end-to-end tests.
+
+### Verification passes 32–33 (no data loss; focus and toast gaps closed)
+
+- **Pass 33** was a code review of the step-swap and overlay paths. It found:
+  - **The PR overlay** armed the ghost guard only when closing: the second touch of the tap that logged the PR could press the overlay's button. Opening it now arms the guard too.
+  - **Sheets closed by unmounting** (Edit set, exercise info, Swap, "Sirf aaj") left focus on `<body>`. A native close returns focus to the opener; removing the dialog does not. Sheets and the PR overlay now hand focus back to the control that opened them (`platform/focus.ts`).
+  - **Enter while composing** (an IME, e.g. a Hindi keyboard) in the nickname field advanced onboarding mid-word. Composition Enter is now ignored.
+- **Pass 32** was the whole app on a throttled phone (6× CPU, 360×740), run against `08f09b5`.
+  - **Double taps:** 650+ controls in about 70 screen and sheet states, including every onboarding step and branch. No unintended writes, navigation or choices. The only differences were toggles and checkboxes flipping twice, which is two real taps.
+  - **Deliberate taps** at 250/300/400/600 ms: 72 of 72 counted.
+  - **Other checks:** 30 hard kills with no orphans, duplicates or lost sets; backup round trip with a double-tapped import; offline workout; screen-reader checks.
+  - **It found:**
+    - **Focus fell to `<body>`** when unmount-closed sheets closed. This is the same bug pass 33 found, and pass 33's fix covers it: a keyboard re-run of all 11 cases on the fixed build returns focus to the opener, or to the swapped-in exercise's control.
+    - **"Discard this workout…"** swapped the link for the red delete button and focus fell to `<body>`. The Finish sheet now passes a `stepKey`, and a sheet whose step change removed the focused control moves focus to the new step's `data-autofocus` control, or else its first button. The swap sheet's own copy of this logic was removed in favour of the shared one.
+    - **Toasts swallowed taps** for about 3.3 s: a tap on Finish after "Sirf aaj", or on "Kyun?" after a plan swap, hit the toast. Toasts are text only, so they no longer take pointer events.
+- Each fix has a test that fails without it. The toast check is end-to-end, because jsdom has no CSS; it failed with `pointer-events: auto` on a rebuilt `dist`.
+
+`npm run check-all` exit 0: **612 tests**, initial JS **150.0 / 160 KB**, **6/6** end-to-end tests. Three more full-suite runs under coverage passed.

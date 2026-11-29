@@ -415,7 +415,9 @@ function StepBody({
                 set({ nickname: e.target.value })
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') advance() // the keyboard's "next" key moves on
+                // The keyboard's "next" key moves on; Enter that confirms an IME composition
+                // (Hindi, Marathi… keyboards) does not.
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) advance()
               }}
             />
           </label>

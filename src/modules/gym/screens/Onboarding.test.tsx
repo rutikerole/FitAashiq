@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { AppContext } from '../../../app/context.ts'
@@ -109,5 +109,15 @@ describe('Onboarding', () => {
     const name = await screen.findByRole('textbox', { name: 'Nickname' })
     await user.type(name, 'Rutu{Enter}')
     expect(await screen.findByRole('heading', { name: 'Umar kitni hai?' })).toBeTruthy()
+  })
+
+  test('Enter that confirms an IME composition (Hindi keyboards) does not move on', async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    const name = await screen.findByRole('textbox', { name: 'Nickname' })
+    fireEvent.keyDown(name, { key: 'Enter', isComposing: true })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByRole('heading', { name: 'Umar kitni hai?' })).toBeNull()
   })
 })

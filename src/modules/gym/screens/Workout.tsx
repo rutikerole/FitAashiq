@@ -975,6 +975,7 @@ export function Workout({ session }: { session: SessionRow }) {
           setConfirmDiscard(false)
         }}
         title={loggedCount > 0 ? 'Aaj ki date poori?' : 'Workout discard karein?'}
+        stepKey={confirmDiscard ? 'discard' : 'finish'}
       >
         <div className={styles.sheetStack}>
           <p className={styles.whyText}>
@@ -1028,6 +1029,7 @@ export function Workout({ session }: { session: SessionRow }) {
             <Button
               variant="danger"
               block
+              data-autofocus={confirmDiscard ? true : undefined}
               onClick={() => {
                 // Deletes the whole workout: never on the second touch of a double tap, and the
                 // one-step "nothing logged" discard checks the database, not this screen.

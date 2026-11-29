@@ -86,3 +86,44 @@ test('under StrictMode a closed sheet does not arm the guard on mount (effects r
   )
   expect(ghostGuardActive()).toBe(false)
 })
+
+test('a sheet removed while open gives focus back to the control that opened it', async () => {
+  const opener = document.createElement('button')
+  opener.textContent = 'Swap'
+  document.body.append(opener)
+  opener.focus()
+  const view = render(
+    <Sheet open title="Options" onClose={() => undefined}>
+      <button type="button">Sirf aaj</button>
+    </Sheet>,
+  )
+  screen.getByRole('button', { name: 'Sirf aaj', hidden: true }).focus()
+  view.unmount() // the parent stops rendering it: focus is left on <body>
+  await new Promise((r) => setTimeout(r, 10))
+  expect(document.activeElement).toBe(opener)
+  opener.remove()
+})
+
+test('a second step that replaces the focused control puts focus on the new step', () => {
+  const view = render(
+    <Sheet open title="Finish?" stepKey="finish" onClose={() => undefined}>
+      <button type="button">Haan, finish karo</button>
+      <button key="link" type="button">
+        Discard this workout…
+      </button>
+    </Sheet>,
+  )
+  screen.getByRole('button', { name: 'Discard this workout…', hidden: true }).focus()
+  // The link is replaced by the red button: the focused node leaves the document.
+  view.rerender(
+    <Sheet open title="Finish?" stepKey="discard" onClose={() => undefined}>
+      <button type="button">Haan, finish karo</button>
+      <button key="delete" type="button" data-autofocus>
+        Haan, 2 sets delete karo
+      </button>
+    </Sheet>,
+  )
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Haan, 2 sets delete karo', hidden: true }),
+  )
+})

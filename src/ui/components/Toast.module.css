@@ -11,7 +11,9 @@
   gap: var(--space-2);
 }
 .toast {
-  pointer-events: auto;
+  /* Text only, nothing to press: taps go through to the control underneath (a Finish
+     button, "Kyun?") instead of being eaten for the toast's few seconds. */
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: var(--space-3);

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { restoreFocus } from '../../platform/focus.ts'
 import { armGhostGuard } from '../../platform/ghostGuard.ts'
 import { Icon } from './Icon.tsx'
 import styles from './Sheet.module.css'
@@ -30,12 +31,17 @@ export function Sheet({
   // Many sheets are closed by unmounting them while still open (no open → false change):
   // that, too, takes the sheet from under the finger.
   const isOpen = useRef(open)
+  const opener = useRef<Element | null>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     isOpen.current = open
   }, [open])
   useEffect(
     () => () => {
-      if (isOpen.current) armGhostGuard()
+      if (!isOpen.current) return
+      armGhostGuard()
+      // A native close returns focus to the opener; removing the dialog does not.
+      restoreFocus(opener.current)
     },
     [],
   )
@@ -44,6 +50,7 @@ export function Sheet({
     const el = ref.current
     if (!el) return
     if (open && !el.open) {
+      opener.current = document.activeElement
       openedAt.current = performance.now()
       armGhostGuard(SHEET_GUARD_MS) // one marker (<html data-ghost>) for every guard window
       if (typeof el.showModal === 'function') el.showModal()
@@ -66,6 +73,17 @@ export function Sheet({
     lastStep.current = stepKey
     openedAt.current = performance.now()
     armGhostGuard(SHEET_GUARD_MS)
+    // The control that changed the step is usually gone: if focus fell to <body>, keyboard and
+    // screen-reader users would lose their place. Put it on the new step's marked control
+    // (data-autofocus), else its first button.
+    const active = document.activeElement
+    if (active === null || active === document.body) {
+      const root = bodyRef.current
+      const target =
+        root?.querySelector<HTMLElement>('[data-autofocus]') ??
+        root?.querySelector<HTMLElement>('button')
+      target?.focus()
+    }
   }, [stepKey])
 
   // A sheet opens under the finger: the second touch of the double tap that opened it must not
@@ -121,7 +139,9 @@ export function Sheet({
               <Icon name="close" />
             </button>
           </div>
-          <div className={styles.body}>{children}</div>
+          <div ref={bodyRef} className={styles.body}>
+            {children}
+          </div>
         </>
       ) : null}
     </dialog>

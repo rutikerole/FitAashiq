@@ -24,3 +24,19 @@ test('closing the PR overlay guards the screen beneath against the second touch'
   view.unmount() // "Aage badho"
   expect(ghostGuardActive()).toBe(true)
 })
+
+test('the overlay ignores the second touch of the tap that logged the PR', () => {
+  let t = 4e9
+  vi.spyOn(performance, 'now').mockImplementation(() => t)
+  render(
+    <PRCelebration
+      value="60 kg"
+      delta={null}
+      exerciseName="Squat"
+      line={null}
+      onDone={() => undefined}
+    />,
+  )
+  t += 80
+  expect(ghostGuardActive()).toBe(true)
+})

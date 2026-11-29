@@ -31,6 +31,10 @@ test('first run: onboarding → plan → why → swap → workout → summary �
   const chosen = (await option.locator('span span').first().textContent()) ?? ''
   await option.click()
   await expect(page.locator('main ul li button').first()).toContainText(chosen)
+  // The swap's toast is text only: taps pass through it to the controls underneath.
+  const toast = page.locator('[role="status"] > div').first()
+  await expect(toast).toBeVisible()
+  expect(await toast.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
 
   // Home → start → log two sets → finish
   await page.getByRole('link', { name: 'Aaj' }).click()
