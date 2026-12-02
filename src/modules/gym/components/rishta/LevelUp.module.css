@@ -1,0 +1,312 @@
+/* The level-up moment (ADR-027): fill (anticipation) → pop (burst, haptic) → settle. */
+.overlay {
+  --glow: var(--accent-glow);
+  --pop: 1150ms;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--safe-top) + var(--space-6)) var(--space-6)
+    calc(var(--safe-bottom) + var(--space-6));
+  border: 0;
+  color: inherit;
+  z-index: var(--z-celebration);
+  overflow: hidden auto;
+  background:
+    radial-gradient(70% 45% at 50% 32%, rgb(255 61 110 / 0.22), transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgb(255 182 39 / 0.1), transparent 70%), rgb(0 0 0 / 0.975);
+  animation: fade 200ms var(--ease-standard);
+}
+.overlay[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.overlay:not([open]) {
+  display: none;
+}
+.overlay::backdrop {
+  background: transparent;
+}
+.gold {
+  --glow: var(--gold-glow);
+  background:
+    radial-gradient(70% 45% at 50% 32%, rgb(255 182 39 / 0.24), transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgb(255 61 110 / 0.12), transparent 70%),
+    rgb(0 0 0 / 0.975);
+}
+
+/* Slow light rays behind everything, from the pop. */
+.rays {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(255 182 39 / 0.07) 0deg 6deg,
+    transparent 6deg 22deg
+  );
+  mask-image: radial-gradient(circle, #000 8%, transparent 42%);
+  opacity: 0;
+  animation:
+    show 900ms var(--ease-out) var(--pop) forwards,
+    spin 40s linear var(--pop) infinite;
+  pointer-events: none;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 220px;
+  height: 200px;
+  flex: none;
+}
+.heart {
+  position: relative;
+  animation: heartIn 1600ms var(--ease-standard) both;
+}
+.rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.rings span {
+  grid-area: 1 / 1;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  opacity: 0;
+  animation: ring 1100ms var(--ease-out) var(--pop) both;
+}
+.rings span:nth-child(2) {
+  border-color: var(--accent);
+  animation-delay: calc(var(--pop) + 140ms);
+}
+.rings span:nth-child(3) {
+  border-color: var(--gold-soft);
+  animation-delay: calc(var(--pop) + 280ms);
+}
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bit {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  opacity: 0;
+  animation: fly 1200ms var(--ease-out) calc(var(--pop) + var(--d)) both;
+}
+.bitGold {
+  color: var(--gold);
+}
+.bit svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.bit i {
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  max-width: 340px;
+}
+.kicker {
+  font-size: var(--fs-label);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-weight: var(--fw-bold);
+  color: var(--gold);
+  animation: rise var(--dur-moderate) var(--ease-out) 150ms both;
+}
+.step {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 60ms) both;
+}
+.title {
+  font-size: clamp(2.6rem, 13vw, 3.75rem);
+  line-height: 0.95;
+  font-weight: var(--fw-black);
+  letter-spacing: -0.035em;
+  color: var(--text-display);
+  text-shadow: 0 0 32px var(--glow);
+  animation: pop var(--dur-pop) var(--ease-spring-pop) calc(var(--pop) + 120ms) both;
+}
+.gold .title {
+  color: var(--gold);
+}
+.line {
+  max-width: 26ch;
+  font-family: var(--font-love);
+  font-style: italic;
+  font-size: var(--fs-d1);
+  line-height: 1.2;
+  color: var(--text-display);
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 380ms) both;
+}
+.pips {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--space-2);
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 520ms) both;
+}
+.pips li {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-4);
+}
+.pips .pipOn {
+  background: var(--accent-deep);
+}
+.pips .pipNow {
+  width: 30px;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold-glow);
+}
+.next {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 600ms) both;
+}
+.next strong {
+  color: var(--text-display);
+}
+.btn {
+  margin-top: var(--space-5);
+  min-height: var(--tap-primary);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: var(--text-on-accent);
+  font-weight: var(--fw-bold);
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 700ms) both;
+}
+.btn:active {
+  background: var(--gold-pressed);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes heartIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  66% {
+    transform: scale(0.95);
+  }
+  76% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s));
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(14px * var(--motion-distance)));
+  }
+}
+
+/* Reduced motion: no burst, rings, rays or pop. Everything is simply there, after a fade. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .rays,
+  :root:not([data-motion='full']) .rings,
+  :root:not([data-motion='full']) .burst {
+    display: none;
+  }
+  :root:not([data-motion='full']) .heart,
+  :root:not([data-motion='full']) .content * {
+    animation: fade 150ms linear both;
+  }
+}
+:root[data-motion='reduced'] .rays,
+:root[data-motion='reduced'] .rings,
+:root[data-motion='reduced'] .burst {
+  display: none;
+}
+:root[data-motion='reduced'] .heart,
+:root[data-motion='reduced'] .content * {
+  animation: fade 150ms linear both;
+}

@@ -1,0 +1,170 @@
+import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { LEVELS, type Rishta } from '../../../../core/engine/rishta.ts'
+import { restoreFocus } from '../../../../platform/focus.ts'
+import { armGhostGuard } from '../../../../platform/ghostGuard.ts'
+import { haptic } from '../../../../platform/haptics.ts'
+import { useReducedMotion } from '../../../../platform/motion.ts'
+import { SHEET_GUARD_MS } from '../../../../ui/components/Sheet.tsx'
+import { LiquidHeart } from './LiquidHeart.tsx'
+import styles from './LevelUp.module.css'
+
+/** How long the moment stays before it goes by itself (like a PR's), unless dismissed. */
+export const LEVEL_UP_MS = 6500
+/** The heart fills, then pops: the burst and the haptic land on the pop. */
+const POP_MS = 1150
+
+const HEART_PATH = 'M12 21 3.6 12.8a5 5 0 0 1 7-7.2L12 7l1.4-1.4a5 5 0 0 1 7 7.2Z'
+
+// A fixed burst (no randomness): hearts and gold sparks around the golden angle.
+const BURST = Array.from({ length: 30 }, (_, i) => {
+  const angle = i * 2.39996 // golden angle, radians
+  const reach = 120 + ((i * 37) % 90)
+  return {
+    heart: i % 3 !== 2,
+    gold: i % 2 === 0,
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach * 0.9 - 20,
+    r: ((i * 53) % 70) - 35,
+    s: 0.6 + ((i * 29) % 50) / 100,
+    d: (i % 5) * 18,
+  }
+})
+
+/**
+ * The level-up moment (ADR-027): the heart fills to the brim, pops in a burst of hearts and gold,
+ * and the new title arrives. Once per level per device (Home decides); reduced motion gets a calm
+ * fade with no burst.
+ */
+export function LevelUp({
+  rishta,
+  level,
+  onShown,
+  onDone,
+}: {
+  rishta: Rishta
+  level: number
+  onShown: () => void
+  onDone: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const still = useReducedMotion()
+  const titleId = useId()
+  const lineId = useId()
+  const def = LEVELS[level - 1] ?? LEVELS[0]
+  const top = level === LEVELS.length
+  // Latest callbacks, without re-running the open/close effect.
+  const done = useRef(onDone)
+  const shown = useRef(onShown)
+  useEffect(() => {
+    done.current = onDone
+    shown.current = onShown
+  }, [onDone, onShown])
+
+  useEffect(() => {
+    const el = dialog.current
+    const opener = document.activeElement
+    if (el && typeof el.showModal === 'function' && !el.open) el.showModal()
+    armGhostGuard(SHEET_GUARD_MS)
+    button.current?.focus()
+    shown.current()
+    const pop = setTimeout(
+      () => {
+        haptic('pr')
+      },
+      still ? 0 : POP_MS,
+    )
+    const leave = setTimeout(() => {
+      done.current()
+    }, LEVEL_UP_MS)
+    return () => {
+      clearTimeout(pop)
+      clearTimeout(leave)
+      if (el?.open && typeof el.close === 'function') el.close()
+      armGhostGuard()
+      restoreFocus(opener)
+    }
+    // Opened once per mount; `still` only times the haptic.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className={`${styles.overlay} ${top ? styles.gold : ''}`}
+      aria-labelledby={titleId}
+      aria-describedby={lineId}
+      onCancel={(e) => {
+        e.preventDefault()
+        onDone()
+      }}
+    >
+      <div className={styles.rays} aria-hidden="true" />
+      <div className={styles.stage}>
+        <div className={styles.rings} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className={styles.burst} aria-hidden="true">
+          {BURST.map((p, i) => (
+            <span
+              key={i}
+              className={`${styles.bit} ${p.gold ? styles.bitGold : ''}`}
+              style={
+                {
+                  '--x': `${String(Math.round(p.x))}px`,
+                  '--y': `${String(Math.round(p.y))}px`,
+                  '--r': `${String(p.r)}deg`,
+                  '--s': String(p.s),
+                  '--d': `${String(p.d)}ms`,
+                } as CSSProperties
+              }
+            >
+              {p.heart ? (
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d={HEART_PATH} />
+                </svg>
+              ) : (
+                <i />
+              )}
+            </span>
+          ))}
+        </div>
+        <div className={styles.heart}>
+          <LiquidHeart fill={1} level={level} gold={top} size={156} label={String(level)} />
+        </div>
+      </div>
+      <div className={styles.content}>
+        <p className={styles.kicker}>Rishta level up</p>
+        <p className={styles.step}>
+          Level {level} of {LEVELS.length}
+        </p>
+        <h2 id={titleId} className={styles.title}>
+          {def?.name}
+        </h2>
+        <p id={lineId} className={styles.line}>
+          {def?.line}
+        </p>
+        <ol className={styles.pips} aria-hidden="true">
+          {LEVELS.map((l) => (
+            <li
+              key={l.level}
+              className={
+                l.level < level ? styles.pipOn : l.level === level ? styles.pipNow : undefined
+              }
+            />
+          ))}
+        </ol>
+        {rishta.next && rishta.level === level ? (
+          <p className={styles.next}>
+            Agla padaav: <strong>{rishta.next.name}</strong>
+          </p>
+        ) : null}
+        <button ref={button} type="button" className={styles.btn} onClick={onDone}>
+          Haan, pakka!
+        </button>
+      </div>
+    </dialog>
+  )
+}

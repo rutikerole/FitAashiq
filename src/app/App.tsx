@@ -163,6 +163,7 @@ const Workout = screen(() => import('../modules/gym/screens/Workout.tsx').then((
   isWorkout: true,
 })
 const More = screen(() => import('../modules/gym/screens/More.tsx').then((m) => m.More))
+const Yaadein = screen(() => import('../modules/gym/screens/Yaadein.tsx').then((m) => m.Yaadein))
 
 export function App() {
   const data = useLiveQuery(async (): Promise<AppData> => {
@@ -320,6 +321,7 @@ function Routes() {
   else if ((params = match('/progress/session/:id', path)))
     screen = <Summary id={params.id ?? ''} review />
   else if (path === '/progress') screen = <Progress />
+  else if (path === '/yaadein') screen = <Yaadein />
   else screen = <Home />
 
   return (

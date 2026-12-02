@@ -88,3 +88,16 @@
 .todayLoading {
   min-height: 280px;
 }
+
+/* Holds the Rishta card's place while its chunk and the history load (ADR-027). */
+.rishtaWait {
+  min-height: 178px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-hair);
+  background: var(--surface-1);
+}
+.rishtaOff {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-hair);
+}
