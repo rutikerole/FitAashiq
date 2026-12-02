@@ -60,7 +60,7 @@ import {
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
-import { primeSpeech, speak } from '../../../platform/speech.ts'
+import { primeSpeech, speak, stopSpeech } from '../../../platform/speech.ts'
 import { requestPersistence } from '../../../platform/storage.ts'
 import { createTapGuard } from '../../../platform/tapGuard.ts'
 import { chime } from '../../../platform/sound.ts'
@@ -95,6 +95,8 @@ export const DOUBLE_TAP_MS = 350
 export const NAYA_TU_MS = 2600
 /** A rest that ended longer ago than this (phone asleep) is not announced out loud any more. */
 export const VOICE_STALE_MS = 5000
+/** With the chime on, the voice coach waits this long so it doesn't talk over it. */
+const VOICE_AFTER_CHIME_MS = 500
 /** A set logged this recently stamps in (its row animates once). */
 const STAMP_MS = 1600
 
@@ -387,16 +389,19 @@ export function Workout({ session }: { session: SessionRow }) {
       chime()
       // Not for a rest that ended while the phone slept: "Chalo" minutes late is noise.
       if (nextVoice !== null && remaining > -VOICE_STALE_MS) {
-        const line = nextVoice
         // After the chime's two notes, not over them.
-        if (soundOn)
-          setTimeout(() => {
-            speak(line)
-          }, 500)
-        else speak(line)
+        speak(nextVoice, soundOn ? VOICE_AFTER_CHIME_MS : 0)
       }
     }
   }, [remaining, session.restEndsAt, nextVoice, soundOn])
+  // Leaving the workout (Finish, discard, a tab, Back) silences the coach: a line still waiting
+  // for the chime to end is dropped, and one being said is cut off.
+  useEffect(
+    () => () => {
+      stopSpeech()
+    },
+    [],
+  )
 
   // Double taps: a second tap from the same screen state (same slot, same `sets` snapshot)
   // logs nothing. A tap made after the screen moved on (in a superset the panel switches to A2
@@ -979,6 +984,7 @@ export function Workout({ session }: { session: SessionRow }) {
             }}
             onSkip={() => {
               cool() // the rest bar closes: the second touch would land on what's underneath
+              stopSpeech() // the rest is over: no "Chalo" for it
               void setRest(session.id, null)
             }}
             cooling={cooling}
@@ -1179,6 +1185,7 @@ export function Workout({ session }: { session: SessionRow }) {
               onClick={() => {
                 if (finishing.current) return // a double tap finishes once
                 finishing.current = true
+                stopSpeech()
                 void finishSession(session.id).then(
                   () => {
                     haptic('success')

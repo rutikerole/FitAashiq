@@ -18,16 +18,49 @@ export function coachVoice(): SpeechSynthesisVoice | null {
   return pickVoice(window.speechSynthesis.getVoices())
 }
 
-/** Says `text`, replacing anything still being said. False when no on-device voice exists. */
-export function speak(text: string): boolean {
+let pending: ReturnType<typeof setTimeout> | null = null
+/** The coach's own line while it is waiting or being said; null once it has ended. */
+let live: SpeechSynthesisUtterance | null = null
+
+/**
+ * Says `text` (after `delayMs`, if given), replacing anything still being said or waiting to be.
+ * False when no on-device voice exists.
+ */
+export function speak(text: string, delayMs = 0): boolean {
   const voice = coachVoice()
   if (!voice) return false
-  const line = new SpeechSynthesisUtterance(text)
-  line.voice = voice
-  line.lang = voice.lang
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(line)
+  stopSpeech()
+  const say = () => {
+    pending = null
+    const line = new SpeechSynthesisUtterance(text)
+    line.voice = voice
+    line.lang = voice.lang
+    const ended = () => {
+      if (live === line) live = null
+    }
+    line.onend = ended
+    line.onerror = ended
+    live = line
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(line)
+  }
+  if (delayMs > 0) pending = setTimeout(say, delayMs)
+  else say()
   return true
+}
+
+/**
+ * Silences the coach: a line still waiting is dropped, and one being said is cut off. Only our
+ * own line is cancelled; when the coach is quiet this does nothing.
+ */
+export function stopSpeech() {
+  if (pending !== null) {
+    clearTimeout(pending)
+    pending = null
+  }
+  if (live === null) return
+  live = null
+  if (canSpeak()) window.speechSynthesis.cancel()
 }
 
 let primed = false
@@ -50,6 +83,9 @@ export function primeSpeech() {
 /** Test hook: a fresh page. */
 export function resetSpeechPrime() {
   primed = false
+  if (pending !== null) clearTimeout(pending)
+  pending = null
+  live = null
 }
 
 function subscribe(onChange: () => void) {

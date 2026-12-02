@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { fakeVoice as voice, installSpeech, removeSpeech } from '../test/fakeSpeech.ts'
 import {
   canSpeak,
@@ -7,6 +7,7 @@ import {
   primeSpeech,
   resetSpeechPrime,
   speak,
+  stopSpeech,
   useVoiceState,
 } from './speech.ts'
 
@@ -63,4 +64,52 @@ test('with only cloud voices nothing is primed either', () => {
   const s = installSpeech([voice('en-IN', false)])
   primeSpeech()
   expect(s.said).toEqual([])
+})
+
+test('stopSpeech drops a line still waiting for its delay', () => {
+  vi.useFakeTimers()
+  try {
+    const s = installSpeech([voice('en-IN')])
+    expect(speak('Chalo Rutu.', 500)).toBe(true)
+    expect(s.said).toEqual([])
+    stopSpeech()
+    vi.advanceTimersByTime(1000)
+    expect(s.said).toEqual([])
+    expect(s.synth.cancel).not.toHaveBeenCalled() // nothing of ours was being said
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a delayed line is said after its delay', () => {
+  vi.useFakeTimers()
+  try {
+    const s = installSpeech([voice('en-IN')])
+    speak('Chalo Rutu.', 500)
+    vi.advanceTimersByTime(499)
+    expect(s.said).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(s.said.map((l) => l.text)).toEqual(['Chalo Rutu.'])
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('stopSpeech cuts off our line while it is being said, and only ours', () => {
+  const s = installSpeech([voice('en-IN')])
+  speak('Chalo Rutu.')
+  expect(s.synth.cancel).toHaveBeenCalledTimes(1) // replacing anything before it
+  stopSpeech()
+  expect(s.synth.cancel).toHaveBeenCalledTimes(2)
+  stopSpeech() // already quiet: nothing else on the page is cancelled
+  expect(s.synth.cancel).toHaveBeenCalledTimes(2)
+})
+
+test('once our line has ended, stopSpeech leaves the speech engine alone', () => {
+  const s = installSpeech([voice('en-IN')])
+  speak('Chalo Rutu.')
+  const line = s.synth.speak.mock.calls[0]?.[0] as unknown as { onend: () => void }
+  line.onend()
+  stopSpeech()
+  expect(s.synth.cancel).toHaveBeenCalledTimes(1)
 })

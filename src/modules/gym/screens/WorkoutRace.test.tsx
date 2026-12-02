@@ -275,6 +275,79 @@ test(
   },
 )
 
+/** Voice on, one set logged, and the rest about to end; returns the speech fake. */
+async function restEndingWithVoice(sound: boolean) {
+  const speech = installSpeech([fakeVoice('en-IN')])
+  await trainedBefore([{ kg: 40, reps: 8 }])
+  await updateSettings({ voice: true, sound })
+  render(<App />)
+  await startWorkout()
+  await tapWhenReady(setDone)
+  await screen.findByRole('timer', {}, { timeout: 5000 })
+  const row = await getActiveSession()
+  if (!row) throw new Error('no session')
+  await setRest(row.id, Date.now() + 200)
+  await screen.findByText('Rest khatam. Next set.', {}, { timeout: 5000 })
+  return speech
+}
+const chalo = (speech: ReturnType<typeof installSpeech>) =>
+  speech.said.filter((l) => l.text.startsWith('Chalo'))
+
+test(
+  'the voice coach never speaks after you leave: a line waiting for the chime is dropped',
+  { timeout: 30_000 },
+  async () => {
+    const speech = await restEndingWithVoice(true)
+    expect(chalo(speech)).toEqual([]) // still waiting for the chime's two notes
+    window.location.hash = '#/'
+    await waitFor(() => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    })
+    await new Promise((r) => setTimeout(r, 800))
+    expect(chalo(speech)).toEqual([])
+  },
+)
+
+test(
+  'the voice coach is cut off when you leave the workout mid-line',
+  { timeout: 30_000 },
+  async () => {
+    const speech = await restEndingWithVoice(false)
+    await waitFor(() => {
+      expect(chalo(speech)).toHaveLength(1)
+    })
+    const before = speech.synth.cancel.mock.calls.length
+    window.location.hash = '#/'
+    await waitFor(() => {
+      expect(speech.synth.cancel.mock.calls.length).toBe(before + 1)
+    })
+  },
+)
+
+test('the voice coach stops when the rest is skipped', { timeout: 30_000 }, async () => {
+  const speech = await restEndingWithVoice(false)
+  await waitFor(() => {
+    expect(chalo(speech)).toHaveLength(1)
+  })
+  const before = speech.synth.cancel.mock.calls.length
+  await tapWhenReady(() => screen.getByRole('button', { name: 'Skip: end rest now' }))
+  expect(speech.synth.cancel.mock.calls.length).toBe(before + 1)
+})
+
+test('the voice coach stops on Finish', { timeout: 30_000 }, async () => {
+  const speech = await restEndingWithVoice(false)
+  await waitFor(() => {
+    expect(chalo(speech)).toHaveLength(1)
+  })
+  const before = speech.synth.cancel.mock.calls.length
+  fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Haan, finish karo' }))
+  expect(speech.synth.cancel.mock.calls.length).toBe(before + 1)
+  await waitFor(() => {
+    expect(window.location.hash).toMatch(/^#\/summary\//)
+  })
+})
+
 test(
   'hearts rise only for a tap that logs a set: a double tap is one set and one burst',
   { timeout: 30_000 },
