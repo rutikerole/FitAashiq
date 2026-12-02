@@ -17,13 +17,13 @@ export interface PlateLook {
 }
 
 const METRIC: Record<number, Omit<PlateLook, 'weight'>> = {
-  25: { color: 'red', d: 1, t: 16 },
-  20: { color: 'blue', d: 0.94, t: 14 },
-  15: { color: 'yellow', d: 0.86, t: 12 },
-  10: { color: 'green', d: 0.78, t: 10 },
-  5: { color: 'white', d: 0.56, t: 8 },
-  2.5: { color: 'red', d: 0.44, t: 6 },
-  1.25: { color: 'silver', d: 0.36, t: 5 },
+  25: { color: 'red', d: 1, t: 19 },
+  20: { color: 'blue', d: 0.95, t: 17 },
+  15: { color: 'yellow', d: 0.88, t: 15 },
+  10: { color: 'green', d: 0.8, t: 13 },
+  5: { color: 'white', d: 0.62, t: 11 },
+  2.5: { color: 'red', d: 0.5, t: 8 },
+  1.25: { color: 'silver', d: 0.42, t: 7 },
 }
 
 /**

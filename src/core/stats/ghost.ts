@@ -112,22 +112,37 @@ export function liveHint(
 
 const unitWord = (n: number, load: LoadType) => (load === 'time' ? 'sec' : n === 1 ? 'rep' : 'reps')
 
-/** "+2.5 kg, +1 rep", or "+0.9 kg est. 1RM" when only the estimate is ahead. */
+/** "+2.5 kg, +1 rep", or "est. 1RM +0.9 kg" when only the estimate is ahead (named first, so the
+ * number is never read as the change in weight). */
 export function gainText(
   h: Extract<Hint, { kind: 'ahead' }>,
   load: LoadType,
   units: Units,
 ): string {
-  if (h.e1rm !== null) return `+${formatWeight(h.e1rm, units)} est. 1RM`
+  if (h.e1rm !== null) return `est. 1RM +${formatWeight(h.e1rm, units)}`
   const parts: string[] = []
   if (h.kg > 0) parts.push(`+${formatWeight(h.kg, units)}`)
   if (h.value > 0) parts.push(`+${String(h.value)} ${unitWord(h.value, load)}`)
   return parts.join(', ')
 }
 
-/** The logger's live line against the ghost; null when it only shows the ghost. */
-export function hintText(h: Hint, load: LoadType, units: Units): string | null {
-  if (h.kind === 'ahead') return `${gainText(h, load, units)} vs last time`
-  if (h.kind === 'close') return `${String(h.more)} ${unitWord(h.more, load)} aur = naya record`
+/**
+ * The logger's live line against the ghost, as a bold part and a quiet part ("+1 rep" / "vs last
+ * time", "1 rep aur" / "= naya record"); null when it only shows the ghost.
+ */
+export function hintParts(
+  h: Hint,
+  load: LoadType,
+  units: Units,
+): { main: string; sub: string } | null {
+  if (h.kind === 'ahead') return { main: gainText(h, load, units), sub: 'vs last time' }
+  if (h.kind === 'close')
+    return { main: `${String(h.more)} ${unitWord(h.more, load)} aur`, sub: '= naya record' }
   return null
+}
+
+/** The same line as one sentence. */
+export function hintText(h: Hint, load: LoadType, units: Units): string | null {
+  const parts = hintParts(h, load, units)
+  return parts ? `${parts.main} ${parts.sub}` : null
 }

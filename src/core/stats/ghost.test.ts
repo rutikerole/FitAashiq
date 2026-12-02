@@ -5,6 +5,7 @@ import {
   compareSet,
   gainText,
   ghostSet,
+  hintParts,
   hintText,
   liveHint,
   NUDGE_MAX,
@@ -164,7 +165,7 @@ describe('hint text', () => {
   })
   test('ahead on the estimate alone names the estimate, never a fake "+kg"', () => {
     expect(hintText(liveHint(w(62.5, 5), w(60, 6), 'weight'), 'weight', 'metric')).toBe(
-      '+0.9 kg est. 1RM vs last time',
+      'est. 1RM +0.9 kg vs last time',
     )
   })
   test('close: "N aur = naya record"', () => {
@@ -180,6 +181,17 @@ describe('hint text', () => {
   })
   test('just the ghost: no line', () => {
     expect(hintText({ kind: 'ghost' }, 'weight', 'metric')).toBeNull()
+    expect(hintParts({ kind: 'ghost' }, 'weight', 'metric')).toBeNull()
+  })
+  test('the line splits into a bold part and a quiet part', () => {
+    expect(hintParts(liveHint(w(60, 9), w(60, 8), 'weight'), 'weight', 'metric')).toEqual({
+      main: '+1 rep',
+      sub: 'vs last time',
+    })
+    expect(hintParts(liveHint(w(60, 8), w(60, 8), 'weight'), 'weight', 'metric')).toEqual({
+      main: '1 rep aur',
+      sub: '= naya record',
+    })
   })
   test('gain text alone, for the "Naya tu jeeta" moment', () => {
     const h = liveHint(w(62.5, 9), w(60, 8), 'weight')

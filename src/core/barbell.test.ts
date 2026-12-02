@@ -52,8 +52,8 @@ describe('layoutPlates', () => {
   test('plates stack from the collar outwards with a gap, at their natural size', () => {
     const out = layoutPlates([20, 10], 'metric', geom)
     expect(out.map((p) => [p.x, p.w, p.h])).toEqual([
-      [0, 14, 0.94 * 50],
-      [15, 10, 0.78 * 50],
+      [0, 17, 0.95 * 50],
+      [18, 13, 0.8 * 50],
     ])
   })
   test('an empty bar has no plates', () => {
@@ -67,7 +67,7 @@ describe('layoutPlates', () => {
     expect(last.x + last.w).toBeCloseTo(80, 6)
     expect(out[1]?.x).toBe(out[0]?.w) // no gaps once crowded
     // Same squeeze for all: relative thickness is kept.
-    expect((out[0]?.w ?? 0) / (last.w || 1)).toBeCloseTo(16 / 12, 6)
+    expect((out[0]?.w ?? 0) / (last.w || 1)).toBeCloseTo(19 / 15, 6)
   })
   test('even at the logger’s maximum, every plate stays visible and the stack barely overruns', () => {
     for (const [kg, units] of [
