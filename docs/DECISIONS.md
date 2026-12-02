@@ -392,7 +392,7 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
 - 23 badges, each with an emblem drawn in code (one medal plus its own glyph), a name, a line, the unlock date (the start of the workout that did it), and a hint plus progress while locked:
   - workouts: 1, 10, 50, 100;
   - sets: 100, 1,000; reps: 10,000;
-  - kilos lifted: 10 t and 100 t (weight × reps; bodyweight sets add nothing);
+  - kilos lifted: 10 t and 100 t (weight × reps; bodyweight sets add nothing). The targets are in kg; the hint and progress are in the person's units ("Kul 22,046 lb uthao", 2,116/22,046). The 10 t line says "Dhaai haathi", two and a half elephants, which agrees with the equivalents table's 4,000 kg elephant;
   - records: the first, and 5 in one calendar month;
   - weeks: the first kept week, 4 and 12 kept in a row;
   - a year since the first workout; a comeback after 14+ days;

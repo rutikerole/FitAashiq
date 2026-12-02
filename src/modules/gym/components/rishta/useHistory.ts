@@ -43,6 +43,7 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
   const youthNow = plan?.modes.youth === true
   const sex = profile?.sex ?? 'unspecified'
   const homeKit = profile !== undefined && profile.equipment !== 'gym'
+  const units = settings.units
   return useLiveQuery(async () => {
     if (!done) return undefined
     const sessions = done
@@ -57,6 +58,7 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
       youthNow,
       sex,
       homeKit,
+      units,
       today,
       count,
       newest?.id ?? '',
@@ -86,12 +88,23 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
     await breathe()
     const value: History = {
       rishta: r,
-      badges: yaadein({ sessions, sets, records, goal, planGoal, paused, sex, homeKit, now }),
+      badges: yaadein({
+        sessions,
+        sets,
+        records,
+        goal,
+        planGoal,
+        paused,
+        sex,
+        homeKit,
+        now,
+        units,
+      }),
       facts: letterFacts(sessions, sets, records, now),
       since,
       pausedNow: paused.has(weekKey(now)),
     }
     last = { key, value }
     return value
-  }, [done, goal, youthNow, sex, homeKit, today])
+  }, [done, goal, youthNow, sex, homeKit, units, today])
 }

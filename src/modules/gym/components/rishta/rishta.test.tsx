@@ -422,4 +422,17 @@ describe('Yaadein', () => {
       within(screen.getByRole('region', { name: 'Abhi baaki' })).getAllByRole('listitem'),
     ).toHaveLength(23)
   })
+
+  test('the kilo badges are told in pounds to someone who logs in pounds', async () => {
+    const [first] = await seed([2]) // 3 × 40 kg × 8 = 960 kg = 2,116 lb
+    seen(2, first)
+    await db.settings.update('me', { units: 'imperial' })
+    window.location.hash = '#/yaadein'
+    render(<App />)
+    const left = await screen.findByRole('region', { name: 'Abhi baaki' }, { timeout: 5000 })
+    const ten = within(left).getByRole('heading', { name: '10 Tonne Club' }).closest('li')
+    expect(ten?.textContent).toContain('Kul 22,046 lb uthao (weight × reps).')
+    expect(ten?.textContent).toContain('2,116/22,046')
+    expect(ten?.textContent).not.toContain('kg')
+  })
 })

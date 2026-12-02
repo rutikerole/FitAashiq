@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 import { addDays } from '../dates.ts'
+import { FUN_OBJECTS } from '../fun/equivalents.ts'
 import type { HistorySet } from './rishta.ts'
 import {
   yaadein,
@@ -159,6 +160,36 @@ describe('sets, reps and kilos', () => {
     const heavy = sets(a, 10, BENCH, 100, 100)
     expect(unlocked(badges({ sessions: [a], sets: heavy }), 'sau-tonne')).toBe(a.startedAt)
     expect(unlocked(badges({ sessions: [a], sets: heavy.slice(1) }), 'sau-tonne')).toBeNull()
+  })
+
+  test('the kilo badges speak the person’s units; the target stays 10 and 100 tonnes', () => {
+    const [a] = daily(1)
+    if (!a) throw new Error('fixture')
+    const half = sets(a, 1, BENCH, 50, 100) // 5,000 kg = 11,023 lb
+    const metric = badges({ sessions: [a], sets: half })
+    expect(metric.get('das-tonne')?.hint).toBe('Kul 10,000 kg uthao (weight × reps).')
+    expect(metric.get('sau-tonne')?.hint).toBe('Kul 1,00,000 kg uthao (weight × reps).')
+    expect(metric.get('das-tonne')?.progress).toEqual({ have: 5_000, need: 10_000 })
+    const lb = badges({ sessions: [a], sets: half, units: 'imperial' })
+    expect(lb.get('das-tonne')?.hint).toBe('Kul 22,046 lb uthao (weight × reps).')
+    expect(lb.get('sau-tonne')?.hint).toBe('Kul 2,20,462 lb uthao (weight × reps).')
+    expect(lb.get('das-tonne')?.progress).toEqual({ have: 11_023, need: 22_046 })
+    expect(lb.get('sau-tonne')?.progress).toEqual({ have: 11_023, need: 220_462 })
+    // A hair short of 10 tonnes never reads full, in either unit; reached, it is full.
+    const almost = sets(a, 1, BENCH, 99.9999, 100)
+    const short = badges({ sessions: [a], sets: almost, units: 'imperial' })
+    expect(unlocked(short, 'das-tonne')).toBeNull()
+    expect(short.get('das-tonne')?.progress).toEqual({ have: 22_045, need: 22_046 })
+    const done = badges({ sessions: [a], sets: sets(a, 1, BENCH, 100, 100), units: 'imperial' })
+    expect(done.get('das-tonne')?.progress).toEqual({ have: 22_046, need: 22_046 })
+  })
+
+  test('the 10 Tonne line agrees with the equivalents table: 2.5 elephants, “dhaai haathi”', () => {
+    const elephant = FUN_OBJECTS.find((o) => o.id === 'elephant')
+    expect(10_000 / (elephant?.kg ?? 0)).toBe(2.5)
+    const line = badges({}).get('das-tonne')?.line ?? ''
+    expect(line).toContain('Dhaai haathi')
+    expect(line).not.toMatch(/\bDo haathi\b/)
   })
 })
 

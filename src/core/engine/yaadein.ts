@@ -3,6 +3,7 @@
 import { region } from '../data/regions.ts'
 import { daysBetween } from '../dates.ts'
 import type { MuscleGroup, Sex } from '../types.ts'
+import { kgToLb, type Units } from '../units.ts'
 import { exercise, hasExercise, primaryRegion } from './candidates.ts'
 import {
   COMEBACK_DAYS,
@@ -32,6 +33,8 @@ export interface YaadeinInput {
   /** The person trains without a gym (a home or bodyweight plan): every workout is at home. */
   homeKit: boolean
   now: number
+  /** The kilo badges' hints and progress are shown in these (their targets are in kg). */
+  units?: Units
 }
 
 export type BadgeId =
@@ -181,6 +184,17 @@ export function yaadein(input: YaadeinInput): Badge[] {
     progress: { have: Math.min(need, Math.floor(t.n)), need },
   })
   const once = (at: number | null) => ({ unlockedAt: at, progress: null })
+  // Kilo badges: unlocked by kg, told in the person's units. Locked, the bar never reads full.
+  const imperial = input.units === 'imperial'
+  const shown = (v: number) => (imperial ? kgToLb(v) : v)
+  const lifted = (need: number) => {
+    const unlockedAt = kg.when(need)
+    const of = Math.round(shown(need))
+    const have = unlockedAt !== null ? of : Math.min(of - 1, Math.floor(shown(kg.n)))
+    return { unlockedAt, progress: { have, need: of } }
+  }
+  const liftHint = (need: number) =>
+    `Kul ${Math.round(shown(need)).toLocaleString('en-IN')} ${imperial ? 'lb' : 'kg'} uthao (weight × reps).`
   const of = (have: number, need: number, at: number | null) => ({
     unlockedAt: at,
     progress: { have: Math.min(need, have), need },
@@ -239,16 +253,17 @@ export function yaadein(input: YaadeinInput): Badge[] {
     {
       id: 'das-tonne',
       name: '10 Tonne Club',
-      line: 'Das hazaar kilo uthaya. Do haathi jitna pyaar.',
-      hint: 'Kul 10,000 kg uthao (weight × reps).',
-      ...count(kg, 10_000),
+      // An Asian elephant is about 4,000 kg (the equivalents table): 10 tonnes is two and a half.
+      line: 'Das tonne uthaya. Dhaai haathi jitna pyaar.',
+      hint: liftHint(10_000),
+      ...lifted(10_000),
     },
     {
       id: 'sau-tonne',
       name: '100 Tonne Club',
       line: 'Sau tonne. Ek blue whale jitna pyaar.',
-      hint: 'Kul 1,00,000 kg uthao (weight × reps).',
-      ...count(kg, 100_000),
+      hint: liftHint(100_000),
+      ...lifted(100_000),
     },
     {
       id: 'pehla-record',
