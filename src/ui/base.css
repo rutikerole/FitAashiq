@@ -115,12 +115,17 @@ svg {
 }
 
 /* Screen transitions (ADR-031). The router starts a view transition and marks its kind on
-   <html data-nav>; only the root snapshot moves, by transform and opacity, for at most 220 ms.
+   <html data-nav>; only the root snapshot moves, by transform and opacity, for at most 200 ms.
    The tab bar is its own layer and stays put while its pill slides. No transition is started
    under reduced motion; these rules are the backstop. */
+/* Input goes to <html> until a transition finishes, so it must be short: 200 ms, 160 ms between
+   tabs (the root's own group would otherwise run the browser's default 250 ms). */
+::view-transition-group(root) {
+  animation: none;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 220ms;
+  animation-duration: 200ms;
   animation-timing-function: var(--ease-out);
   animation-fill-mode: both;
   mix-blend-mode: normal;
@@ -140,7 +145,7 @@ svg {
 }
 :root[data-nav^='tab']::view-transition-old(root),
 :root[data-nav^='tab']::view-transition-new(root) {
-  animation-duration: 180ms;
+  animation-duration: 160ms;
 }
 :root[data-nav^='tab']::view-transition-old(root) {
   animation-name: vt-hold;
@@ -164,7 +169,7 @@ svg {
   animation: vt-fade-out 160ms var(--ease-out) both;
 }
 ::view-transition-new(tabbar):only-child {
-  animation: vt-fade-in 220ms var(--ease-out) both;
+  animation: vt-fade-in 200ms var(--ease-out) both;
 }
 @keyframes vt-in-right {
   from {

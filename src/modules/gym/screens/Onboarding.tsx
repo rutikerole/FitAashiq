@@ -328,6 +328,9 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   )
 }
 
+/** One heartbeat on a monitor, flat either side. */
+const PULSE = 'M0 30H118l8-9 8 18 10-34 11 42 8-17h11l6-5 6 5H320'
+
 function Welcome({ onStart }: { onStart: () => void }) {
   const line = useCopyLine('onboarding_welcome')
   return (
@@ -361,6 +364,18 @@ function Welcome({ onStart }: { onStart: () => void }) {
       <p className={styles.tagline}>Dedication ka doosra naam.</p>
       <div className={styles.welcomeLine}>
         <LoveLine text={line} />
+      </div>
+      {/* A heartbeat trace: a dim line, and a bright window sweeping along it (two opposite
+          translations, so only transforms move). Shown where the screen has room. */}
+      <div className={styles.pulse} aria-hidden="true">
+        <svg viewBox="0 0 320 48" preserveAspectRatio="none" className={styles.pulseDim}>
+          <path d={PULSE} />
+        </svg>
+        <span className={styles.pulseWindow}>
+          <svg viewBox="0 0 320 48" preserveAspectRatio="none" className={styles.pulseLit}>
+            <path d={PULSE} />
+          </svg>
+        </span>
       </div>
       <ul className={styles.promises}>
         <li>

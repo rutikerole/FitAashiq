@@ -300,6 +300,57 @@
   box-shadow: var(--highlight-top);
   animation: rise-in var(--dur-spring) var(--ease-out) 540ms both;
 }
+/* The heartbeat trace (tall screens only, so short phones keep the button in view). */
+.pulse {
+  display: none;
+  position: relative;
+  height: 48px;
+  margin-top: auto;
+  overflow: hidden;
+  animation: rise-in var(--dur-spring) var(--ease-out) 700ms both;
+}
+@media (min-height: 780px) {
+  .pulse {
+    display: block;
+  }
+  .pulse + .promises {
+    margin-top: var(--space-4);
+  }
+}
+.pulse svg {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pulse-w, 358px);
+  height: 48px;
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.pulse {
+  --pulse-w: calc(min(100vw, 560px) - 2 * var(--gutter));
+}
+.pulseDim {
+  stroke: rgb(255 61 110 / 0.22);
+}
+.pulseWindow {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 96px;
+  overflow: hidden;
+  /* A soft-edged window: the mask is static and travels with it. */
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 75%, transparent);
+  transform: translateX(-96px);
+  animation: sweep 2.6s linear 900ms infinite;
+}
+
+.pulseLit {
+  stroke: var(--accent-soft);
+  filter: drop-shadow(0 0 4px var(--accent-glow));
+  transform: translateX(96px);
+  animation: sweep-back 2.6s linear 900ms infinite;
+}
 .promises {
   display: flex;
   flex-direction: column;
@@ -396,6 +447,22 @@
     transform: scale(1.9);
   }
 }
+@keyframes sweep {
+  from {
+    transform: translateX(-96px);
+  }
+  to {
+    transform: translateX(var(--pulse-w, 358px));
+  }
+}
+@keyframes sweep-back {
+  from {
+    transform: translateX(96px);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--pulse-w, 358px)));
+  }
+}
 @keyframes title-in {
   from {
     opacity: 0;
@@ -412,13 +479,17 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='full']) .aurora span,
   :root:not([data-motion='full']) .markHeart,
-  :root:not([data-motion='full']) .markRing {
+  :root:not([data-motion='full']) .markRing,
+  :root:not([data-motion='full']) .pulseWindow,
+  :root:not([data-motion='full']) .pulseLit {
     animation: none;
   }
 }
 :root[data-motion='reduced'] .aurora span,
 :root[data-motion='reduced'] .markHeart,
-:root[data-motion='reduced'] .markRing {
+:root[data-motion='reduced'] .markRing,
+:root[data-motion='reduced'] .pulseWindow,
+:root[data-motion='reduced'] .pulseLit {
   animation: none;
 }
 .q:focus {
