@@ -8,7 +8,7 @@ import {
   type NavKind,
 } from './viewTransition.ts'
 
-type Doc = Document & { startViewTransition?: unknown }
+type Doc = Record<string, unknown>
 
 /** A stand-in for the browser's API: records the update callback so the test decides when. */
 function fakeTransitions() {
@@ -17,7 +17,7 @@ function fakeTransitions() {
   const finished = new Promise<void>((r) => {
     finish = r
   })
-  ;(document as Doc).startViewTransition = (cb: () => Promise<void>) => {
+  ;(document as unknown as Doc).startViewTransition = (cb: () => Promise<void>) => {
     calls.push(cb)
     return {
       // A transition cut short rejects `ready`; nothing may treat that as an app error.
@@ -30,7 +30,7 @@ function fakeTransitions() {
 }
 
 afterEach(() => {
-  delete (document as Doc).startViewTransition
+  delete (document as unknown as Doc).startViewTransition
   delete document.documentElement.dataset.nav
   delete document.documentElement.dataset.motion
   vi.useRealTimers()
@@ -113,7 +113,7 @@ describe('transitionScreen', () => {
   })
 
   test('if starting one throws, the screen changes at once', () => {
-    ;(document as Doc).startViewTransition = () => {
+    ;(document as unknown as Doc).startViewTransition = () => {
       throw new Error('InvalidStateError')
     }
     const update = vi.fn()

@@ -22,11 +22,11 @@ test('the title and tab follow what App shows first: onboarding before a plan, t
   expect(screenOf('/more', { setUp: true, blocked: true })).toEqual({ title: 'More', tab: '/more' })
 })
 
-type VtDoc = Document & { startViewTransition?: unknown }
+type VtDoc = Record<string, unknown>
 
 describe('usePath with screen transitions (ADR-031)', () => {
   afterEach(() => {
-    delete (document as VtDoc).startViewTransition
+    delete (document as unknown as VtDoc).startViewTransition
     delete document.documentElement.dataset.nav
     window.history.replaceState(null, '', '#/')
   })
@@ -46,7 +46,7 @@ describe('usePath with screen transitions (ADR-031)', () => {
     window.history.replaceState(null, '', '#/')
     const { result } = renderHook(() => usePath())
     const pending: (() => Promise<void>)[] = []
-    ;(document as VtDoc).startViewTransition = (cb: () => Promise<void>) => {
+    ;(document as unknown as VtDoc).startViewTransition = (cb: () => Promise<void>) => {
       pending.push(cb)
       return {
         ready: Promise.resolve(),
