@@ -172,6 +172,23 @@ describe('funEquivalent', () => {
     )
   })
 
+  test('every object’s note reads “1 <thing> ≈ <weight>”, never a doubled number', () => {
+    for (const o of FUN_OBJECTS) {
+      const kg = o.kg * 5
+      const seed = Array.from({ length: 200 }, (_, i) => `s${String(i)}`).find(
+        (x) => pickObject(kg, x)?.object.id === o.id,
+      )
+      if (!seed) throw new Error(`no seed picks ${o.id}`)
+      for (const units of ['metric', 'imperial'] as const) {
+        const note = funEquivalent({ kg, reps: 0, sec: 0 }, { seed, units })?.note ?? ''
+        expect(note).toBe(`approx · 1 ${o.label} ≈ ${approxWeight(o.kg, units)}`)
+        // The thing's name never starts with a number of its own ("1 1 litre…", "1 5 litre…").
+        expect(note).toMatch(/^approx · 1 \p{L}/u)
+      }
+    }
+    expect(FUN_OBJECTS.find((o) => o.id === 'milk')?.label).toBe('doodh ka packet (1 litre)')
+  })
+
   test('every weight line says approx', () => {
     for (const kg of [3, 40, 400, 4000, 40_000, 400_000]) {
       const eq = funEquivalent({ kg, reps: 0, sec: 0 }, metric)

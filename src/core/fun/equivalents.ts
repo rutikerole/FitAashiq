@@ -9,7 +9,10 @@ export interface FunObject {
   name: string
   /** Feminine in Hinglish ("gaadi", "scooty"): "utha li" instead of "utha liye". */
   fem?: true
-  /** The thing itself, for the "approx" note: "1 Royal Enfield Classic 350 ≈ 195 kg". */
+  /**
+   * The thing itself, for the "approx" note: "1 Royal Enfield Classic 350 ≈ 195 kg". It follows
+   * the "1", so it never starts with a number of its own (sizes go in brackets).
+   */
   label: string
   emoji: string
   /** Approximate mass of one, in kg. */
@@ -23,7 +26,7 @@ export const FUN_OBJECTS: readonly FunObject[] = [
   {
     id: 'milk',
     name: 'doodh ke packet',
-    label: '1 litre doodh ka packet',
+    label: 'doodh ka packet (1 litre)',
     emoji: '🥛',
     kg: 1.03,
   },
@@ -32,7 +35,7 @@ export const FUN_OBJECTS: readonly FunObject[] = [
   {
     id: 'cooker',
     name: 'pressure cooker',
-    label: '5 litre pressure cooker',
+    label: 'pressure cooker (5 litre)',
     emoji: '🍲',
     kg: 1.7,
   },
