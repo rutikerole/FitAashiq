@@ -1,5 +1,6 @@
 // A ~60-line hash router (ADR-013): works offline, in a TWA, and with zero server config.
 import { useSyncExternalStore } from 'react'
+import { armGhostGuard } from '../platform/ghostGuard.ts'
 import { navKind, transitionScreen } from '../platform/viewTransition.ts'
 
 const read = () => window.location.hash.replace(/^#/, '') || '/'
@@ -24,6 +25,10 @@ function onHash() {
     notify()
     return
   }
+  // The screen under the finger is changing now, so guard now: the new screen renders only once
+  // the transition has captured the old one (~2 frames), and a guard armed then left a gap in
+  // which a double tap's second touch was unguarded (pass 77). App re-arms on render as well.
+  armGhostGuard()
   const kind = navKind(from, to, trail.at(-1))
   if (kind === 'pop') trail.pop()
   else if (kind === 'push') trail = [...trail.slice(-19), from]

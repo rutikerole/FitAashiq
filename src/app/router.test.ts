@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
+import { ghostGuardActive, GHOST_MS } from '../platform/ghostGuard.ts'
 import { navigate, screenOf, usePath } from './router.ts'
 
 test('a mistyped link is titled and tabbed as the Home it shows, not as a near-miss', () => {
@@ -64,5 +65,22 @@ describe('usePath with screen transitions (ADR-031)', () => {
       await pending[0]?.()
     })
     expect(result.current).toBe('/progress')
+  })
+
+  test('the ghost guard is on from the moment a screen change starts, not once it renders (pass 77)', async () => {
+    window.history.replaceState(null, '', '#/')
+    renderHook(() => usePath())
+    await new Promise((r) => setTimeout(r, GHOST_MS + 20)) // nothing armed before
+    expect(ghostGuardActive()).toBe(false)
+    ;(document as unknown as VtDoc).startViewTransition = () => ({
+      // The browser is still capturing the old screen: the new one has not rendered yet.
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      finished: new Promise(() => undefined),
+    })
+    act(() => {
+      navigate('/progress', { replace: true })
+    })
+    expect(ghostGuardActive()).toBe(true)
   })
 })
