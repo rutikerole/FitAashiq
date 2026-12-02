@@ -89,6 +89,8 @@ export function StrengthChart({
   const range = ranges.includes(chosen) ? chosen : 'all'
   const [active, setActive] = useState<number | null>(null)
   const dragging = useRef(false)
+  /** Where the scrubber was before this touch: a touch that turns into a page scroll goes back. */
+  const beforeTouch = useRef<number | null>(null)
   const surface = useRef<HTMLDivElement>(null)
 
   const view = useMemo(() => {
@@ -144,6 +146,7 @@ export function StrengthChart({
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    beforeTouch.current = active
     dragging.current = true
     e.currentTarget.setPointerCapture(e.pointerId)
     pick(e.clientX)
@@ -153,6 +156,12 @@ export function StrengthChart({
   }
   const onPointerEnd = () => {
     dragging.current = false
+  }
+  // The browser took the gesture over (a vertical page scroll, `touch-action: pan-y`): it was
+  // never a scrub, so the scrub line doesn't stay behind.
+  const onPointerCancel = () => {
+    dragging.current = false
+    setActive(beforeTouch.current)
   }
   const onPointerLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && document.activeElement !== e.currentTarget) setActive(null)
@@ -231,7 +240,7 @@ export function StrengthChart({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
+        onPointerCancel={onPointerCancel}
         onPointerLeave={onPointerLeave}
       >
         <svg
