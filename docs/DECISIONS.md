@@ -759,9 +759,9 @@ Where `localStorage` throws (some private modes), both are remembered in memory 
 
 ### Measurements (production build, headless Chrome, 6× CPU, 390 × 844, two-year history)
 
-- **Transitions.** Compositor `DrawFrame` intervals between each transition's `ready` and `finished`, on eight moves (four tab changes, two pushes, two pops): the median frame is 15.9–17.0 ms on every move. The worst frame is 17.8–21.3 ms, except one 26.2 ms frame when popping back to Progress, the heaviest screen to render. The longer frames just before a move are React rendering the incoming screen, which happens without transitions too (baseline worst frames on the same moves: 29–205 ms).
-- **Welcome:** 180 frames in 3 s, entrance included, every frame 16.7–19.7 ms.
-- **Initial JS:** 156,636 → 157,340 B gzip (+704 B of the +2 KB allowed): the transition module, the router's held path and the tab pill. Initial CSS is 6.9 → 8.6 KB (outside the JS budget).
+- **Transitions.** Compositor `DrawFrame` intervals between each transition's `ready` and `finished`, on eight moves (four tab changes, two pushes, two pops): the median frame is 16.1–17.4 ms on every move. The worst frame is 17.8–20.9 ms, except one 29.0 ms frame when popping back to Progress, the heaviest screen to render. The longer frames just before a move are React rendering the incoming screen, which happens without transitions too (baseline worst frames on the same moves: 29–205 ms).
+- **Welcome:** 180 frames in 3 s, entrance and heartbeat trace included, every frame at most 19.1 ms.
+- **Initial JS:** 156,636 → 157,336 B gzip (+700 B of the +2 KB allowed): the transition module, the router's held path and the tab pill. Initial CSS is 6.9 → 8.6 KB (outside the JS budget).
 
 ### Per-device state
 
