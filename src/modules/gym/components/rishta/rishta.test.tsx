@@ -151,8 +151,8 @@ describe('the level-up ceremony', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Pehli Date' }, { timeout: 5000 })
       expect(dialog.textContent).toContain('Rishta level up')
       expect(dialog.textContent).toContain('Level 2 of 7')
-      // Marked as it appears: a reload mid-ceremony doesn't repeat it.
-      expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}')).toEqual({ level: 2, since: first })
+      // Not marked until it has been seen: dismissed, or its time ran out.
+      expect(localStorage.getItem(SEEN_KEY)).toBeNull()
       await waitFor(
         () => {
           expect(vibrate).toHaveBeenCalledWith([24, 90, 40])
@@ -163,6 +163,7 @@ describe('the level-up ceremony', () => {
       await waitFor(() => {
         expect(screen.queryByRole('dialog', { name: 'Pehli Date' })).toBeNull()
       })
+      expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}')).toEqual({ level: 2, since: first })
       view.unmount()
       render(<App />)
       await meter()
@@ -201,11 +202,83 @@ describe('the level-up ceremony', () => {
       expect(ghostGuardActive(t)).toBe(false)
       const byTap = render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={vi.fn()} />)
       t += 1000
-      byTap.unmount() // "Haan, pakka!" pressed: removed at once
+      fireEvent.click(screen.getByRole('button', { name: 'Haan, pakka!' }))
+      byTap.unmount() // "Haan, pakka!" pressed: Home removes it at once
       expect(ghostGuardActive(t)).toBe(true)
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  test('Esc and a tap outside the words dismiss it; the tap is guarded beneath', () => {
+    let t = 80_000
+    vi.spyOn(performance, 'now').mockImplementation(() => t)
+    const esc = vi.fn()
+    const a = render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={esc} />)
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(esc).toHaveBeenCalledTimes(1)
+    a.unmount()
+    const outside = vi.fn()
+    const b = render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={outside} />)
+    fireEvent.click(screen.getByText('Rishta level up')) // the words: nothing
+    expect(outside).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('dialog'))
+    expect(outside).toHaveBeenCalledTimes(1)
+    t += 1000
+    b.unmount()
+    expect(ghostGuardActive(t)).toBe(true)
+  })
+
+  test('removed unseen (Home left under it), it is not done and guards nothing', () => {
+    vi.useFakeTimers()
+    try {
+      let t = 90_000
+      vi.spyOn(performance, 'now').mockImplementation(() => t)
+      const onDone = vi.fn()
+      const view = render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={onDone} />)
+      t += 1000
+      vi.advanceTimersByTime(50)
+      view.unmount()
+      vi.advanceTimersByTime(LEVEL_UP_MS)
+      expect(onDone).not.toHaveBeenCalled()
+      expect(ghostGuardActive(t)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('its time runs out only on a visible page', () => {
+    vi.useFakeTimers()
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    try {
+      const onDone = vi.fn()
+      render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={onDone} />)
+      vi.advanceTimersByTime(LEVEL_UP_MS * 3)
+      expect(onDone).not.toHaveBeenCalled()
+      hidden.mockReturnValue('visible')
+      vi.advanceTimersByTime(LEVEL_UP_MS)
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('Start tapped as it appears: the ceremony is not used up, and waits for the next visit', async () => {
+    const [first] = await seed([1])
+    const view = render(<App />)
+    await screen.findByRole('dialog', { name: 'Pehli Date' }, { timeout: 5000 })
+    // The tap meant for Start lands: the next screen opens, and Home (with the ceremony) goes.
+    window.location.hash = '#/progress'
+    await screen.findByRole('heading', { name: 'Progress', level: 1 }, { timeout: 5000 })
+    expect(screen.queryByRole('dialog', { name: 'Pehli Date' })).toBeNull()
+    expect(localStorage.getItem(SEEN_KEY)).toBeNull()
+    view.unmount()
+    window.location.hash = '#/'
+    render(<App />)
+    const again = await screen.findByRole('dialog', { name: 'Pehli Date' }, { timeout: 5000 })
+    await new Promise((r) => setTimeout(r, 400)) // past the opening guard
+    fireEvent.click(within(again).getByRole('button', { name: 'Haan, pakka!' }))
+    expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}')).toEqual({ level: 2, since: first })
   })
 
   test('never over a running workout', async () => {

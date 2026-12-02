@@ -28,7 +28,8 @@ export function RishtaHome({
   const history = useHistory(done)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetUsed, setSheetUsed] = useState(false)
-  // The ceremony on screen. Sticky until dismissed: it is marked seen the moment it appears.
+  // The ceremony on screen, sticky until it goes. It is marked seen only once it was seen
+  // (dismissed, or its time ran out on a visible page): leaving Home under it marks nothing.
   const [ceremony, setCeremony] = useState<number | null>(null)
   const meterButton = useRef<HTMLButtonElement>(null)
 
@@ -76,10 +77,10 @@ export function RishtaHome({
           rishta={history.rishta}
           level={celebrate}
           onShown={() => {
-            markSeen(Math.max(celebrate, seenLevel(history.since)), history.since)
             setCeremony(celebrate)
           }}
           onDone={() => {
+            markSeen(Math.max(celebrate, seenLevel(history.since)), history.since)
             setCeremony(null)
           }}
         />

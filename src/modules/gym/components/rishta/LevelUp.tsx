@@ -34,6 +34,10 @@ const BURST = Array.from({ length: 30 }, (_, i) => {
  * The level-up moment (ADR-027): the heart fills to the brim, pops in a burst of hearts and gold,
  * and the new title arrives. Once per level per device (Home decides); reduced motion gets a calm
  * fade with no burst.
+ *
+ * `onDone` means it was seen: the person dismissed it (the button, Esc, a tap outside the words)
+ * or it stayed on a visible page for LEVEL_UP_MS. Removed any other way (the person was already
+ * on their way to a workout), it was not seen, and nothing calls back.
  */
 export function LevelUp({
   rishta,
@@ -43,12 +47,16 @@ export function LevelUp({
 }: {
   rishta: Rishta
   level: number
+  /** It is on screen (not yet seen: see onDone). */
   onShown: () => void
+  /** Seen: dismissed by the person, or gone by itself after LEVEL_UP_MS on a visible page. */
   onDone: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const still = useReducedMotion()
+  // Closed by the person: the overlay leaves from under a finger, so the screen beneath is guarded.
+  const byPerson = useRef(false)
   const titleId = useId()
   const lineId = useId()
   const def = LEVELS[level - 1] ?? LEVELS[0]
@@ -71,33 +79,53 @@ export function LevelUp({
     armGhostGuard(SHEET_GUARD_MS)
     button.current?.focus()
     shown.current()
+    // A tap on the overlay itself, outside the words and the button, dismisses it too (a
+    // pointer convenience, as on a sheet; Esc and the button cover the keyboard).
+    const onBackdrop = (e: MouseEvent) => {
+      if (e.target !== el) return
+      byPerson.current = true
+      done.current()
+    }
+    el?.addEventListener('click', onBackdrop)
     const pop = setTimeout(
       () => {
         haptic('pr')
       },
       still ? 0 : POP_MS,
     )
-    let byTimer = false
-    const leave = setTimeout(() => {
-      byTimer = true
-      done.current()
-    }, LEVEL_UP_MS)
+    // Goes by itself only once it has had its moment on a visible page: a phone put away
+    // mid-ceremony finds it still there.
+    let leave: ReturnType<typeof setTimeout>
+    const wait = () => {
+      leave = setTimeout(() => {
+        if (document.visibilityState === 'hidden') wait()
+        else done.current()
+      }, LEVEL_UP_MS)
+    }
+    wait()
     return () => {
+      el?.removeEventListener('click', onBackdrop)
       clearTimeout(pop)
       clearTimeout(leave)
       if (el?.open) {
         if (typeof el.close === 'function') el.close()
         else el.removeAttribute('open')
       }
-      // Closed by the person ("Haan, pakka!" or Esc): the overlay leaves from under a finger,
-      // so the screen beneath is guarded. Gone by itself, nothing was pressed, and a tap that
-      // was waiting for it to go (the tab the person reached for) must go through.
-      if (!byTimer) armGhostGuard()
+      // Only a close by the person arms the guard. Gone by itself, nothing was pressed, and a tap
+      // that was waiting for it to go (the tab the person reached for) must go through. Removed
+      // because the person already left Home (Start tapped as it appeared), the next screen's
+      // first tap is theirs too.
+      if (byPerson.current) armGhostGuard()
       restoreFocus(opener)
     }
     // Opened once per mount; `still` only times the haptic.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const dismiss = () => {
+    byPerson.current = true
+    onDone()
+  }
 
   return (
     <dialog
@@ -107,7 +135,7 @@ export function LevelUp({
       aria-describedby={lineId}
       onCancel={(e) => {
         e.preventDefault()
-        onDone()
+        dismiss()
       }}
     >
       <div className={styles.rays} aria-hidden="true" />
@@ -172,7 +200,7 @@ export function LevelUp({
             Agla padaav: <strong>{rishta.next.name}</strong>
           </p>
         ) : null}
-        <button ref={button} type="button" className={styles.btn} onClick={onDone}>
+        <button ref={button} type="button" className={styles.btn} onClick={dismiss}>
           Haan, pakka!
         </button>
       </div>
