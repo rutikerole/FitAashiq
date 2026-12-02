@@ -1,22 +1,44 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise, hasExercise, primaryRegion } from '../../../core/engine/candidates.ts'
-import { e1rm } from '../../../core/stats/pr.ts'
+import { MONTHS } from '../../../core/stats/calendar.ts'
+import { recordFlags } from '../../../core/stats/chart.ts'
+import { liftSeries, percentGain, type Metric } from '../../../core/stats/records.ts'
 import { toDisplayWeight } from '../../../core/units.ts'
-import { db } from '../../../db/db.ts'
+import { db, type SetRow } from '../../../db/db.ts'
 import { Card, Empty, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
 import { Demo as ExerciseDemo } from '../../../ui/demo/LazyDemo.tsx'
-import { LineChart } from '../components/LineChart.tsx'
+import { StrengthChart } from '../components/progress/StrengthChart.tsx'
 import sheet from '../components/sheets.module.css'
+import { useNow } from '../hooks.ts'
 import styles from './Progress.module.css'
 
-/** One exercise: demo, cues, best numbers and the trend over time. */
+const KICKER: Record<Metric, string> = {
+  e1rm: 'Best estimated 1RM per session',
+  kg: 'Heaviest weight per session',
+  sec: 'Longest hold',
+  reps: 'Most reps',
+}
+const GAIN: Record<Metric, string> = {
+  e1rm: 'stronger',
+  kg: 'heavier',
+  reps: 'more reps',
+  sec: 'longer hold',
+}
+const date = (t: number) => {
+  const d = new Date(t)
+  return `${String(d.getDate())} ${MONTHS[d.getMonth()] ?? ''} ${String(d.getFullYear())}`
+}
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** One exercise: its strength curve, demo, cues and sessions. */
 export function ExerciseDetail({ id }: { id: string }) {
   const { settings, plan } = useApp()
   const [playing, setPlaying] = useState(true)
+  const now = useNow(3_600_000)
   const units = settings.units
   const history = useLiveQuery(async () => {
     if (!hasExercise(id)) return []
@@ -29,20 +51,55 @@ export function ExerciseDetail({ id }: { id: string }) {
         .filter((s) => s?.status === 'done')
         .map((s) => [s?.id, s]),
     )
-    const bySession = new Map<string, typeof sets>()
+    const bySession = new Map<string, SetRow[]>()
     for (const s of sets) {
       if (s.kind !== 'work' || !sessions.has(s.sessionId)) continue
-      bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s])
+      const list = bySession.get(s.sessionId)
+      if (list) list.push(s)
+      else bySession.set(s.sessionId, [s])
     }
     return [...bySession.entries()]
       .map(([sid, list]) => ({
+        sessionId: sid,
         at: sessions.get(sid)?.startedAt ?? 0,
         sets: list.sort((a, b) => a.order - b.order),
       }))
       .sort((a, b) => a.at - b.at)
   }, [id])
 
-  if (!hasExercise(id))
+  const e = hasExercise(id) ? exercise(id) : null
+  const youth = plan?.modes.youth === true // no estimated 1RM for under-18s (ADR-010)
+  const curve = useMemo(() => {
+    if (!e) return null
+    const series = liftSeries(history ?? [], e.load, { noEstimate: youth })
+    const weight = series.metric === 'e1rm' || series.metric === 'kg'
+    const show = (y: number) => (weight ? toDisplayWeight(y, units) : y)
+    const flags = recordFlags(series.points.map((p) => show(p.y)))
+    const points = series.points.map((p, i) => ({
+      x: p.x,
+      y: show(p.y),
+      record: flags[i] === true,
+    }))
+    let best = points[0]
+    let bestAt = 0
+    points.forEach((p, i) => {
+      if (best && p.y > best.y) {
+        best = p
+        bestAt = i
+      }
+    })
+    return {
+      metric: series.metric,
+      weight,
+      points,
+      best,
+      bestSet: series.points[bestAt]?.from,
+      first: points[0],
+      records: new Set(series.points.filter((_, i) => flags[i]).map((p) => p.sessionId)),
+    }
+  }, [e, history, youth, units])
+
+  if (!e || !curve)
     return (
       <Screen label="Exercise not found">
         <Header
@@ -53,50 +110,19 @@ export function ExerciseDetail({ id }: { id: string }) {
         />
       </Screen>
     )
-  const e = exercise(id)
-  type Values = { kg: number | null; reps: number | null; sec: number | null }
-  const estimate = (s: Values) => e1rm(s.kg ?? 0, s.reps ?? 0)
-  // One measure per chart: estimated 1RM only if every session has a set it can be estimated
-  // from (1–10 reps); otherwise heaviest weight lifted for a rep, so high-rep sessions don't
-  // plot raw kg on an e1RM line.
-  // A weighted session with no completed rep (failed attempts saved as 0 reps) has nothing to
-  // plot: it is left out rather than drawn as a drop to zero.
-  const sessions = (history ?? []).filter(
-    (h) => e.load !== 'weight' || h.sets.some((x) => (x.reps ?? 0) >= 1),
-  )
-  const byE1rm =
-    e.load === 'weight' &&
-    plan?.modes.youth !== true && // no estimated 1RM for under-18s (ADR-010)
-    sessions.every((h) => h.sets.some((x) => estimate(x) !== null))
-  const metric = (s: Values) =>
-    e.load === 'time'
-      ? (s.sec ?? 0)
-      : e.load === 'reps'
-        ? (s.reps ?? 0)
-        : byE1rm
-          ? (estimate(s) ?? 0)
-          : (s.reps ?? 0) >= 1
-            ? (s.kg ?? 0)
-            : 0
-  const points = sessions.map((h) => ({
-    x: h.at,
-    y:
-      e.load === 'weight'
-        ? toDisplayWeight(Math.max(...h.sets.map(metric)), units)
-        : Math.max(...h.sets.map(metric)),
-  }))
-  const best = points.reduce((m, p) => Math.max(m, p.y), 0)
   const unitLabel =
-    e.load === 'time' ? 's' : e.load === 'reps' ? 'reps' : units === 'metric' ? 'kg' : 'lb'
+    curve.metric === 'sec'
+      ? 's'
+      : curve.metric === 'reps'
+        ? 'reps'
+        : units === 'metric'
+          ? 'kg'
+          : 'lb'
+  const { points, best, first, bestSet } = curve
+  const gain = points.length > 1 && best && first ? percentGain(first.y, best.y) : null
 
-  return (
-    <Screen label={e.name}>
-      <Header
-        title={e.name}
-        onBack={() => {
-          window.history.back()
-        }}
-      />
+  const demo = (
+    <>
       <div className={sheet.demo}>
         <ExerciseDemo
           exercise={e}
@@ -114,31 +140,55 @@ export function ExerciseDetail({ id }: { id: string }) {
       <p className={styles.sub}>
         {regionInfo(primaryRegion(e)).label} · {regionInfo(primaryRegion(e)).hint}
       </p>
-      {points.length > 0 ? (
-        <Card>
-          <Kicker>
-            {e.load === 'weight'
-              ? byE1rm
-                ? 'Best estimated 1RM per session'
-                : 'Heaviest weight per session'
-              : e.load === 'time'
-                ? 'Longest hold'
-                : 'Most reps'}
-          </Kicker>
-          <p className={styles.big}>
-            <span className="num">{`${String(Math.round(best * 10) / 10)} ${unitLabel}`}</span>
+    </>
+  )
+
+  return (
+    <Screen label={e.name}>
+      <Header
+        title={e.name}
+        onBack={() => {
+          window.history.back()
+        }}
+      />
+      {best ? (
+        <Card className={styles.curveCard}>
+          <Kicker>{KICKER[curve.metric]}</Kicker>
+          <div className={styles.curveHead}>
+            <p className={styles.big}>
+              <span className="num">{`${String(round1(best.y))} ${unitLabel}`}</span>
+            </p>
+            {gain !== null && gain > 0 ? (
+              <p className={styles.gain}>
+                <span className="num">+{gain}%</span> {GAIN[curve.metric]}
+                <span className={styles.gainSince}> since you started</span>
+              </p>
+            ) : null}
+          </div>
+          <p className={styles.trace}>
+            Best on {date(best.x)}
+            {curve.weight && bestSet
+              ? `, from ${String(toDisplayWeight(bestSet.kg ?? 0, units))} × ${String(bestSet.reps ?? 0)}`
+              : ''}
+            {points.length > 1 && first
+              ? ` · Shuru: ${String(round1(first.y))} ${unitLabel} on ${date(first.x)}`
+              : ''}
           </p>
           {points.length > 1 ? (
-            <LineChart
+            <StrengthChart
               points={points}
-              label={`${e.name} trend over ${String(points.length)} sessions`}
-              format={(y) => y.toFixed(e.load === 'weight' ? 1 : 0)}
+              unit={unitLabel}
+              decimals={curve.weight ? 1 : 0}
+              label={`${e.name}: ${KICKER[curve.metric]}, ${String(points.length)} sessions`}
+              now={now}
             />
           ) : (
             <p className={styles.sub}>One session so far. The trend appears after your next one.</p>
           )}
         </Card>
-      ) : (
+      ) : null}
+      {demo}
+      {best || history === undefined ? null : (
         <Empty title="Abhi tak nahi kiya">
           <p>Log this exercise once and its history starts here.</p>
         </Empty>
@@ -164,13 +214,16 @@ export function ExerciseDetail({ id }: { id: string }) {
               .reverse()
               .slice(0, 10)
               .map((h) => (
-                <li key={h.at} className={styles.row}>
+                <li key={h.sessionId} className={styles.row}>
                   <span className={styles.rowText}>
                     <span className={styles.rowName}>
                       {new Date(h.at).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                       })}
+                      {curve.records.has(h.sessionId) ? (
+                        <span className={styles.recordTag}> ★ record</span>
+                      ) : null}
                     </span>
                     <span className={`${styles.sub} num`}>
                       {h.sets

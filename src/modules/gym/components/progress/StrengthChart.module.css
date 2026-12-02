@@ -1,0 +1,167 @@
+/* Strength curve (ADR-030). Motion: the line is revealed by a scaleX on its clip (transform), the
+   markers pop in with transform + opacity. Reduced motion: the component adds no animation. */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ranges {
+  max-width: 260px;
+}
+.surface {
+  position: relative;
+  /* The value label lives above the plot, never on top of the line. */
+  padding-top: 52px;
+  border-radius: var(--radius-sm);
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.surface:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.grid {
+  stroke: var(--line-hair);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.tick,
+.axis {
+  fill: var(--text-3);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.axisEnd {
+  text-anchor: end;
+}
+.fillTop {
+  stop-color: var(--accent);
+  stop-opacity: 0.38;
+}
+.fillBottom {
+  stop-color: var(--accent);
+  stop-opacity: 0;
+}
+.glow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.22;
+  stroke-width: 8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.record {
+  fill: var(--gold);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+.last {
+  fill: var(--accent);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+.scrub line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.scrub circle {
+  fill: none;
+  stroke: var(--text-display);
+  stroke-width: 1.5;
+}
+
+.reveal {
+  transform-origin: 0 0;
+  animation: wipe 1000ms cubic-bezier(0.33, 0, 0.15, 1) both;
+}
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop var(--dur-pop) var(--ease-spring-pop) both;
+}
+@keyframes wipe {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 60%;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.tip[data-scrubbing] {
+  border-color: var(--text-3);
+}
+.tipValue {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+  font-variant-numeric: tabular-nums;
+}
+.tipDate {
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+.tipRecord {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--gold);
+}
+.hint {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
+/* Belt and braces: the OS setting stops any motion even before the component re-renders. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .reveal,
+  :root:not([data-motion='full']) .pop {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .reveal,
+:root[data-motion='reduced'] .pop {
+  animation: none;
+}

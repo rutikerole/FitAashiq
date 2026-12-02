@@ -1,0 +1,179 @@
+/* Ishq Calendar (ADR-030). One column = a 20 px day + a 4 px gap (PITCH in the component). */
+.calendar {
+  --cell: 20px;
+  --gap: 4px;
+  --months: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.frame {
+  display: flex;
+  gap: var(--space-1);
+}
+.weekdays {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  /* Rows line up with the grid: below the month labels and the focus-ring padding. */
+  padding-top: calc(var(--months) + 4px);
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  line-height: var(--cell);
+  text-align: center;
+  width: 14px;
+}
+.weekdays li {
+  height: var(--cell);
+}
+.scroller {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Room for the focus ring and today's outline, which sit outside a cell. */
+  padding: 0 4px 4px;
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+.months {
+  position: relative;
+  height: var(--months);
+}
+.month {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: max-content;
+  padding-top: 4px;
+}
+.row {
+  display: flex;
+  gap: var(--gap);
+}
+.cell {
+  flex: none;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 6px;
+  background: var(--heat-0);
+  cursor: default;
+  /* A focused day is scrolled clear of the tab bar (WCAG 2.4.11). */
+  scroll-margin: 24px 8px 112px;
+}
+.cell[data-heat='1'] {
+  background: var(--heat-1);
+}
+.cell[data-heat='2'] {
+  background: var(--heat-2);
+}
+.cell[data-heat='3'] {
+  background: var(--heat-3);
+}
+.cell[data-heat='4'] {
+  background: var(--heat-4);
+}
+.cell[data-heat='5'] {
+  background: var(--heat-5);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.cell:not([data-heat='0']) {
+  cursor: pointer;
+}
+/* A paused week (sick / injured / travel): soft stripes on its rest days, never a "missed" look. */
+.cell[data-paused][data-heat='0'],
+.swatch[data-paused] {
+  background: repeating-linear-gradient(135deg, var(--surface-4) 0 2px, var(--heat-0) 2px 5px);
+}
+.cell[data-future] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-hair);
+}
+.cell[data-today] {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3.5px var(--text-display);
+}
+.cell[data-today][data-heat='5'] {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3.5px var(--text-display),
+    0 0 12px var(--accent-glow);
+}
+.cell:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.caption {
+  min-height: 1.5em;
+  padding-left: calc(14px + var(--space-1) + 4px);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.open {
+  color: var(--accent-soft);
+  font-weight: var(--fw-semibold);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-left: calc(14px + var(--space-1) + 4px);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--heat-0);
+}
+.swatch[data-heat='1'] {
+  background: var(--heat-1);
+}
+.swatch[data-heat='2'] {
+  background: var(--heat-2);
+}
+.swatch[data-heat='3'] {
+  background: var(--heat-3);
+}
+.swatch[data-heat='4'] {
+  background: var(--heat-4);
+}
+.swatch[data-heat='5'] {
+  background: var(--heat-5);
+}
+.legendPause {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+@media (forced-colors: active) {
+  .cell {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
