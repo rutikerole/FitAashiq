@@ -1,0 +1,167 @@
+/* Records wall (ADR-030): trophies on a wall. Gold is for what was earned, so the top tile, the
+   ranks and the gains are gold. */
+.wall {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.heroItem {
+  grid-column: 1 / -1;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: var(--tap-hero);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-hair);
+  background: var(--surface-1);
+  box-shadow: var(--highlight-top);
+  color: var(--text-3);
+  text-decoration: none;
+}
+.tile:active {
+  background: var(--surface-2);
+}
+.tile[data-first] {
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border-color: rgb(255 182 39 / 0.35);
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgb(255 182 39 / 0.16), transparent 65%),
+    radial-gradient(70% 90% at 100% 100%, rgb(255 61 110 / 0.12), transparent 70%), var(--surface-1);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.rank {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-black);
+  color: var(--text-3);
+}
+.tile[data-first] .rank {
+  font-size: var(--fs-xl);
+  color: var(--gold);
+}
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-display);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+.tile[data-first] .name {
+  font-size: var(--fs-md);
+}
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  color: var(--text-2);
+}
+.n {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-display);
+  color: var(--text-display);
+  line-height: 1.15;
+}
+.tile[data-first] .n {
+  font-size: var(--fs-d2);
+  font-weight: var(--fw-black);
+}
+.tag {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+}
+.from {
+  flex-basis: 100%;
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+.tile[data-first] .from {
+  flex-basis: auto;
+  margin-left: var(--space-1);
+  font-size: var(--fs-sm);
+}
+.sparkWrap {
+  position: relative;
+  display: block;
+  margin-top: auto;
+}
+.spark {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.sparkLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.fillTop {
+  stop-color: var(--accent);
+  stop-opacity: 0.3;
+}
+.fillBottom {
+  stop-color: var(--accent);
+  stop-opacity: 0;
+}
+.dot,
+.dotBest {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+.dotBest {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold-glow);
+}
+.gain {
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
+  color: var(--text-3);
+}
+.gain[data-up] {
+  color: var(--gold-soft);
+}
+.pct {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--gold);
+}
+.since {
+  display: block;
+  color: var(--text-3);
+}
+.tile[data-first] .since {
+  display: inline;
+}
+.tile[data-first] .gain {
+  font-size: var(--fs-sm);
+}
+.tile[data-first] .pct {
+  font-size: var(--fs-lg);
+}
