@@ -387,3 +387,83 @@ test('records match the workout summary exactly, set for set (property)', () => 
     { numRuns: 400 },
   )
 })
+
+describe('each past week keeps the goal it had (a rebuilt plan takes nothing back)', () => {
+  /** `weeks` weeks of `perWeek` sessions on plan `planId`, from week `from`. */
+  function on(planId: string, from: number, weeks: number, perWeek: number) {
+    const out: HistorySession[] = []
+    for (let w = from; w < from + weeks; w++)
+      for (let d = 0; d < perWeek; d++) out.push(session(addDays(MON, w * 7 + d * 2), planId))
+    return out
+  }
+  const goals: Record<string, number> = { p2: 2, p3: 3, p4: 4 }
+  const planGoal = (id: string) => goals[id]
+
+  test('rebuilt from 3 to 4 days: 26 kept weeks stay kept, and the level stays Sagaai', () => {
+    const sessions = on('p3', 0, 26, 3)
+    const now = addDays(MON, 26 * 7)
+    const before = run({ sessions, goal: 3, planGoal, now })
+    const after = run({ sessions, goal: 4, planGoal, now })
+    expect(before.name).toBe('Sagaai')
+    expect(after).toMatchObject({ level: before.level, points: before.points })
+    expect(pts(after, 'week_goal')).toBe(26)
+    expect(pts(after, 'streak')).toBe(6)
+    // The sheet says why: those weeks were judged by the old plan's goal.
+    const how = after.breakdown.find((b) => b.id === 'week_goal')?.how
+    expect(how).toContain("26 weeks were kept on an earlier plan's lower goal.")
+    expect(before.breakdown.find((b) => b.id === 'week_goal')?.how).not.toContain('earlier plan')
+  })
+
+  test('weeks on the new plan need its goal; a mid-week rebuild takes the lower one', () => {
+    // Two weeks at 3 on the old plan, then one at 3 on the new 4-day plan: not kept.
+    const sessions = [...on('p3', 0, 2, 3), ...on('p4', 2, 1, 3)]
+    const r = run({ sessions, goal: 4, planGoal, now: addDays(MON, 20) })
+    expect(pts(r, 'week_goal')).toBe(2)
+    // Rebuilt on Wednesday: Monday's workout was on the 3-day plan, so 3 keep that week.
+    const mixed = [
+      session(MON, 'p3'),
+      session(addDays(MON, 2), 'p4'),
+      session(addDays(MON, 4), 'p4'),
+    ]
+    expect(
+      pts(run({ sessions: mixed, goal: 4, planGoal, now: addDays(MON, 5) }), 'week_goal'),
+    ).toBe(1)
+  })
+
+  test('rebuilt from 4 to 3 days: no kept week is lost, and the new goal still applies', () => {
+    const sessions = on('p4', 0, 12, 4)
+    const now = addDays(MON, 12 * 7)
+    const before = run({ sessions, goal: 4, planGoal, now })
+    const after = run({ sessions, goal: 3, planGoal, now })
+    expect(pts(after, 'week_goal')).toBe(12)
+    expect(after.points).toBeGreaterThanOrEqual(before.points)
+    // An earlier week is never judged above today's goal.
+    const three = run({ sessions: on('p4', 0, 4, 3), goal: 3, planGoal, now: addDays(MON, 28) })
+    expect(pts(three, 'week_goal')).toBe(4)
+  })
+
+  test('a weekly goal set in settings: never more than each week’s own plan asked', () => {
+    // Two weeks at 2 on a 2-day plan, then a 4-day plan with the goal set to 3 in settings.
+    const sessions = [...on('p2', 0, 2, 2), ...on('p4', 2, 2, 3)]
+    const r = run({ sessions, goal: 3, planGoal, now: addDays(MON, 27) })
+    expect(pts(r, 'week_goal')).toBe(4)
+    expect(r.breakdown.find((b) => b.id === 'week_goal')?.how).toContain(
+      "2 weeks were kept on an earlier plan's lower goal.",
+    )
+    // The goal raised from 2 to 3 on the same plan: its history isn't stored, so today's goal
+    // judges those weeks (the documented limit). Lowering it again brings them back.
+    const same = on('p4', 0, 3, 2)
+    expect(
+      pts(run({ sessions: same, goal: 3, planGoal, now: addDays(MON, 20) }), 'week_goal'),
+    ).toBe(0)
+    expect(
+      pts(run({ sessions: same, goal: 2, planGoal, now: addDays(MON, 20) }), 'week_goal'),
+    ).toBe(3)
+  })
+
+  test('a plan that is not known (deleted, or no plans given) is judged by today’s goal', () => {
+    const sessions = on('gone', 0, 2, 3)
+    expect(pts(run({ sessions, goal: 4, planGoal, now: addDays(MON, 14) }), 'week_goal')).toBe(0)
+    expect(pts(run({ sessions, goal: 3, now: addDays(MON, 14) }), 'week_goal')).toBe(2)
+  })
+})

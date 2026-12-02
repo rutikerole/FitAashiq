@@ -42,7 +42,7 @@ export const RULES: readonly Rule[] = [
     id: 'week_goal',
     each: 25,
     label: 'Hafte ka vaada poora',
-    how: 'Every week your weekly goal was met.',
+    how: "Every week your weekly goal was met. A past week is judged by its own plan's goal when that was lower, so a new plan never takes back a week you kept.",
   },
   {
     id: 'record',
@@ -98,8 +98,14 @@ export interface RishtaInput {
   sessions: readonly HistorySession[]
   /** Sets of any session; those of unfinished sessions and warm-ups are ignored. */
   sets: readonly HistorySet[]
-  /** Sessions per week that keep the streak (streakGoalFor). */
+  /** Sessions per week that keep the streak today (streakGoalFor). */
   goal: number
+  /**
+   * The default weekly goal of the plan a session was trained on (streakGoalFor(null, its days
+   * per week)), when that plan is known. A past week is judged by the lower of `goal` and its own
+   * plans' goals: what was earned stays earned when the plan is rebuilt (ADR-027).
+   */
+  planGoal?: WeekGoalOf
   /** Paused weeks as local-Monday keys: they never break a run (ADR-009). */
   paused: ReadonlySet<string>
   /** Plans trained in youth mode: no estimated-1RM records (ADR-010). */
@@ -238,9 +244,14 @@ class Bar {
   }
 }
 
+/** A plan's default weekly goal by its id; undefined when the plan is not known. */
+export type WeekGoalOf = (planId: string) => number | undefined
+
 export interface KeptWeek {
   /** Local Monday 00:00. */
   week: number
+  /** The goal this week was judged by: the lower of today's and its own plans' (at least 1). */
+  goal: number
   /** When the goal was met: the start of the week's goal-th workout. */
   at: number
   /** Kept weeks in a row up to and including this one. */
@@ -251,22 +262,26 @@ export interface KeptWeek {
  * Weeks whose sessions reached the goal, in order, with the run each one extends. Counted like
  * the streak's best run (ADR-009): a paused week that missed its goal is skipped, a missed one
  * ends the run, and the current week only counts once kept.
+ *
+ * Each week is judged by the goal that applied to it: the lower of today's `goal` and the
+ * default goal of every plan its sessions were trained on (`planGoal`). A rebuild to more days
+ * therefore never re-locks a week kept on the old plan, and a stricter goal never takes points
+ * away. Without `planGoal`, every week is judged by `goal`.
  */
 export function keptWeeks(
   sessions: readonly HistorySession[],
   goal: number,
   paused: ReadonlySet<string>,
   now: number,
+  planGoal?: WeekGoalOf,
 ): KeptWeek[] {
   const sorted = chronological(sessions)
-  const need = Math.max(1, goal)
-  const keptAt = new Map<number, number>()
-  const count = new Map<number, number>()
+  const byWeek = new Map<number, HistorySession[]>()
   for (const s of sorted) {
     const w = weekStart(s.startedAt)
-    const n = (count.get(w) ?? 0) + 1
-    count.set(w, n)
-    if (n === need) keptAt.set(w, s.startedAt)
+    const list = byWeek.get(w)
+    if (list) list.push(s)
+    else byWeek.set(w, [s])
   }
   const out: KeptWeek[] = []
   const first = sorted[0]
@@ -274,17 +289,21 @@ export function keptWeeks(
   const thisWeek = weekStart(now)
   let run = 0
   for (let w = weekStart(first.startedAt); w <= thisWeek; w = weekStart(addDays(w, 7))) {
-    const at = keptAt.get(w)
+    const list = byWeek.get(w) ?? []
+    let need = goal
+    for (const s of list) need = Math.min(need, planGoal?.(s.planId) ?? goal)
+    need = Math.max(1, need)
+    const at = list[need - 1]?.startedAt
     if (at !== undefined) {
       run += 1
-      out.push({ week: w, at, run })
+      out.push({ week: w, goal: need, at, run })
     } else if (w !== thisWeek && !paused.has(weekKey(w))) run = 0
   }
   return out
 }
 
-/** Everything earned, with when it was earned. */
-function earnings(input: RishtaInput): Earned[] {
+/** Everything earned, with when it was earned, and how many kept weeks had a lower goal. */
+function earnings(input: RishtaInput): { earned: Earned[]; easier: number } {
   const sessions = chronological(input.sessions)
   const earned: Earned[] = []
   const records = input.records ?? recordsBySession(sessions, input.sets, input.noEstimate)
@@ -297,18 +316,27 @@ function earnings(input: RishtaInput): Earned[] {
     if (prev && daysBetween(prev.startedAt, s.startedAt) >= COMEBACK_DAYS)
       earned.push({ rule: 'comeback', at: s.startedAt })
   })
-  for (const k of keptWeeks(sessions, input.goal, input.paused, input.now)) {
+  let easier = 0
+  for (const k of keptWeeks(sessions, input.goal, input.paused, input.now, input.planGoal)) {
     earned.push({ rule: 'week_goal', at: k.at })
     if (k.run % STREAK_EVERY === 0) earned.push({ rule: 'streak', at: k.at })
+    if (k.goal < Math.max(1, input.goal)) easier += 1
   }
-  return earned.sort((a, b) => a.at - b.at)
+  return { earned: earned.sort((a, b) => a.at - b.at), easier }
+}
+
+/** The weekly-goal rule's words, with how many of its weeks an earlier plan's goal judged. */
+function weekGoalHow(how: string, easier: number): string {
+  if (easier === 0) return how
+  const weeks = easier === 1 ? '1 week was' : `${String(easier)} weeks were`
+  return `${how} ${weeks} kept on an earlier plan's lower goal.`
 }
 
 const each = new Map(RULES.map((r) => [r.id, r.each]))
 
 /** The Rishta: level, points, what is left, and exactly where every point came from. */
 export function rishta(input: RishtaInput): Rishta {
-  const earned = earnings(input)
+  const { earned, easier } = earnings(input)
   const counts = new Map<RuleId, number>()
   const reachedAt: (number | null)[] = LEVELS.map(() => null)
   let points = 0
@@ -331,7 +359,8 @@ export function rishta(input: RishtaInput): Rishta {
     progress: next ? (points - cur.min) / (next.min - cur.min) : 1,
     breakdown: RULES.map((r) => {
       const n = counts.get(r.id) ?? 0
-      return { ...r, count: n, points: n * r.each }
+      const how = r.id === 'week_goal' ? weekGoalHow(r.how, easier) : r.how
+      return { ...r, how, count: n, points: n * r.each }
     }),
     reachedAt,
   }

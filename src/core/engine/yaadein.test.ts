@@ -307,3 +307,20 @@ describe('wisdom', () => {
     expect(unlocked(badges({ sessions: [...s, home] }), 'ghar-ka-pyaar')).toBe(home.startedAt)
   })
 })
+
+describe('a rebuilt plan re-locks nothing', () => {
+  test('26 weeks at 3 on a 3-day plan, rebuilt to 4 days: every week badge stays', () => {
+    const s = Array.from({ length: 26 * 3 }, (_, i) =>
+      session(addDays(MON, Math.floor(i / 3) * 7 + (i % 3) * 2), { planId: 'p3' }),
+    )
+    const now = addDays(MON, 26 * 7)
+    const planGoal = (id: string) => (id === 'p3' ? 3 : 4)
+    const before = badges({ sessions: s, goal: 3, planGoal, now })
+    const after = badges({ sessions: s, goal: 4, planGoal, now })
+    for (const id of ['vaada-nibhaya', 'mahina-saath', 'teen-mahine'] as const) {
+      expect(unlocked(before, id)).not.toBeNull()
+      expect(unlocked(after, id)).toBe(unlocked(before, id))
+      expect(after.get(id)?.progress).toEqual(before.get(id)?.progress)
+    }
+  })
+})

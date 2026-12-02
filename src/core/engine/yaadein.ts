@@ -4,7 +4,13 @@ import { region } from '../data/regions.ts'
 import { daysBetween } from '../dates.ts'
 import type { MuscleGroup, Sex } from '../types.ts'
 import { exercise, hasExercise, primaryRegion } from './candidates.ts'
-import { COMEBACK_DAYS, keptWeeks, type HistorySession, type HistorySet } from './rishta.ts'
+import {
+  COMEBACK_DAYS,
+  keptWeeks,
+  type HistorySession,
+  type HistorySet,
+  type WeekGoalOf,
+} from './rishta.ts'
 
 export interface YaadeinSession extends HistorySession {
   deload: boolean
@@ -17,7 +23,10 @@ export interface YaadeinInput {
   sets: readonly HistorySet[]
   /** recordsBySession for these sessions and sets. */
   records: ReadonlyMap<string, readonly string[]>
+  /** Today's weekly goal (streakGoalFor). */
   goal: number
+  /** Each plan's default weekly goal: past weeks are judged by theirs when lower (keptWeeks). */
+  planGoal?: WeekGoalOf
   paused: ReadonlySet<string>
   sex: Sex
   /** The person trains without a gym (a home or bodyweight plan): every workout is at home. */
@@ -153,7 +162,7 @@ export function yaadein(input: YaadeinInput): Badge[] {
     if (rain === null && inMonth >= RECORDS_IN_A_MONTH) rain = when
   }
 
-  const kept = keptWeeks(sessions, input.goal, input.paused, input.now)
+  const kept = keptWeeks(sessions, input.goal, input.paused, input.now, input.planGoal)
   const bestRun = kept.reduce((m, k) => Math.max(m, k.run), 0)
   const runOf = (n: number) => kept.find((k) => k.run >= n)?.at ?? null
   const start = sessions[0]?.startedAt

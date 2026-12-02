@@ -102,6 +102,23 @@ describe('the Rishta meter on Home', () => {
     expect(now.textContent).toContain('Pehli Date')
     expect(within(sheet).getByText('120 pyaar')).toBeTruthy() // Dating, still to come
   })
+  test('a plan rebuilt to more days takes back no kept week, and the sheet says why', async () => {
+    // Last week: three workouts on the 3-day plan, its goal kept. Then rebuilt to 4 days.
+    const monday = new Date()
+    monday.setHours(10, 0, 0, 0)
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7)
+    const [first] = await seed(
+      [0, 1, 2].map((k) => (Date.now() - (monday.getTime() + k * DAY)) / DAY),
+    )
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', age: 30, daysPerWeek: 4 }))
+    seen(7, first)
+    render(<App />)
+    fireEvent.click(await meter())
+    const sheet = await screen.findByRole('dialog', { name: 'Rishta ka hisaab' })
+    const row = within(sheet).getByRole('row', { name: /Hafte ka vaada poora/ })
+    expect(row.textContent).toContain('1 × 25')
+    expect(row.textContent).toContain("1 week was kept on an earlier plan's lower goal.")
+  })
 })
 
 describe('the history read', () => {

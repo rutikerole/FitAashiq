@@ -370,6 +370,8 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
 - **Rules.** Each rule is listed, with its count, in the breakdown ("Rishta ka hisaab"):
   - +10 for every finished workout. The weekly goal and the streak count workouts the same way.
   - +25 for every week the weekly goal was met. This uses the streak's goal (`streakGoalFor`), and the current week counts once it is met.
+    - **Each week keeps the goal it had.** What was earned stays earned, and stays explainable. A week is judged by the lower of today's goal (`streakGoalFor(settings.streakGoal, plan.daysPerWeek)`) and the default goal of each plan its sessions were trained on (`streakGoalFor(null, thatPlan.daysPerWeek)`; sessions carry `planId`, and plans are kept). A rebuild from 3 to 4 days therefore takes back no kept week: 26 weeks at 3 a week stay Sagaai, and Vaada Nibhaya, Mahina Bhar Saath and Teen Mahine stay unlocked (they once fell to Committed and re-locked). A rebuild to fewer days lowers the bar for every week, so it never takes points away either. A week rebuilt mid-way takes its lowest plan goal. A plan that is no longer stored falls back to today's goal.
+    - The sheet says so: the rule's line explains it, and adds "N weeks were kept on an earlier plan's lower goal" when any were.
   - +15 for every new record, at most 2 a workout. A record is exactly what each workout summary lists under "Naye records": per exercise, against the working sets of other finished sessions logged before it started, with no estimated 1RM on youth plans. `recordsBySession` does this in one pass, with a per-weight summary of the bar to beat. A property test checks it against `detectPR` over the full list of earlier sets, and it caught the clock-changed-mid-workout case.
   - +20 for every workout after a gap of 14 days or more ("Wapsi"). It is a warm welcome back, not an incentive: two weeks off loses far more than it earns.
   - +50 for every 4 weeks in a row with the goal met. Runs are counted like the streak's best run (ADR-009): a paused week that missed its goal is skipped, not a break.
@@ -434,7 +436,8 @@ Where `localStorage` throws (some private modes), both are remembered in memory 
 
 **Consequences and limits.**
 
-- Points use today's weekly goal for every past week, as the streak does. A goal changed later re-scores old weeks.
+- **Weekly goal history.** Points and badges judge each past week by the lower of today's goal and its own plan's default goal (above), so a plan rebuild never takes anything back. The weekly goal chosen in settings (`settings.streakGoal`) has no stored history, so for it the rule can only be "never above today's choice, never above that week's plan": lowering it never takes points away, but raising it re-judges earlier weeks on the same plan against the new goal (tested, as the documented limit). Storing a goal history would need a settings change and a backup-schema change; it was judged not worth it for a goal the app only lets go below the plan's days.
+- The streak card keeps v1's behaviour (ADR-009): it judges every past week by today's goal. So after a rebuild to more days, the streak can read lower than the Rishta's kept weeks. The two answer different questions: the streak is "am I keeping today's promise", the Rishta is "what have I earned".
 - Badges and letters judge by local time. A workout logged while travelling counts at the hour it was on the phone.
 - The ceremony auto-dismisses (like a PR's), which helps a hands-free gym and the existing e2e and screens specs. A screenshot can be retaken from the sheet's replay.
 

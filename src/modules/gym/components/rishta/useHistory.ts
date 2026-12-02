@@ -62,7 +62,7 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
       newest?.id ?? '',
       newest?.doneAt ?? 0,
       flags.map((f) => `${weekOf(f)}:${f.reason}`),
-      plans.map((p) => `${p.id}:${String(p.modes.youth)}`),
+      plans.map((p) => `${p.id}:${String(p.modes.youth)}:${String(p.daysPerWeek)}`),
       sessions.map((s) => `${s.id}:${String(s.startedAt)}:${String(s.deload)}:${s.atHome ?? ''}`),
     ])
     if (last?.key === key) return last.value
@@ -73,17 +73,20 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
     // Judged by the plan each session was trained on, as its summary does (ADR-010).
     const youth = new Map(plans.map((p) => [p.id, p.modes.youth]))
     const noEstimate = (planId: string) => youth.get(planId) ?? youthNow
+    // Each past week keeps the goal its own plan gave it, when lower than today's (ADR-027).
+    const planGoals = new Map(plans.map((p) => [p.id, streakGoalFor(null, p.daysPerWeek)]))
+    const planGoal = (planId: string) => planGoals.get(planId)
     const records = recordsBySession(sessions, sets, noEstimate)
     await breathe()
     const since = sessions.reduce<number | null>(
       (min, s) => (min === null || s.startedAt < min ? s.startedAt : min),
       null,
     )
-    const r = rishta({ sessions, sets, goal, paused, noEstimate, now, records })
+    const r = rishta({ sessions, sets, goal, planGoal, paused, noEstimate, now, records })
     await breathe()
     const value: History = {
       rishta: r,
-      badges: yaadein({ sessions, sets, records, goal, paused, sex, homeKit, now }),
+      badges: yaadein({ sessions, sets, records, goal, planGoal, paused, sex, homeKit, now }),
       facts: letterFacts(sessions, sets, records, now),
       since,
       pausedNow: paused.has(weekKey(now)),
