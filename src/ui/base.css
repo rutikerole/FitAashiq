@@ -71,9 +71,10 @@ svg {
   display: block;
 }
 
+/* Keyboard focus: a gold ring that follows each control's own corners, held clear of it. */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -111,4 +112,118 @@ svg {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Screen transitions (ADR-031). The router starts a view transition and marks its kind on
+   <html data-nav>; only the root snapshot moves, by transform and opacity, for at most 220 ms.
+   The tab bar is its own layer and stays put while its pill slides. No transition is started
+   under reduced motion; these rules are the backstop. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+:root[data-nav='push']::view-transition-old(root) {
+  animation-name: vt-behind-left;
+}
+:root[data-nav='push']::view-transition-new(root) {
+  animation-name: vt-in-right;
+}
+:root[data-nav='pop']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: vt-out-right;
+}
+:root[data-nav='pop']::view-transition-new(root) {
+  animation-name: vt-behind-in-left;
+}
+:root[data-nav^='tab']::view-transition-old(root),
+:root[data-nav^='tab']::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+:root[data-nav^='tab']::view-transition-old(root) {
+  animation-name: vt-hold;
+}
+:root[data-nav='tab-fwd']::view-transition-new(root) {
+  animation-name: vt-tab-in-right;
+}
+:root[data-nav='tab-back']::view-transition-new(root) {
+  animation-name: vt-tab-in-left;
+}
+::view-transition-group(tabbar),
+::view-transition-new(tabbar) {
+  animation: none;
+}
+::view-transition-old(tabbar) {
+  display: none;
+}
+/* The bar leaving (into a workout) or arriving (back from one) fades with the screen. */
+::view-transition-old(tabbar):only-child {
+  display: block;
+  animation: vt-fade-out 160ms var(--ease-out) both;
+}
+::view-transition-new(tabbar):only-child {
+  animation: vt-fade-in 220ms var(--ease-out) both;
+}
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(32%);
+  }
+}
+@keyframes vt-behind-left {
+  to {
+    transform: translateX(-12%);
+  }
+}
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(32%);
+  }
+}
+@keyframes vt-behind-in-left {
+  from {
+    transform: translateX(-12%);
+  }
+}
+@keyframes vt-tab-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(6%);
+  }
+}
+@keyframes vt-tab-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
+}
+@keyframes vt-hold {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full'])::view-transition-group(*),
+  :root:not([data-motion='full'])::view-transition-old(*),
+  :root:not([data-motion='full'])::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+  animation: none !important;
 }
