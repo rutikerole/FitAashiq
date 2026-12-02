@@ -171,3 +171,57 @@ export function buildCalendar({
     bestRun: streak({ sessions: starts, goal, paused, now }).best,
   }
 }
+
+export type CalendarCell = { col: number; row: number }
+
+/**
+ * Where a navigation key moves the calendar's focus from `from` (ADR-030). Arrows move by day
+ * (up/down, crossing week boundaries) and by week (left/right); Home/End go to the ends of a row
+ * (with Ctrl, to the ends of the grid); PageUp/PageDown move four weeks. Nothing lands on a day
+ * still to come (it clamps to today), and at the grid's two ends a key holds still rather than
+ * wrapping. Returns null for a key that is not navigation.
+ */
+export function calendarStep(
+  model: CalendarModel,
+  from: CalendarCell,
+  key: string,
+  ctrl = false,
+): CalendarCell | null {
+  const { col, row } = from
+  const last = model.weeks.length - 1
+  let next: CalendarCell
+  switch (key) {
+    case 'ArrowRight':
+      next = { col: Math.min(last, col + 1), row }
+      break
+    case 'ArrowLeft':
+      next = { col: Math.max(0, col - 1), row }
+      break
+    case 'ArrowDown':
+      if (row < 6) next = { col, row: row + 1 }
+      else if (col < last) next = { col: col + 1, row: 0 }
+      else next = from
+      break
+    case 'ArrowUp':
+      if (row > 0) next = { col, row: row - 1 }
+      else if (col > 0) next = { col: col - 1, row: 6 }
+      else next = from
+      break
+    case 'Home':
+      next = ctrl ? { col: 0, row: 0 } : { col: 0, row }
+      break
+    case 'End':
+      next = ctrl ? model.today : { col: last, row }
+      break
+    case 'PageUp':
+      next = { col: Math.max(0, col - 4), row }
+      break
+    case 'PageDown':
+      next = { col: Math.min(last, col + 4), row }
+      break
+    default:
+      return null
+  }
+  const day = model.weeks[next.col]?.days[next.row]
+  return day && !day.future ? next : model.today
+}

@@ -7,7 +7,12 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { MONTHS, type CalendarDay, type CalendarModel } from '../../../../core/stats/calendar.ts'
+import {
+  calendarStep,
+  MONTHS,
+  type CalendarDay,
+  type CalendarModel,
+} from '../../../../core/stats/calendar.ts'
 import styles from './IshqCalendar.module.css'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -86,62 +91,23 @@ export const IshqCalendar = memo(function IshqCalendar({
     if (el) el.scrollLeft = el.scrollWidth
   }, [])
 
-  const cols = model.weeks.length
   const dayAt = (col: number, row: number) => model.weeks[col]?.days[row]
-  const usable = (col: number, row: number) => {
-    const d = dayAt(col, row)
-    return d !== undefined && !d.future
-  }
-
-  const move = (col: number, row: number) => {
-    // Never onto a day still to come: clamp to today.
-    if (!usable(col, row)) ({ col, row } = model.today)
-    setActive({ col, row })
-    grid.current
-      ?.querySelector<HTMLElement>(`[data-c="${String(col)}"][data-r="${String(row)}"]`)
-      ?.focus()
-  }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const { col, row } = active
-    let next: { col: number; row: number }
-    switch (e.key) {
-      case 'ArrowRight':
-        next = { col: Math.min(cols - 1, col + 1), row }
-        break
-      case 'ArrowLeft':
-        next = { col: Math.max(0, col - 1), row }
-        break
-      case 'ArrowDown':
-        next = row < 6 ? { col, row: row + 1 } : { col: Math.min(cols - 1, col + 1), row: 0 }
-        break
-      case 'ArrowUp':
-        next = row > 0 ? { col, row: row - 1 } : { col: Math.max(0, col - 1), row: 6 }
-        break
-      case 'Home':
-        next = e.ctrlKey ? { col: 0, row: 0 } : { col: 0, row }
-        break
-      case 'End':
-        next = e.ctrlKey ? model.today : { col: cols - 1, row }
-        break
-      case 'PageUp':
-        next = { col: Math.max(0, col - 4), row }
-        break
-      case 'PageDown':
-        next = { col: Math.min(cols - 1, col + 4), row }
-        break
-      case 'Enter':
-      case ' ': {
-        const open = dayAt(col, row)?.open
-        e.preventDefault()
-        if (open) onOpen(open)
-        return
-      }
-      default:
-        return
+    if (e.key === 'Enter' || e.key === ' ') {
+      const open = dayAt(col, row)?.open
+      e.preventDefault()
+      if (open) onOpen(open)
+      return
     }
+    const next = calendarStep(model, active, e.key, e.ctrlKey)
+    if (!next) return
     e.preventDefault()
-    move(next.col, next.row)
+    setActive(next)
+    grid.current
+      ?.querySelector<HTMLElement>(`[data-c="${String(next.col)}"][data-r="${String(next.row)}"]`)
+      ?.focus()
   }
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
