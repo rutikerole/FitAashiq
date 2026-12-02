@@ -105,6 +105,8 @@ const settingsSchema = v.strictObject({
   activePlanId: v.nullable(id),
   lastBackupAt: v.nullable(ts),
   persistAsked: v.boolean(),
+  // Optional: backups made before the voice coach existed have no such field (ADR-003).
+  voice: v.optional(v.boolean()),
 })
 
 const REASONS = [

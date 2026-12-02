@@ -1,0 +1,174 @@
+/* Hearts rising from "Set done": anticipation (they swell), pop, then drift up and fade. */
+.hearts {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.heart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -12px 0 0 -12px;
+  fill: var(--accent);
+  opacity: 0;
+  animation: float 950ms var(--ease-out) both;
+}
+.soft {
+  fill: var(--accent-soft);
+}
+@keyframes float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.3), calc(var(--rise) * 0.25)) scale(1.15)
+      rotate(var(--rot));
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--rise)) scale(0.85) rotate(var(--rot));
+  }
+}
+
+/* "Naya tu jeeta": a pink pill that pops above the set panel with a ring of sparks. */
+.nayaTu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--space-3));
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: hold 2600ms linear both;
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 4px rgb(255 61 110 / 0.18),
+    0 10px 32px -6px var(--accent-glow);
+  animation: chipPop var(--dur-pop) var(--ease-spring-pop) both;
+}
+.chip svg {
+  fill: var(--text-on-accent);
+  animation: lubdub 900ms var(--ease-standard) 300ms 2;
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: var(--fw-black);
+  font-size: var(--fs-md);
+  letter-spacing: -0.01em;
+}
+.gain {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.16);
+}
+.rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.ray {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  opacity: 0;
+  animation: spark 820ms var(--ease-out) 60ms both;
+}
+.ray:nth-child(odd) {
+  width: 5px;
+  height: 5px;
+  left: -2.5px;
+  top: -2.5px;
+  background: var(--text-display);
+}
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--deg)) translateX(36px) scale(1);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--deg)) translateX(120px) scale(0.5);
+  }
+}
+@keyframes chipPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lubdub {
+  0%,
+  45%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.3);
+  }
+  30% {
+    transform: scale(1.1);
+  }
+}
+@keyframes hold {
+  0%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no flying hearts or sparks; the pill simply shows, then fades. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .hearts,
+  :root:not([data-motion='full']) .rays {
+    display: none;
+  }
+  :root:not([data-motion='full']) .chip,
+  :root:not([data-motion='full']) .chip svg {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .hearts,
+:root[data-motion='reduced'] .rays {
+  display: none;
+}
+:root[data-motion='reduced'] .chip,
+:root[data-motion='reduced'] .chip svg {
+  animation: none;
+}

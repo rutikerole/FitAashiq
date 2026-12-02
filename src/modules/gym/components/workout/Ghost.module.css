@@ -1,0 +1,94 @@
+/* Last time's you: one quiet, fixed-height line above the steppers. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 48px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(120% 140% at 0% 50%, rgb(237 234 228 / 0.06), transparent 60%), var(--surface-2);
+  border: 1px dashed var(--line-soft);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+}
+.glyph {
+  flex: none;
+  fill: rgb(237 234 228 / 0.1);
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.glyph circle {
+  fill: var(--text-2);
+  stroke: none;
+}
+.was {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.who {
+  font-size: 0.6875rem;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-weight: var(--fw-semibold);
+}
+.value {
+  color: var(--text-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.note {
+  flex: 1;
+  min-width: 0;
+}
+.delta {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  min-width: 0;
+}
+.main {
+  color: var(--text-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.sub {
+  color: var(--text-3);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+/* Ahead of the ghost: the line warms to pink and the gain pops. */
+.ahead {
+  border-style: solid;
+  border-color: var(--accent);
+  background:
+    radial-gradient(120% 160% at 100% 50%, rgb(255 61 110 / 0.22), transparent 65%),
+    var(--surface-2);
+}
+.ahead .glyph {
+  stroke: var(--accent-soft);
+  fill: rgb(255 61 110 / 0.16);
+}
+.ahead .glyph circle {
+  fill: var(--accent-soft);
+}
+.ahead .main {
+  color: var(--accent-soft);
+}
+.ahead .delta {
+  animation: nudge var(--dur-pop) var(--ease-spring-pop);
+}
+@keyframes nudge {
+  from {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+}

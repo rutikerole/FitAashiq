@@ -1,0 +1,155 @@
+.saans {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.glow,
+.breathe,
+.pulse {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* A soft pink light that fills on the in-breath and fades on the out-breath. */
+.glow {
+  inset: -26%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 61 110 / 0.38) 0%,
+    rgb(255 61 110 / 0.12) 42%,
+    transparent 68%
+  );
+  animation: glow var(--breath) ease-in-out var(--breath-delay) infinite;
+  pointer-events: none;
+}
+.breathe {
+  animation: breathe var(--breath) ease-in-out var(--breath-delay) infinite;
+}
+.centre {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.clock {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-display);
+  color: var(--text-display);
+}
+.label {
+  margin-top: 5px;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: var(--fw-semibold);
+  color: var(--accent-soft);
+}
+
+/* In for 4 s (0–40 %), out for 6 s (40–100 %): src/core/breath.ts. */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.84);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.78);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The last 3 seconds: the breath holds and the ring beats, lub-dub, once a second. */
+.beat .breathe,
+.beat .glow {
+  animation-play-state: paused;
+}
+.beat .pulse {
+  animation: heartbeat 1s var(--ease-standard) infinite;
+}
+.beat .label {
+  color: var(--text-display);
+}
+@keyframes heartbeat {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.12);
+  }
+  28% {
+    transform: scale(1.04);
+  }
+}
+
+/* Overtime: gold, and a slower beat (the old ring's "beat"). */
+.over .breathe,
+.over .glow {
+  animation: none;
+}
+.over .glow {
+  opacity: 0.8;
+  background: radial-gradient(
+    circle,
+    rgb(255 182 39 / 0.3) 0%,
+    rgb(255 182 39 / 0.08) 45%,
+    transparent 68%
+  );
+}
+.over .pulse {
+  animation: overtime 1.4s var(--ease-standard) infinite;
+}
+.over .label {
+  color: var(--gold);
+}
+@keyframes overtime {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.05);
+  }
+  22% {
+    transform: scale(1.02);
+  }
+}
+
+/* Reduced motion: a still ring; the countdown and the breath's words still guide. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .glow,
+  :root:not([data-motion='full']) .breathe,
+  :root:not([data-motion='full']) .pulse {
+    animation: none;
+  }
+  :root:not([data-motion='full']) .glow {
+    opacity: 0.6;
+  }
+}
+:root[data-motion='reduced'] .glow,
+:root[data-motion='reduced'] .breathe,
+:root[data-motion='reduced'] .pulse {
+  animation: none;
+}
+:root[data-motion='reduced'] .glow {
+  opacity: 0.6;
+}

@@ -152,6 +152,85 @@
   flex: 1;
   font-weight: var(--fw-semibold);
 }
+/* Purana Tu vs Naya Tu (ADR-028): last time's numbers beside today's plan... */
+.ghostWas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.ghostWas svg {
+  fill: rgb(237 234 228 / 0.08);
+  stroke: var(--text-3);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.ghostWas svg circle {
+  fill: var(--text-3);
+  stroke: none;
+}
+/* ...and a set that beat them glows for the rest of the day. */
+.setBeat {
+  position: relative;
+  background: rgb(255 61 110 / 0.12);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 18px -6px var(--accent-glow);
+}
+.beatTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+}
+.beatTag svg {
+  fill: currentColor;
+}
+/* A set logged just now stamps in: big, then pressed into place. */
+.setStamp .setVal,
+.setStamp .beatTag {
+  animation: stamp 420ms var(--ease-spring-pop) both;
+}
+.setStamp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 700ms var(--ease-out);
+}
+.setStamp {
+  position: relative;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(calc(1 + 0.45 * var(--motion-distance)));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.97);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes flash {
+  0% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .rir {
   color: var(--text-3);
   font-size: var(--fs-label);
@@ -228,11 +307,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.plates {
+.calibrate {
   text-align: center;
   color: var(--text-3);
   font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
+}
+.doneWrap {
+  position: relative;
 }
 .restPanel {
   padding-bottom: var(--space-3);
@@ -243,19 +324,25 @@
   font-family: var(--font-love);
   font-style: italic;
   font-size: var(--fs-lg);
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--text-display);
 }
 .restRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
-.restText {
+.restSide {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  gap: var(--space-2);
+}
+.restControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .adjust {
   width: var(--tap);
@@ -270,31 +357,12 @@
   transform: scale(0.94);
 }
 .skip {
+  flex: 1;
   min-height: var(--tap);
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--surface-3);
   font-weight: var(--fw-semibold);
-}
-.ring {
-  flex: none;
-  width: 56px;
-  height: 56px;
-}
-.ringOver {
-  animation: beat 1.4s var(--ease-standard) infinite;
-}
-.clock {
-  font-family: var(--font-display);
-  font-size: var(--fs-d1);
-  font-weight: var(--fw-bold);
-  color: var(--text-display);
-}
-.ringLabel {
-  font-size: var(--fs-label);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--text-3);
 }
 .next {
   text-align: center;
@@ -359,28 +427,22 @@
     transform: scale(0.4);
   }
 }
-@keyframes beat {
-  0%,
-  30%,
-  100% {
-    transform: scale(1);
-  }
-  12% {
-    transform: scale(1.05);
-  }
-  22% {
-    transform: scale(1.02);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) .ringOver {
+  :root:not([data-motion='full']) .setStamp::after {
     animation: none;
   }
 }
-:root[data-motion='reduced'] .ringOver {
+:root[data-motion='reduced'] .setStamp::after {
   animation: none;
 }
 
+/* Most phones: while resting, the breathing ring takes the barbell's room (the bar is already
+   loaded from the set before; it comes back when the rest ends). */
+@media (max-height: 760px) {
+  .dockResting .plates {
+    display: none;
+  }
+}
 /* Short phones: keep the list visible while resting by trimming the dock's extras. */
 @media (max-height: 700px) {
   .dockResting .restLine,

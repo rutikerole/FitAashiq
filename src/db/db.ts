@@ -30,6 +30,11 @@ export interface SettingsRow {
   activePlanId: string | null
   lastBackupAt: number | null
   persistAsked: boolean
+  /**
+   * Voice coach: says the next set when rest ends (ADR-028). Off by default and separate from
+   * `sound`. Absent on rows saved before it existed, which read as off.
+   */
+  voice?: boolean
 }
 
 export const DEFAULT_SETTINGS: SettingsRow = {
@@ -43,6 +48,7 @@ export const DEFAULT_SETTINGS: SettingsRow = {
   activePlanId: null,
   lastBackupAt: null,
   persistAsked: false,
+  voice: false,
 }
 
 export type PlanRow = Plan

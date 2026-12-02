@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { haptic } from '../../platform/haptics.ts'
 import { Button } from './Button.tsx'
 import { Icon } from './Icon.tsx'
@@ -63,8 +63,7 @@ function Pad({
 }) {
   const [text, setText] = useState('')
   const shown = text === '' ? (initial === null ? '0' : String(initial)) : text
-  const press = (k: string) => {
-    haptic('tap')
+  const apply = (k: string) => {
     setText((t) => {
       if (k === '⌫') return t.slice(0, -1)
       if (k === '.') return !decimals || t.includes('.') ? t : `${t || '0'}.`
@@ -74,9 +73,45 @@ function Pad({
       return next
     })
   }
+  const press = (k: string) => {
+    haptic('tap')
+    apply(k)
+  }
+  // A hardware keyboard types straight in: digits, a decimal point (or comma), Backspace, and
+  // Enter for Done. Enter on one of the pad's own keys stays that key's press; anywhere else (the
+  // sheet's close button gets focus when it opens) it is Done, so typed digits are never lost.
+  // Esc still closes without saving.
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const k = /^[0-9]$/.test(e.key)
+        ? e.key
+        : e.key === '.' || e.key === ','
+          ? '.'
+          : e.key === 'Backspace' || e.key === 'Delete'
+            ? '⌫'
+            : null
+      if (k !== null) {
+        e.preventDefault()
+        apply(k)
+      } else if (
+        e.key === 'Enter' &&
+        !e.repeat &&
+        !(e.target instanceof HTMLButtonElement && root.current?.contains(e.target))
+      ) {
+        e.preventDefault()
+        onDone(Number(shown))
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+    }
+  })
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', decimals ? '.' : '', '0', '⌫']
   return (
-    <div>
+    <div ref={root}>
       <p className={styles.display} aria-live="polite">
         <span className={styles.value}>{shown}</span>
         <span className={styles.unit}>{unit}</span>
