@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import {
+  LETTER_PREFIX,
+  SEEN_KEY,
+  dismissLetter,
+  letterDismissed,
+  markSeen,
+  seenLevel,
+} from './seen.ts'
+
+beforeEach(() => {
+  localStorage.clear()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+test('nothing celebrated yet is level 1', () => {
+  expect(seenLevel(123)).toBe(1)
+})
+
+test('the level is remembered for the history it was reached in, and only that one', () => {
+  markSeen(4, 1000)
+  expect(localStorage.getItem(SEEN_KEY)).toBe(JSON.stringify({ level: 4, since: 1000 }))
+  expect(seenLevel(1000)).toBe(4)
+  expect(seenLevel(2000)).toBe(1) // everything deleted, or another backup: a new journey
+  expect(seenLevel(null)).toBe(1)
+})
+
+test('a damaged value counts as nothing seen', () => {
+  localStorage.setItem(SEEN_KEY, '{not json')
+  expect(seenLevel(1)).toBe(1)
+  localStorage.setItem(SEEN_KEY, JSON.stringify({ level: 'four', since: 1 }))
+  expect(seenLevel(1)).toBe(1)
+})
+
+test('blocked storage: remembered for this page instead, so nothing repeats on every visit', () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  expect(seenLevel(7)).toBe(1)
+  markSeen(3, 7)
+  expect(seenLevel(7)).toBe(3)
+  expect(letterDismissed('2026-01-05')).toBe(false)
+  dismissLetter('2026-01-05')
+  expect(letterDismissed('2026-01-05')).toBe(true)
+  dismissLetter('2026-01-12') // a new week: the old one is forgotten
+  expect(letterDismissed('2026-01-05')).toBe(false)
+  expect(letterDismissed('2026-01-12')).toBe(true)
+})
+
+test('working storage is the truth: clearing it brings the letter back', () => {
+  dismissLetter('2026-01-05')
+  expect(letterDismissed('2026-01-05')).toBe(true)
+  localStorage.clear()
+  expect(letterDismissed('2026-01-05')).toBe(false)
+})
+
+test("dismissing a week's letter forgets older weeks, and touches nothing else", () => {
+  localStorage.setItem(`${LETTER_PREFIX}2025-12-29`, '1')
+  localStorage.setItem(`${LETTER_PREFIX}2025-12-22`, '1')
+  localStorage.setItem('fa:other', 'keep')
+  markSeen(2, 5)
+  dismissLetter('2026-01-05')
+  expect(letterDismissed('2026-01-05')).toBe(true)
+  expect(letterDismissed('2025-12-29')).toBe(false)
+  expect(letterDismissed('2025-12-22')).toBe(false)
+  expect(localStorage.getItem('fa:other')).toBe('keep')
+  expect(seenLevel(5)).toBe(2)
+})

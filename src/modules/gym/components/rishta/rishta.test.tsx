@@ -1,0 +1,310 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { App } from '../../../../app/App.tsx'
+import { screenOf } from '../../../../app/router.ts'
+import { weekKey } from '../../../../core/dates.ts'
+import { makeProfile } from '../../../../core/test/fixtures.ts'
+import { db } from '../../../../db/db.ts'
+import {
+  deleteAllData,
+  finishSession,
+  saveProfileAndPlan,
+  startSession,
+} from '../../../../db/repo.ts'
+import { rishta } from '../../../../core/engine/rishta.ts'
+import { ghostGuardActive } from '../../../../platform/ghostGuard.ts'
+import { LEVEL_UP_MS, LevelUp } from './LevelUp.tsx'
+import { LETTER_PREFIX, SEEN_KEY } from './seen.ts'
+
+/** A Rishta with nothing earned yet (the ceremony only reads its next level). */
+const START = rishta({
+  sessions: [],
+  sets: [],
+  goal: 3,
+  paused: new Set(),
+  noEstimate: () => false,
+  now: Date.now(),
+})
+
+const DAY = 86_400_000
+const BENCH = 'barbell-bench-press'
+
+beforeEach(async () => {
+  await deleteAllData(db)
+  localStorage.clear()
+  window.location.hash = ''
+})
+afterEach(() => {
+  delete document.documentElement.dataset.motion
+})
+
+/** Finished workouts, `daysAgo` each, with three bench sets; returns their start times. */
+async function seed(daysAgo: number[], { active = false } = {}) {
+  const profile = makeProfile({ nickname: 'Rutu', age: 30 })
+  const plan = await saveProfileAndPlan(profile)
+  const starts: number[] = []
+  for (const d of daysAgo) {
+    const at = Date.now() - d * DAY
+    const s = await startSession({ plan, profile, units: 'metric' }, db, at)
+    await db.sets.bulkAdd(
+      [40, 40, 40].map((kg, order) => ({
+        id: `${s.id}-${String(order)}`,
+        sessionId: s.id,
+        exerciseId: BENCH,
+        slotId: 'x',
+        order,
+        kind: 'work' as const,
+        kg,
+        reps: 8,
+        sec: null,
+        rir: null,
+        doneAt: at + 60_000 * (order + 1),
+      })),
+    )
+    await finishSession(s.id, db, at + 3_600_000)
+    starts.push(at)
+  }
+  if (active) await startSession({ plan, profile, units: 'metric' }, db, Date.now())
+  return starts
+}
+/** The ceremony for this history has been seen: tests about other things start without it. */
+const seen = (level: number, since: number | undefined) => {
+  localStorage.setItem(SEEN_KEY, JSON.stringify({ level, since: since ?? null }))
+}
+const meter = () => screen.findByRole('button', { name: /^Rishta · level/ }, { timeout: 5000 })
+
+describe('the Rishta meter on Home', () => {
+  test('a new user is a Crush, 10 pyaar from Pehli Date, with every Yaadein to come', async () => {
+    await seed([])
+    render(<App />)
+    const m = await meter()
+    expect(m.textContent).toContain('Crush')
+    expect(m.textContent).toContain('10 pyaar to Pehli Date')
+    expect(m.textContent).toContain('level 1 of 7')
+    const y = screen.getByRole('link', { name: /Yaadein/ })
+    expect(y.getAttribute('href')).toBe('#/yaadein')
+    expect(y.textContent).toContain('0/23')
+    expect(screen.queryByRole('dialog', { name: 'Crush' })).toBeNull()
+  })
+
+  test('tapping it shows exactly how the pyaar adds up, rule by rule, and the ladder', async () => {
+    const [first] = await seed([3])
+    seen(2, first)
+    render(<App />)
+    fireEvent.click(await meter())
+    const sheet = await screen.findByRole('dialog', { name: 'Rishta ka hisaab' })
+    const row = within(sheet).getByRole('row', { name: /Har workout/ })
+    expect(row.textContent).toContain('1 × 10')
+    expect(row.textContent).toContain('+10')
+    expect(within(sheet).getByRole('row', { name: /Naya record/ }).textContent).toContain('+0')
+    expect(within(sheet).getByRole('row', { name: /Kul pyaar/ }).textContent).toContain('10')
+    const now = within(sheet).getByRole('listitem', { current: 'step' })
+    expect(now.textContent).toContain('Pehli Date')
+    expect(within(sheet).getByText('120 pyaar')).toBeTruthy() // Dating, still to come
+  })
+})
+
+describe('the level-up ceremony', () => {
+  test('a new level is celebrated once per device, with the PR haptic', async () => {
+    const vibrate = vi.fn(() => true)
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate })
+    try {
+      const [first] = await seed([1])
+      const view = render(<App />)
+      const dialog = await screen.findByRole('dialog', { name: 'Pehli Date' }, { timeout: 5000 })
+      expect(dialog.textContent).toContain('Rishta level up')
+      expect(dialog.textContent).toContain('Level 2 of 7')
+      // Marked as it appears: a reload mid-ceremony doesn't repeat it.
+      expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}')).toEqual({ level: 2, since: first })
+      await waitFor(
+        () => {
+          expect(vibrate).toHaveBeenCalledWith([24, 90, 40])
+        },
+        { timeout: 3000 },
+      )
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Haan, pakka!' }))
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Pehli Date' })).toBeNull()
+      })
+      view.unmount()
+      render(<App />)
+      await meter()
+      await new Promise((r) => setTimeout(r, 300))
+      expect(screen.queryByRole('dialog', { name: 'Pehli Date' })).toBeNull()
+    } finally {
+      Reflect.deleteProperty(navigator, 'vibrate')
+    }
+  })
+
+  test('it goes by itself after a while, and then never eats the next tap', () => {
+    vi.useFakeTimers()
+    try {
+      const onDone = vi.fn()
+      render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={onDone} />)
+      vi.advanceTimersByTime(LEVEL_UP_MS - 1)
+      expect(onDone).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('gone by itself, the page beneath takes taps at once; closed by a tap, it is guarded', () => {
+    vi.useFakeTimers()
+    try {
+      let t = 50_000
+      vi.spyOn(performance, 'now').mockImplementation(() => t)
+      const byTimer = render(
+        <LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={vi.fn()} />,
+      )
+      t += 1000
+      vi.advanceTimersByTime(LEVEL_UP_MS)
+      byTimer.unmount() // Home removes it when onDone runs
+      expect(ghostGuardActive(t)).toBe(false)
+      const byTap = render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={vi.fn()} />)
+      t += 1000
+      byTap.unmount() // "Haan, pakka!" pressed: removed at once
+      expect(ghostGuardActive(t)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('never over a running workout', async () => {
+    await seed([1], { active: true })
+    render(<App />)
+    expect(await screen.findByText('Workout chal raha hai', {}, { timeout: 5000 })).toBeTruthy()
+    await meter()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByRole('dialog', { name: 'Pehli Date' })).toBeNull()
+  })
+
+  test('a different history (everything deleted, another backup) celebrates anew', async () => {
+    seen(7, 12345)
+    await seed([1])
+    render(<App />)
+    expect(
+      await screen.findByRole('dialog', { name: 'Pehli Date' }, { timeout: 5000 }),
+    ).toBeTruthy()
+  })
+
+  test('the sheet can replay the moment', async () => {
+    const [first] = await seed([2])
+    seen(2, first)
+    render(<App />)
+    fireEvent.click(await meter())
+    const sheet = await screen.findByRole('dialog', { name: 'Rishta ka hisaab' })
+    await new Promise((r) => setTimeout(r, 300)) // past the sheet's double-tap guard
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Woh pal dobara jiyo' }))
+    expect(await screen.findByRole('dialog', { name: 'Pehli Date' })).toBeTruthy()
+  })
+})
+
+describe('muscle chitthi', () => {
+  test('a muscle that waited 8+ days writes; it opens, is read out, and goes for the week', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    await db.settings.update('me', { motion: 'reduced' }) // opens at once
+    const view = render(<App />)
+    const envelope = await screen.findByRole(
+      'button',
+      { name: /Chitthi aayi hai/ },
+      { timeout: 5000 },
+    )
+    expect(envelope.textContent).toMatch(/Tumhari Chest|Tumhare Kandhe|Tumhare Triceps/)
+    fireEvent.click(envelope)
+    const letter = await screen.findByRole('article', { name: /Chitthi from/ })
+    expect(letter.textContent).toContain('Dear Rutu,')
+    expect(letter.textContent).toMatch(/— (Tumhari Chest|Tumhare Kandhe|Tumhare Triceps)/)
+    await waitFor(() => {
+      expect(document.activeElement).toBe(letter)
+    })
+    fireEvent.click(within(letter).getByRole('button', { name: 'Dil se shukriya' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('article', { name: /Chitthi from/ })).toBeNull()
+    })
+    expect(localStorage.getItem(LETTER_PREFIX + weekKey(Date.now()))).toBe('1')
+    view.unmount()
+    render(<App />)
+    await meter()
+    expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+  })
+
+  test('it can be put away unopened', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    render(<App />)
+    await screen.findByRole('button', { name: /Chitthi aayi hai/ }, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Chitthi hatao' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+    })
+  })
+
+  test('a week paused for illness gets no "we miss you" letter', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    await db.weekFlags.put({ week: weekKey(Date.now()), reason: 'sick' })
+    render(<App />)
+    await meter()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+  })
+
+  test('nothing to say, no letter (trained yesterday)', async () => {
+    const [first] = await seed([1])
+    seen(2, first)
+    render(<App />)
+    await meter()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+  })
+})
+
+describe('Yaadein', () => {
+  test('the route is its own page under the Aaj tab', () => {
+    expect(screenOf('/yaadein')).toEqual({ title: 'Yaadein', tab: '/' })
+  })
+
+  test('earned badges with their dates, the rest with hints and progress', async () => {
+    const [first] = await seed([2])
+    seen(2, first)
+    window.location.hash = '#/yaadein'
+    render(<App />)
+    expect(
+      await screen.findByRole('heading', { name: 'Yaadein', level: 1 }, { timeout: 5000 }),
+    ).toBeTruthy()
+    const got = await screen.findByRole('region', { name: 'Mil gayi' })
+    const pehla = within(got).getByRole('heading', { name: 'Pehla Pyaar' }).closest('li')
+    expect(pehla?.textContent).toContain('Pehli mulaqat kabhi bhooli nahi jaati.')
+    expect(pehla?.textContent).toContain(
+      new Date(first ?? 0).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    )
+    const left = screen.getByRole('region', { name: 'Abhi baaki' })
+    const das = within(left).getByRole('heading', { name: 'Das Mulaqatein' }).closest('li')
+    expect(das?.textContent).toContain('10 workouts poore karo.')
+    expect(das?.textContent).toContain('1/10')
+    // A one-step badge shows no "0/1" bar.
+    const wapsi = within(left).getByRole('heading', { name: 'Wapsi' }).closest('li')
+    expect(wapsi?.textContent).not.toMatch(/\d\/\d/)
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(window.location.hash).toBe('#/')
+  })
+
+  test('a brand-new user sees every badge still to come', async () => {
+    await seed([])
+    window.location.hash = '#/yaadein'
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Yaadein', level: 1 }, { timeout: 5000 })
+    expect(await screen.findByText(/Pehli wali bas ek date door hai/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Mil gayi' })).toBeNull()
+    expect(
+      within(screen.getByRole('region', { name: 'Abhi baaki' })).getAllByRole('listitem'),
+    ).toHaveLength(23)
+  })
+})

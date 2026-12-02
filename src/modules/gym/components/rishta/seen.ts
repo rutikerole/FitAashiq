@@ -12,25 +12,22 @@ interface Seen {
 }
 
 // Where storage is blocked (some private modes), remembered for this page's life instead, so
-// a ceremony doesn't repeat on every visit to Home.
+// a ceremony doesn't repeat on every visit to Home. Only then: storage that works is the truth.
 const memory = new Map<string, string>()
 
 function read(key: string): string | null {
   try {
-    const v = localStorage.getItem(key)
-    if (v !== null) return v
+    return localStorage.getItem(key)
   } catch {
-    // blocked: fall through to memory
+    return memory.get(key) ?? null
   }
-  return memory.get(key) ?? null
 }
 
 function write(key: string, value: string) {
-  memory.set(key, value)
   try {
     localStorage.setItem(key, value)
   } catch {
-    // blocked or full: memory keeps it for now
+    memory.set(key, value)
   }
 }
 
@@ -69,7 +66,7 @@ export function dismissLetter(weekKey: string) {
       if (k?.startsWith(LETTER_PREFIX) && k !== keep) localStorage.removeItem(k)
     }
   } catch {
-    // blocked: nothing stored to tidy
+    // blocked: only memory to tidy
   }
   write(keep, '1')
 }

@@ -64,7 +64,10 @@ export function LevelUp({
   useEffect(() => {
     const el = dialog.current
     const opener = document.activeElement
-    if (el && typeof el.showModal === 'function' && !el.open) el.showModal()
+    if (el && !el.open) {
+      if (typeof el.showModal === 'function') el.showModal()
+      else el.setAttribute('open', '') // no native modal: shown all the same
+    }
     armGhostGuard(SHEET_GUARD_MS)
     button.current?.focus()
     shown.current()
@@ -82,7 +85,10 @@ export function LevelUp({
     return () => {
       clearTimeout(pop)
       clearTimeout(leave)
-      if (el?.open && typeof el.close === 'function') el.close()
+      if (el?.open) {
+        if (typeof el.close === 'function') el.close()
+        else el.removeAttribute('open')
+      }
       // Closed by the person ("Haan, pakka!" or Esc): the overlay leaves from under a finger,
       // so the screen beneath is guarded. Gone by itself, nothing was pressed, and a tap that
       // was waiting for it to go (the tab the person reached for) must go through.
