@@ -1,6 +1,7 @@
 // Export / import of all personal data (ADR-002, ADR-016). Import is the app's only untrusted
 // input, so it is size-capped, parsed with a pollution-stripping reviver, strictly validated,
 // and applied all-or-nothing in one transaction.
+import { forgetLocalState } from '../platform/localState.ts'
 import { db as defaultDb, weekOf, type AppDB } from './db.ts'
 
 import { dayKey, weekKey } from '../core/dates.ts'
@@ -165,5 +166,6 @@ export async function importBackup(
     await d.bodyweights.bulkPut(data.bodyweights)
     await d.weekFlags.bulkPut(data.weekFlags)
   })
+  forgetLocalState() // the old history's letter and ceremony state go with it
   return { ok: true, sessions: data.sessions.length, sets: data.sets.length }
 }

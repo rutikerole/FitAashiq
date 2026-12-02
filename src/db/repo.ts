@@ -1,5 +1,6 @@
 // All reads and writes go through here. Every write that matters mid-workout is a single
 // transaction, so a crash, reload or OS kill loses at most what was being typed.
+import { forgetLocalState } from '../platform/localState.ts'
 import type { CopyContext } from '../core/copy/pick.ts'
 import type { Moment } from '../core/copy/types.ts'
 import { addDays, dayKey, weekKey, weekStart } from '../core/dates.ts'
@@ -1087,4 +1088,5 @@ export async function nextCopyLine(
 export async function deleteAllData(d: AppDB = defaultDb) {
   await d.delete()
   await d.open()
+  forgetLocalState() // a letter or a ceremony must not outlive the history it described
 }

@@ -1,6 +1,7 @@
 // Tiny per-device UI state (V2 brief: localStorage under `fa:` keys, documented in ADR-027).
 // Not user data: losing it only means a ceremony or a letter may show once more.
 import type { KeptLetter } from '../../../../core/engine/letters.ts'
+import { forgetLocalWhere, readLocal, writeLocal } from '../../../../platform/localState.ts'
 
 /** Highest Rishta level already celebrated on this device, for the history that started at `since`. */
 export const SEEN_KEY = 'fa:rishta-seen'
@@ -14,30 +15,8 @@ interface Seen {
   since: number | null
 }
 
-// Where storage can't be written (blocked in some private modes, or full: QuotaExceededError
-// while reads still work), the value is remembered for this page's life instead, and that
-// memory wins over whatever storage still holds, so a ceremony or a letter put away never comes
-// back on the next visit to Home. A write that works clears it: working storage is the truth.
-const memory = new Map<string, string>()
-
-function read(key: string): string | null {
-  const kept = memory.get(key)
-  if (kept !== undefined) return kept
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-    memory.delete(key)
-  } catch {
-    memory.set(key, value)
-  }
-}
+const read = readLocal
+const write = writeLocal
 
 /**
  * The level celebrated for this history. A different first workout means a different history
@@ -67,15 +46,7 @@ export function letterDismissed(weekKey: string): boolean {
 function tidyLetters(weekKey: string) {
   const mine = (k: string) =>
     k === LETTER_PREFIX + weekKey || k === LETTER_PREFIX + weekKey + SHOWN_SUFFIX
-  for (const k of [...memory.keys()]) if (k.startsWith(LETTER_PREFIX) && !mine(k)) memory.delete(k)
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i)
-      if (k?.startsWith(LETTER_PREFIX) && !mine(k)) localStorage.removeItem(k)
-    }
-  } catch {
-    // blocked: only memory to tidy
-  }
+  forgetLocalWhere((k) => k.startsWith(LETTER_PREFIX) && !mine(k))
 }
 
 /** Dismisses this week's letter and forgets older weeks' keys. */
