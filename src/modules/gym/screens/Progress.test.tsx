@@ -304,7 +304,7 @@ test('calendar summary: dates in the year and the longest run of kept weeks', as
   await open('#/progress')
   const count = await screen.findByText('9 dates.', {}, { timeout: 5000 })
   expect(count.parentElement?.textContent).toMatch(/^\d hafte, 9 dates\.$/)
-  expect(screen.getByText(/Sabse lamba streak: 3 hafte\./)).toBeTruthy()
+  expect(screen.getByText('Saal ka sabse lamba streak: 3 hafte.')).toBeTruthy()
 })
 
 // ---------- Records wall, lifetime totals ----------

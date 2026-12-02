@@ -55,7 +55,7 @@ function calendarSummary(cal: CalendarModel, firstEver: number | null, now: numb
     big: `${String(cal.dates)} ${cal.dates === 1 ? 'date' : 'dates'}.`,
     sub:
       cal.bestRun > 0
-        ? `Sabse lamba streak: ${hafte(cal.bestRun)}.`
+        ? `Saal ka sabse lamba streak: ${hafte(cal.bestRun)}.`
         : 'Pehla poora hafta abhi baaki hai.',
   }
 }
@@ -211,7 +211,11 @@ export function Progress() {
       {others.length > wall.length ? (
         <details className={styles.all}>
           <summary className={styles.allSummary}>
-            Saare exercises <span className="num">({others.length})</span>
+            Saare exercises
+            <span className={`${styles.allCount} num`}>{others.length}</span>
+            <span className={styles.allChevron} aria-hidden="true">
+              <Icon name="next" size={18} />
+            </span>
           </summary>
           <ul className={styles.rows}>
             {others.map((r) => (

@@ -16,10 +16,16 @@ export interface Box {
 }
 
 /**
- * "Nice" y ticks (1, 2, 2.5 or 5 × 10ⁿ apart) covering [lo, hi], about `count` of them. The
- * first and last tick enclose the data, so the axis never cuts a point off.
+ * "Nice" y ticks (1, 2, 2.5 or 5 × 10ⁿ apart; whole numbers only for `integer`) covering [lo, hi],
+ * about `count` of them. The first and last tick enclose the data, so the axis never cuts a
+ * point off.
  */
-export function niceTicks(lo: number, hi: number, count = 4): number[] {
+export function niceTicks(
+  lo: number,
+  hi: number,
+  count = 4,
+  { integer = false }: { integer?: boolean } = {},
+): number[] {
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) return []
   if (hi < lo) [lo, hi] = [hi, lo]
   // A flat (or nearly flat) series still gets an axis around its value.
@@ -30,7 +36,10 @@ export function niceTicks(lo: number, hi: number, count = 4): number[] {
   }
   const raw = (hi - lo) / Math.max(1, count - 1)
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag
+  // Reps and seconds are whole numbers: their axis never reads "27.5 reps".
+  const steps = integer ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]
+  const found = (steps.find((m) => m * mag >= raw) ?? 10) * mag
+  const step = integer ? Math.max(1, Math.round(found)) : found
   const start = Math.floor(lo / step + 1e-9) * step
   const ticks: number[] = []
   for (let v = start; v < hi + step - 1e-9 && ticks.length < 20; v += step)

@@ -145,6 +145,8 @@
 .allSummary {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  list-style: none;
   min-height: var(--tap);
   padding: 0 var(--space-1);
   font-family: var(--font-display);
@@ -152,6 +154,28 @@
   font-weight: var(--fw-bold);
   color: var(--text-1);
   cursor: pointer;
+}
+.allSummary::-webkit-details-marker {
+  display: none;
+}
+.allCount {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  line-height: 1.6;
+}
+.allChevron {
+  display: grid;
+  margin-left: auto;
+  color: var(--text-3);
+  transition: transform var(--dur-base) var(--ease-standard);
+}
+.all[open] .allChevron {
+  transform: rotate(90deg);
 }
 .all[open] .allSummary {
   margin-bottom: var(--space-2);

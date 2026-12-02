@@ -368,6 +368,10 @@ describe('chart geometry', () => {
     expect(flat[0]).toBeLessThan(100)
     expect(flat[flat.length - 1]).toBeGreaterThan(100)
     expect(niceTicks(Number.NaN, 1)).toEqual([])
+    // Whole-number measures (reps, seconds) get whole-number ticks.
+    expect(niceTicks(24, 31, 4)).toEqual([22.5, 25, 27.5, 30, 32.5])
+    expect(niceTicks(24, 31, 4, { integer: true })).toEqual([20, 25, 30, 35])
+    expect(niceTicks(3, 4, 4, { integer: true })).toEqual([3, 4])
     fc.assert(
       fc.property(
         fc.double({ min: 0, max: 500, noNaN: true }),

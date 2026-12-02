@@ -27,7 +27,7 @@
   - **Layout.** 53 weeks, starting Monday like `weekStart`, end on the current week, and the scroller opens there. Month labels sit on each month's first column, at least 3 columns apart, with the year on January. Today is outlined, and days still to come are dashed.
   - **Colour.** Each day's colour is measured against the person's own normal day: the median working sets on a training day in the window. 0.9–1.25× the median is the brand pink `--heat-4`, ≥1.25× is the brightest, and lighter days are deeper reds. So a bodyweight beginner's full session glows as much as a powerlifter's. The exact numbers are in every label.
   - **Paused weeks.** These are sick, injured or travel weeks from the skip flow. Their rest days are striped, never "missed". The legend counts them ("2 hafte pause · streak safe"), and the longest-streak figure uses the streak's own rule, so a pause never breaks it.
-  - **Summary.** "Ek saal, 202 dates. Sabse lamba streak: 8 hafte." A history younger than the window says "3 hafte, 9 dates." Each part is one line, so the card's height doesn't change while the data loads.
+  - **Summary.** "Ek saal, 202 dates. Saal ka sabse lamba streak: 50 hafte." (the year's run, beside the all-time "Best" on the streak card) A history younger than the window says "3 hafte, 9 dates." Each part is one line, so the card's height doesn't change while the data loads.
   - **Opening a day.** A tap or Enter opens that day's session at `#/progress/session/:id`. With several sessions on one day, it opens the one with the most working sets (the real workout, not a short extra), then the later one. A rest day or a future day opens nothing.
   - **Accessibility.**
     - The calendar is a `grid` of 7 rows, with one tab stop (roving tabindex).

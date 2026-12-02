@@ -96,7 +96,7 @@ export function StrengthChart({
     const inRange = points.filter((p) => p.x >= from)
     const shown = thin(inRange, MAX_POINTS)
     const ys = shown.map((p) => p.y)
-    const ticks = niceTicks(Math.min(...ys), Math.max(...ys), 4)
+    const ticks = niceTicks(Math.min(...ys), Math.max(...ys), 4, { integer: decimals === 0 })
     const y0 = ticks[0] ?? 0
     const y1 = ticks[ticks.length - 1] ?? 1
     const x0 = shown[0]?.x ?? 0
@@ -117,7 +117,7 @@ export function StrengthChart({
       x1,
       long: x1 - x0 > 120 * 86_400_000,
     }
-  }, [points, range, now])
+  }, [points, range, now, decimals])
 
   const n = view.shown.length
   const fmt = (y: number) => `${y.toFixed(decimals).replace(/\.0+$/, '')} ${unit}`
