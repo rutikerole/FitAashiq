@@ -198,18 +198,25 @@ export function thin<T extends Pt>(points: readonly T[], max: number): T[] {
 }
 
 /**
- * At most `max` values, keeping the shape: consecutive values are bucketed and each bucket keeps
- * its highest (a record never disappears from a sparkline). The last value is always kept.
+ * At most `max` values, keeping the shape: every value but the latest is bucketed and each bucket
+ * keeps its highest (a record never disappears from a sparkline), then the latest value ends the
+ * line on its own, so it never overwrites a bucket's best.
  */
 export function downsample(values: readonly number[], max: number): number[] {
   if (values.length <= max) return [...values]
+  const latest = values[values.length - 1] ?? 0
+  if (max <= 1) return max === 1 ? [latest] : []
   const out: number[] = []
-  const size = values.length / max
-  for (let b = 0; b < max; b++) {
-    const slice = values.slice(Math.floor(b * size), Math.floor((b + 1) * size))
-    out.push(Math.max(...slice))
+  const head = values.length - 1
+  const buckets = max - 1
+  const size = head / buckets
+  for (let b = 0; b < buckets; b++) {
+    let best = -Infinity
+    for (let i = Math.floor(b * size); i < Math.floor((b + 1) * size); i++)
+      best = Math.max(best, values[i] ?? -Infinity)
+    out.push(best)
   }
-  out[out.length - 1] = values[values.length - 1] ?? 0
+  out.push(latest)
   return out
 }
 
