@@ -339,6 +339,46 @@ test('records wall: top lifts by e1RM, each with how much stronger since the sta
   expect(squat.getAttribute('href')).toBe(`#/progress/exercise/${SQUAT}`)
 })
 
+test('imperial: the wall and the strength curve say the same "% stronger", from unrounded kg', async () => {
+  // 60 → 67.5 kg is +12.5%, so +13%. Rounded to lb first (132.3 → 148.8) it would read +12%.
+  await seed([[[60, 1]], [[67.5, 1]]])
+  await db.settings.update('me', { units: 'imperial' })
+  await open('#/progress')
+  const link = await screen.findByRole(
+    'link',
+    { name: /Barbell Bench Press.*stronger since you started/ },
+    { timeout: 5000 },
+  )
+  expect(link.textContent).toMatch(/\+13% stronger/)
+  cleanup()
+  await open(`#/progress/exercise/${BENCH}`)
+  await screen.findByRole('slider', {}, { timeout: 5000 })
+  expect(screen.getByText(/stronger/).textContent).toBe('+13% stronger since you started')
+})
+
+test('a tie for the record (90 × 10 and 100 × 6, both 120 kg e1RM): both screens name the heavier set', async () => {
+  const [id] = await seedAt([
+    {
+      at: addDays(today(), -3),
+      sets: [
+        [BENCH, 100, 6],
+        [BENCH, 90, 10],
+      ],
+    },
+  ])
+  // Logged 90 × 10 first: the curve reads sets in logged order, the wall in id order.
+  await db.sets.update(`${id ?? ''}-0`, { order: 1 })
+  await db.sets.update(`${id ?? ''}-1`, { order: 0 })
+  await open('#/progress')
+  const link = await screen.findByRole('link', { name: /Barbell Bench Press/ }, { timeout: 5000 })
+  expect(link.textContent).toMatch(/100 × 6 se/)
+  cleanup()
+  await open(`#/progress/exercise/${BENCH}`)
+  expect((await screen.findByText(/^Best on/, {}, { timeout: 5000 })).textContent).toMatch(
+    /from 100 × 6/,
+  )
+})
+
 test('a brand-new user: an empty calendar, no records yet, zeros, and no broken streak', async () => {
   await saveProfileAndPlan(makeProfile())
   await open('#/progress')

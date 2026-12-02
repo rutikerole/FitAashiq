@@ -6,7 +6,7 @@ import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise, hasExercise, primaryRegion } from '../../../core/engine/candidates.ts'
 import { MONTHS } from '../../../core/stats/calendar.ts'
 import { recordFlags } from '../../../core/stats/chart.ts'
-import { liftSeries, percentGain, type Metric } from '../../../core/stats/records.ts'
+import { liftRecord, liftSeries, type Metric } from '../../../core/stats/records.ts'
 import { toDisplayWeight } from '../../../core/units.ts'
 import { db, type SetRow } from '../../../db/db.ts'
 import { Card, Empty, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
@@ -74,30 +74,27 @@ export function ExerciseDetail({ id }: { id: string }) {
     const series = liftSeries(history ?? [], e.load, { noEstimate: youth })
     const weight = series.metric === 'e1rm' || series.metric === 'kg'
     const show = (y: number) => (weight ? toDisplayWeight(y, units) : y)
-    const flags = recordFlags(series.points.map((p) => show(p.y)))
+    // Records, the best and the gain are worked out in kg, exactly as the records wall does
+    // (liftRecord), and only then rounded for display: both screens name the same set and the
+    // same "% stronger" in either unit.
+    const flags = recordFlags(series.points.map((p) => p.y))
     const points = series.points.map((p, i) => ({
       x: p.x,
       y: show(p.y),
       record: flags[i] === true,
     }))
-    let best = points[0]
-    let bestAt = 0
-    points.forEach((p, i) => {
-      if (best && p.y > best.y) {
-        best = p
-        bestAt = i
-      }
-    })
+    const record = liftRecord(id, series)
     return {
       metric: series.metric,
       weight,
       points,
-      best,
-      bestSet: series.points[bestAt]?.from,
-      first: points[0],
+      best: record ? { x: record.bestAt, y: show(record.best) } : undefined,
+      bestSet: record?.bestSet,
+      first: record ? { x: record.firstAt, y: show(record.first) } : undefined,
+      gain: record?.gain ?? null,
       records: new Set(series.points.filter((_, i) => flags[i]).map((p) => p.sessionId)),
     }
-  }, [e, history, youth, units])
+  }, [e, id, history, youth, units])
 
   if (!e || !curve)
     return (
@@ -118,8 +115,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         : units === 'metric'
           ? 'kg'
           : 'lb'
-  const { points, best, first, bestSet } = curve
-  const gain = points.length > 1 && best && first ? percentGain(first.y, best.y) : null
+  const { points, best, first, bestSet, gain } = curve
 
   const demo = (
     <>

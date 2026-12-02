@@ -3,7 +3,7 @@
 // 12,000 sets, so everything Progress shows comes from this single walk.
 import { dayKey } from '../dates.ts'
 import type { SetValues } from './pr.ts'
-import type { LiftSession } from './records.ts'
+import type { LiftSession, LiftSet } from './records.ts'
 
 export interface DoneSession {
   id: string
@@ -15,6 +15,9 @@ export interface LoggedSet extends SetValues {
   sessionId: string
   exerciseId: string
   kind: 'warmup' | 'work'
+  /** Kept with the set so a tie between two equal sets is settled the same way everywhere. */
+  id?: string
+  doneAt?: number
 }
 
 export interface Lifetime {
@@ -55,7 +58,7 @@ export function digest(sessions: readonly DoneSession[], sets: readonly LoggedSe
   }
   let kg = 0
   let reps = 0
-  const perLift = new Map<string, Map<string, SetValues[]>>()
+  const perLift = new Map<string, Map<string, LiftSet[]>>()
   for (const set of sets) {
     if (set.kind !== 'work' || !byId.has(set.sessionId)) continue
     count.set(set.sessionId, (count.get(set.sessionId) ?? 0) + 1)
@@ -65,10 +68,10 @@ export function digest(sessions: readonly DoneSession[], sets: readonly LoggedSe
       if ((set.kg ?? 0) > 0) kg += (set.kg ?? 0) * r
     }
     let lift = perLift.get(set.exerciseId)
-    if (!lift) perLift.set(set.exerciseId, (lift = new Map<string, SetValues[]>()))
+    if (!lift) perLift.set(set.exerciseId, (lift = new Map<string, LiftSet[]>()))
     let list = lift.get(set.sessionId)
-    if (!list) lift.set(set.sessionId, (list = [] as SetValues[]))
-    list.push({ kg: set.kg, reps: set.reps, sec: set.sec })
+    if (!list) lift.set(set.sessionId, (list = [] as LiftSet[]))
+    list.push({ kg: set.kg, reps: set.reps, sec: set.sec, id: set.id, doneAt: set.doneAt })
   }
 
   const days = new Map<string, DaySession[]>()

@@ -5,11 +5,17 @@ import { e1rm, type SetValues } from './pr.ts'
 /** e1rm and kg are in kg; reps and sec are counts. */
 export type Metric = 'e1rm' | 'kg' | 'reps' | 'sec'
 
+/** A logged set. Its id and time, when known, settle which of two equal sets names a record. */
+export interface LiftSet extends SetValues {
+  id?: string
+  doneAt?: number
+}
+
 export interface LiftSession {
   sessionId: string
   at: number
   /** Working sets of this exercise in this finished session. */
-  sets: readonly SetValues[]
+  sets: readonly LiftSet[]
 }
 
 export interface SeriesPoint {
@@ -17,14 +23,32 @@ export interface SeriesPoint {
   y: number
   sessionId: string
   /** The set that gave this value (traceability: "116.7 kg e1RM, from 100 kg × 5"). */
-  from: SetValues
+  from: LiftSet
 }
 
-/** The set with the highest value; the first one wins a tie. */
-function top(sets: readonly SetValues[], value: (s: SetValues) => number): SeriesPoint['from'] {
+/** Values closer than this are equal (90 × 10 and 100 × 6 are both a 120 kg e1RM). */
+const SAME = 1e-9
+
+/**
+ * The set with the highest value. A tie goes to the heavier set, then the earlier one, then the
+ * lower id, so it never depends on the order the sets were read in: the records wall and the
+ * exercise's curve name the same set.
+ */
+function top(sets: readonly LiftSet[], value: (s: LiftSet) => number): LiftSet {
   let best = sets[0] ?? { kg: null, reps: null, sec: null }
-  for (const s of sets) if (value(s) > value(best)) best = s
+  for (const s of sets) {
+    const d = value(s) - value(best)
+    if (d > SAME || (d >= -SAME && beforeOnTie(s, best))) best = s
+  }
   return best
+}
+
+function beforeOnTie(a: LiftSet, b: LiftSet): boolean {
+  const kg = (a.kg ?? 0) - (b.kg ?? 0)
+  if (kg !== 0) return kg > 0
+  const at = (a.doneAt ?? 0) - (b.doneAt ?? 0)
+  if (at !== 0) return at < 0
+  return (a.id ?? '') < (b.id ?? '')
 }
 
 export interface LiftSeries {
@@ -39,37 +63,42 @@ export interface LiftSeries {
  *   it can be estimated from (1–10 reps); otherwise the heaviest weight lifted for a rep, so
  *   high-rep sessions never put raw kg on an e1RM line;
  * - `noEstimate` (under-18s, ADR-010) always plots the heaviest weight;
- * - a weighted session with no completed rep (failed attempts saved as 0 reps) is left out, not
- *   drawn as a drop to zero;
- * - bodyweight lifts plot the most reps, timed holds the longest hold.
+ * - a weighted set with no completed rep (failed attempts saved as 0 reps) or no weight (a set
+ *   edited to 0 kg) lifted nothing: it is ignored, so it can neither switch the lift's measure nor
+ *   draw a drop to zero, and a session of only such sets is left out;
+ * - bodyweight lifts plot the most reps, timed holds the longest hold; a session with 0 reps or
+ *   0 seconds is left out the same way, so it is never the baseline a gain is measured from.
  */
 export function liftSeries(
   sessions: readonly LiftSession[],
   load: LoadType,
   { noEstimate = false }: { noEstimate?: boolean } = {},
 ): LiftSeries {
-  const sorted = [...sessions].sort((a, b) => a.at - b.at)
+  const sorted = [...sessions].sort(
+    (a, b) => a.at - b.at || (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0),
+  )
   if (load === 'time' || load === 'reps') {
     const key = load === 'time' ? 'sec' : 'reps'
     const value = (x: SetValues) => x[key] ?? 0
-    return {
-      metric: load === 'time' ? 'sec' : 'reps',
-      points: sorted.map((s) => {
-        const from = top(s.sets, value)
-        return { x: s.at, y: Math.max(0, value(from)), sessionId: s.sessionId, from }
-      }),
+    const points: SeriesPoint[] = []
+    for (const s of sorted) {
+      const from = top(s.sets, value)
+      if (value(from) > 0) points.push({ x: s.at, y: value(from), sessionId: s.sessionId, from })
     }
+    return { metric: load === 'time' ? 'sec' : 'reps', points }
   }
-  const real = sorted.filter((s) => s.sets.some((x) => (x.reps ?? 0) >= 1))
+  const lifted = (x: SetValues) => (x.reps ?? 0) >= 1 && (x.kg ?? 0) > 0
+  const real = sorted
+    .map((s) => ({ ...s, sets: s.sets.filter(lifted) }))
+    .filter((s) => s.sets.length > 0)
   const byE1rm =
     !noEstimate && real.every((s) => s.sets.some((x) => e1rm(x.kg ?? 0, x.reps ?? 0) !== null))
-  const value = (x: SetValues) =>
-    byE1rm ? (e1rm(x.kg ?? 0, x.reps ?? 0) ?? 0) : (x.reps ?? 0) >= 1 ? (x.kg ?? 0) : 0
+  const value = (x: SetValues) => (byE1rm ? (e1rm(x.kg ?? 0, x.reps ?? 0) ?? 0) : (x.kg ?? 0))
   return {
     metric: byE1rm ? 'e1rm' : 'kg',
     points: real.map((s) => {
       const from = top(s.sets, value)
-      return { x: s.at, y: Math.max(0, value(from)), sessionId: s.sessionId, from }
+      return { x: s.at, y: value(from), sessionId: s.sessionId, from }
     }),
   }
 }
@@ -86,7 +115,7 @@ export interface LiftRecord {
   best: number
   bestAt: number
   /** The set behind the best value. */
-  bestSet: SetValues
+  bestSet: LiftSet
   first: number
   firstAt: number
   /** First session → best, in whole percent; null until there is a second session. */
