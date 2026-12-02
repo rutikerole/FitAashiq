@@ -74,14 +74,19 @@ export function LevelUp({
       },
       still ? 0 : POP_MS,
     )
+    let byTimer = false
     const leave = setTimeout(() => {
+      byTimer = true
       done.current()
     }, LEVEL_UP_MS)
     return () => {
       clearTimeout(pop)
       clearTimeout(leave)
       if (el?.open && typeof el.close === 'function') el.close()
-      armGhostGuard()
+      // Closed by the person ("Haan, pakka!" or Esc): the overlay leaves from under a finger,
+      // so the screen beneath is guarded. Gone by itself, nothing was pressed, and a tap that
+      // was waiting for it to go (the tab the person reached for) must go through.
+      if (!byTimer) armGhostGuard()
       restoreFocus(opener)
     }
     // Opened once per mount; `still` only times the haptic.
