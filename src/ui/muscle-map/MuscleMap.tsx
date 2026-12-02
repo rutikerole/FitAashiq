@@ -22,6 +22,13 @@ export interface MuscleMapProps {
   onRegionClick?: (region: RegionId) => void
   /** Accessible name, e.g. "Muscles trained this week". */
   label: string
+  /**
+   * Staged reveal: milliseconds after mount at which each listed trained region lights up, with
+   * a brief glow. Unlisted regions show at once. Under reduced motion the CSS shows the final map.
+   */
+  revealDelays?: Partial<Record<RegionId, number>>
+  /** A soft decorative glow over trained regions (a blurred copy, faded in with the reveal). */
+  glow?: boolean
 }
 
 const VIEW_W = 200
@@ -90,9 +97,14 @@ interface FigureProps {
   onRegionClick: ((region: RegionId) => void) | undefined
   /** Regions already reachable by keyboard in an earlier view (no second tab stop). */
   seen: ReadonlySet<RegionId>
+  reveal: MuscleMapProps['revealDelays']
 }
 
-function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen }: FigureProps) {
+/** A region's reveal delay, when it is trained and listed. */
+const delayOf = (reveal: MuscleMapProps['revealDelays'], id: RegionId, step: HeatStep) =>
+  step > 0 ? reveal?.[id] : undefined
+
+function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen, reveal }: FigureProps) {
   const shapes = SHAPES[view]
   return (
     <g transform={offset ? `translate(${offset} 0)` : undefined} className={styles.figure}>
@@ -102,7 +114,9 @@ function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen }: Fi
       <path className={styles.body} d={ARM} transform={MIRROR} />
       {shapes.map(({ region, d }) => {
         const step = stepOf(heat, region)
-        const muscle = cx(styles.muscle, STEP_CLASS[step])
+        const delay = delayOf(reveal, region, step)
+        const muscle = cx(styles.muscle, STEP_CLASS[step], delay !== undefined && styles.lit)
+        const lit = delay === undefined ? undefined : { animationDelay: `${String(delay)}ms` }
         const paths = (
           <>
             {onRegionClick && SMALL.has(region) && (
@@ -111,9 +125,16 @@ function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen }: Fi
                 <path className={styles.hit} d={d} transform={MIRROR} />
               </>
             )}
-            <path className={muscle} d={d} data-region={region} data-step={step} />
+            {lit && (
+              <>
+                <path className={cx(styles.muscle, styles.s0)} d={d} />
+                <path className={cx(styles.muscle, styles.s0)} d={d} transform={MIRROR} />
+              </>
+            )}
+            <path className={muscle} style={lit} d={d} data-region={region} data-step={step} />
             <path
               className={muscle}
+              style={lit}
               d={d}
               transform={MIRROR}
               data-region={region}
@@ -147,6 +168,21 @@ function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen }: Fi
           </g>
         )
       })}
+      {reveal && (
+        <g className={styles.pulses} aria-hidden="true">
+          {shapes.map(({ region, d }) => {
+            const delay = delayOf(reveal, region, stepOf(heat, region))
+            if (delay === undefined) return null
+            const style = { animationDelay: `${String(delay)}ms` }
+            return (
+              <g key={region}>
+                <path className={styles.flash} style={style} d={d} data-flash={region} />
+                <path className={styles.flash} style={style} d={d} transform={MIRROR} />
+              </g>
+            )
+          })}
+        </g>
+      )}
       <g key={pulseKey} className={styles.pulses} aria-hidden="true">
         {shapes
           .filter((s) => pulse.has(s.region))
@@ -161,6 +197,49 @@ function Figure({ view, offset, heat, pulse, pulseKey, onRegionClick, seen }: Fi
   )
 }
 
+const firstDelay = (delays: Partial<Record<RegionId, number>>): number | undefined => {
+  const all = Object.values(delays)
+  return all.length > 0 ? Math.min(...all) : undefined
+}
+
+/** Trained regions only, blurred by CSS: the glow layer (decorative, never interactive). */
+function Glow({
+  views,
+  heat,
+  first,
+}: {
+  views: readonly ViewName[]
+  heat: MuscleMapProps['heat']
+  first: number | undefined
+}) {
+  const width = views.length * VIEW_W + (views.length - 1) * GAP
+  return (
+    <svg
+      className={cx(styles.glow, first !== undefined && styles.rising)}
+      style={first === undefined ? undefined : { animationDelay: `${String(first)}ms` }}
+      viewBox={`0 0 ${String(width)} ${String(VIEW_H)}`}
+      aria-hidden="true"
+      data-glow=""
+    >
+      {views.map((v, i) => (
+        <g key={v} transform={i ? `translate(${String(i * (VIEW_W + GAP))} 0)` : undefined}>
+          {SHAPES[v].map(({ region, d }) => {
+            const step = stepOf(heat, region)
+            if (step < 2) return null
+            const fill = STEP_CLASS[step]
+            return (
+              <g key={region} className={fill}>
+                <path d={d} />
+                <path d={d} transform={MIRROR} />
+              </g>
+            )
+          })}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 export function MuscleMap({
   heat,
   view = 'both',
@@ -168,6 +247,8 @@ export function MuscleMap({
   highlight = [],
   onRegionClick,
   label,
+  revealDelays,
+  glow = false,
 }: MuscleMapProps) {
   const id = useId()
   const titleId = `${id}-title`
@@ -188,6 +269,13 @@ export function MuscleMap({
 
   return (
     <div className={cx(styles.root, SIZE_CLASS[size])}>
+      {glow && (
+        <Glow
+          views={views}
+          heat={heat}
+          first={revealDelays ? firstDelay(revealDelays) : undefined}
+        />
+      )}
       <svg
         className={styles.svg}
         viewBox={`0 0 ${width} ${VIEW_H}`}
@@ -207,6 +295,7 @@ export function MuscleMap({
             pulseKey={pulseKey}
             onRegionClick={onRegionClick}
             seen={seenBefore[i] ?? new Set()}
+            reveal={revealDelays}
           />
         ))}
       </svg>

@@ -102,3 +102,77 @@ describe('MuscleMap', () => {
     for (const p of pulses) expect(p.getAttribute('data-pulse')).toBe('lats')
   })
 })
+
+describe('MuscleMap reveal and glow (opt-in)', () => {
+  const heat: Partial<Record<RegionId, number>> = { quads: 1.2, lats: 0.3, chest_mid: 0.6 }
+
+  it('without the new props, renders no reveal or glow markup (other screens are unchanged)', () => {
+    const { container } = render(<MuscleMap heat={heat} label="Map" />)
+    expect(container.querySelector('[data-flash]')).toBeNull()
+    expect(container.querySelector('[data-glow]')).toBeNull()
+    for (const p of container.querySelectorAll('path')) expect(p.getAttribute('style')).toBeNull()
+    expect(container.querySelectorAll('svg')).toHaveLength(1)
+  })
+
+  it('lights each listed trained region at its own delay, over an unlit copy', () => {
+    const { container } = render(
+      <MuscleMap
+        heat={heat}
+        label="Map"
+        revealDelays={{ chest_mid: 100, quads: 250, lats: 400, calves: 900 }}
+      />,
+    )
+    const delays = (id: RegionId) =>
+      new Set(
+        [...container.querySelectorAll<SVGPathElement>(`path[data-region="${id}"]`)].map(
+          (p) => p.style.animationDelay,
+        ),
+      )
+    expect(delays('chest_mid')).toEqual(new Set(['100ms']))
+    expect(delays('quads')).toEqual(new Set(['250ms']))
+    expect(delays('lats')).toEqual(new Set(['400ms']))
+    // Untrained regions never animate, even when listed.
+    expect(delays('calves')).toEqual(new Set(['']))
+    expect(container.querySelectorAll('[data-flash="calves"]')).toHaveLength(0)
+    // A flash for each lit region, all decorative.
+    expect(container.querySelectorAll('[data-flash="quads"]').length).toBeGreaterThan(0)
+    for (const f of container.querySelectorAll('[data-flash]'))
+      expect(f.closest('[aria-hidden="true"]')).not.toBeNull()
+    // The heat steps (and so the final picture) are the same as without a reveal.
+    const steps = [...container.querySelectorAll('path[data-region]')].map((p) =>
+      p.getAttribute('data-step'),
+    )
+    const { container: plain } = render(<MuscleMap heat={heat} label="Map" />)
+    expect(steps).toEqual(
+      [...plain.querySelectorAll('path[data-region]')].map((p) => p.getAttribute('data-step')),
+    )
+  })
+
+  it('keeps the same accessible name and word summary during a reveal', () => {
+    render(<MuscleMap heat={{ quads: 1 }} label="Aaj" revealDelays={{ quads: 300 }} glow />)
+    const img = screen.getByRole('img', { name: 'Aaj' })
+    const desc = document.getElementById(img.getAttribute('aria-describedby') ?? '')
+    expect(desc?.textContent).toBe('Quads: Pura pyaar. Others untouched.')
+  })
+
+  it('glow draws only clearly trained regions, hidden from assistive tech', () => {
+    const { container } = render(<MuscleMap heat={heat} label="Map" glow />)
+    const glow = container.querySelector<SVGSVGElement>('svg[data-glow]')
+    expect(glow?.getAttribute('aria-hidden')).toBe('true')
+    expect(glow?.querySelectorAll('path').length).toBeGreaterThan(0)
+    expect(glow?.style.animationDelay).toBe('')
+    const { container: revealing } = render(
+      <MuscleMap heat={heat} label="Map" glow revealDelays={{ lats: 500, quads: 200 }} />,
+    )
+    expect(revealing.querySelector<SVGSVGElement>('svg[data-glow]')?.style.animationDelay).toBe(
+      '200ms',
+    )
+    const { container: none } = render(<MuscleMap heat={heat} label="Map" glow revealDelays={{}} />)
+    expect(none.querySelector<SVGSVGElement>('svg[data-glow]')?.style.animationDelay).toBe('')
+  })
+
+  it('a region at the lowest heat step does not glow', () => {
+    const { container } = render(<MuscleMap heat={{ biceps: 0.1 }} label="Map" glow />)
+    expect(container.querySelector('svg[data-glow] path')).toBeNull()
+  })
+})
