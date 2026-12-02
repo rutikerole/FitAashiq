@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { GHOST_MS } from './ghostGuard.ts'
 import { prefersReducedMotion } from './motion.ts'
 import {
   navKind,
@@ -21,6 +22,7 @@ function fakeTransitions() {
     calls.push(cb)
     return {
       // A transition cut short rejects `ready`; nothing may treat that as an app error.
+      skipTransition: () => undefined,
       ready: Promise.reject(new Error('skipped')),
       updateCallbackDone: Promise.resolve(),
       finished,
@@ -140,6 +142,7 @@ test('an earlier transition finishing never strips the marker a newer one of the
   ;(document as unknown as Doc).startViewTransition = (cb: () => Promise<void>) => {
     void cb()
     return {
+      skipTransition: () => undefined,
       ready: Promise.resolve(),
       updateCallbackDone: Promise.resolve(),
       finished: new Promise<void>((r) => finishes.push(r)),
@@ -153,4 +156,34 @@ test('an earlier transition finishing never strips the marker a newer one of the
   finishes[1]?.()
   await new Promise((r) => setTimeout(r, 0))
   expect(document.documentElement.dataset.nav).toBeUndefined()
+})
+
+test('no transition outlives the ghost guard: past it a deliberate tap must land (pass 76)', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const skips: number[] = []
+  let finish: () => void = () => undefined
+  ;(document as unknown as Doc).startViewTransition = (cb: () => Promise<void>) => {
+    void cb()
+    return {
+      skipTransition: () => skips.push(Date.now()),
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      finished: new Promise<void>((r) => {
+        finish = r
+      }),
+    }
+  }
+  const t0 = Date.now()
+  transitionScreen('tab-fwd', () => undefined)
+  vi.advanceTimersByTime(GHOST_MS - 1)
+  expect(skips).toEqual([])
+  vi.advanceTimersByTime(1)
+  expect(skips).toEqual([t0 + GHOST_MS])
+  // One that finishes in time is never skipped.
+  skips.length = 0
+  transitionScreen('tab-back', () => undefined)
+  finish()
+  await vi.advanceTimersByTimeAsync(GHOST_MS + 10)
+  expect(skips).toEqual([])
 })

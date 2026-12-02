@@ -2,6 +2,8 @@
 // hash router. Where it is missing, under reduced motion, or in a hidden tab, the screen changes
 // at once, exactly as before. The look lives in base.css (::view-transition-*, by <html data-nav>).
 
+import { GHOST_MS } from './ghostGuard.ts'
+
 export type NavKind = 'push' | 'pop' | 'tab-fwd' | 'tab-back'
 
 const TABS = ['/', '/plan', '/progress', '/more']
@@ -27,6 +29,7 @@ export function navKind(from: string, to: string, back?: string): NavKind {
 }
 
 interface ViewTransitionLike {
+  skipTransition: () => void
   ready: Promise<unknown>
   finished: Promise<unknown>
   updateCallbackDone: Promise<unknown>
@@ -96,7 +99,18 @@ export function transitionScreen(kind: NavKind, update: () => void, doc: Documen
     // error, and must never reach the app's unhandled-rejection toast.
     t.ready.catch(() => undefined)
     t.updateCallbackDone.catch(() => undefined)
-    t.finished.then(clear, clear)
+    // While a transition runs, the browser sends taps to the page root, not to the new screen. So
+    // no transition outlives the ghost guard (armed as the change starts, router.ts): past it, a
+    // tap is deliberate and must land. A heavy screen on a slow phone ran ~60 ms over and ate
+    // taps v1 took (pass 76). Skipping only trims the last frames of a slide.
+    const cap = setTimeout(() => {
+      t.skipTransition()
+    }, GHOST_MS)
+    const end = () => {
+      clearTimeout(cap)
+      clear()
+    }
+    t.finished.then(end, end)
   } catch {
     delete root.dataset.nav
     run()

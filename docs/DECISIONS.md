@@ -788,3 +788,5 @@ None. Nothing new is stored, in Dexie or in `localStorage`.
 - A screen whose lazy chunk has not loaded yet slides in as the black splash, then fills in. Chunks are precached, so this only happens on a first visit.
 - While a transition runs, a tap lands on nothing. That window sits inside the ghost-tap window a route change already arms, so no deliberate tap is lost that v1 would have taken.
 - The Welcome aurora is three large composited layers. On a very old GPU they cost fill rate; reduced motion stops them.
+
+**Review fixes (passes 76–77).** The ghost guard now arms when a screen change starts (router.ts), not when the new screen renders. Under a transition the new screen renders only after the old one is captured (~33 ms, 60–80 ms at 6× CPU), and that gap was unguarded. And no transition outlives the guard: at `GHOST_MS` it is skipped (`skipTransition()`), because while one runs the browser sends taps to the page root. On a slow phone Progress's transition ran 280–370 ms and ate deliberate taps at 300–330 ms. With the cap they land, and a `history.back()` then a tap at 200 ms lands too. Skipping trims only the last frames of a slide.

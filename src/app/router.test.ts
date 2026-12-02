@@ -50,6 +50,7 @@ describe('usePath with screen transitions (ADR-031)', () => {
     ;(document as unknown as VtDoc).startViewTransition = (cb: () => Promise<void>) => {
       pending.push(cb)
       return {
+        skipTransition: () => undefined,
         ready: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
         finished: new Promise(() => undefined),
@@ -74,6 +75,7 @@ describe('usePath with screen transitions (ADR-031)', () => {
     expect(ghostGuardActive()).toBe(false)
     ;(document as unknown as VtDoc).startViewTransition = () => ({
       // The browser is still capturing the old screen: the new one has not rendered yet.
+      skipTransition: () => undefined,
       ready: Promise.resolve(),
       updateCallbackDone: Promise.resolve(),
       finished: new Promise(() => undefined),
