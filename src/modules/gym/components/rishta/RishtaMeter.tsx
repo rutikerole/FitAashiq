@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { Icon } from '../../../../ui/components/Icon.tsx'
 import { LiquidHeart } from './LiquidHeart.tsx'
 import type { History } from './useHistory.ts'
@@ -10,9 +11,11 @@ import styles from './RishtaMeter.module.css'
 export function RishtaMeter({
   history,
   onOpen,
+  buttonRef,
 }: {
   history: History | undefined
   onOpen: () => void
+  buttonRef?: Ref<HTMLButtonElement>
 }) {
   if (!history)
     return (
@@ -29,7 +32,7 @@ export function RishtaMeter({
     : 'Saat janam ka saath'
   return (
     <section className={`${styles.card} ${top ? styles.top : ''}`} aria-labelledby="rishta-title">
-      <button type="button" className={styles.meter} onClick={onOpen}>
+      <button ref={buttonRef} type="button" className={styles.meter} onClick={onOpen}>
         <LiquidHeart fill={r.progress} level={r.level} gold={top} size={84} />
         <span className={styles.text}>
           <span className={styles.kicker}>

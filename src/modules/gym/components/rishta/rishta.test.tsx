@@ -236,9 +236,14 @@ describe('muscle chitthi', () => {
     seen(2, first)
     render(<App />)
     await screen.findByRole('button', { name: /Chitthi aayi hai/ }, { timeout: 5000 })
-    fireEvent.click(screen.getByRole('button', { name: 'Chitthi hatao' }))
+    const away = screen.getByRole('button', { name: 'Chitthi hatao' })
+    away.focus() // a keyboard user: the pressed control goes, focus moves on to the meter
+    fireEvent.click(away)
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Rishta · level/ }))
     })
   })
 

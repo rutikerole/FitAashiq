@@ -26,10 +26,13 @@ export function Chitthi({
   facts,
   deload,
   gentle,
+  onGone,
 }: {
   facts: LetterFacts
   deload: boolean
   gentle: boolean
+  /** The letter is put away: where focus goes, if it was on the letter. */
+  onGone?: () => void
 }) {
   const { profile, plan } = useApp()
   const now = useNow(60_000)
@@ -40,6 +43,7 @@ export function Chitthi({
     letterDismissed(week) ? week : null,
   )
   const paper = useRef<HTMLElement>(null)
+  const hadFocus = useRef(false)
 
   useEffect(() => {
     if (state !== 'opening') return
@@ -53,6 +57,13 @@ export function Chitthi({
       clearTimeout(t)
     }
   }, [state, still])
+  useEffect(() => {
+    // The control pressed went with the letter: keyboard and screen-reader users keep a place.
+    if (goneWeek !== null && hadFocus.current) {
+      hadFocus.current = false
+      onGone?.()
+    }
+  }, [goneWeek, onGone])
   useEffect(() => {
     // The envelope (the button) is gone: the letter itself takes focus, so it is read out.
     if (state === 'open') paper.current?.focus({ preventScroll: true })
@@ -73,7 +84,8 @@ export function Chitthi({
   if (!letter || goneWeek === week || letterDismissed(week)) return null
 
   const heart = letter.kind === 'miss' ? BROKEN : WHOLE
-  const dismiss = () => {
+  const dismiss = (e: { currentTarget: Element }) => {
+    hadFocus.current = document.activeElement === e.currentTarget
     dismissLetter(week)
     armGhostGuard() // the card leaves from under the finger
     setGoneWeek(week)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useApp } from '../../../../app/context.ts'
 import { Chitthi } from './Chitthi.tsx'
 import { LevelUp } from './LevelUp.tsx'
@@ -26,6 +26,7 @@ export function RishtaHome({
   const [sheetUsed, setSheetUsed] = useState(false)
   // The ceremony on screen. Sticky until dismissed: it is marked seen the moment it appears.
   const [ceremony, setCeremony] = useState<number | null>(null)
+  const meterButton = useRef<HTMLButtonElement>(null)
 
   // A new level is celebrated once per device (fa:rishta-seen), never over a running workout.
   const level = history?.rishta.level ?? 1
@@ -35,10 +36,18 @@ export function RishtaHome({
   return (
     <>
       {history ? (
-        <Chitthi facts={history.facts} deload={deload} gentle={gentle || history.pausedNow} />
+        <Chitthi
+          facts={history.facts}
+          deload={deload}
+          gentle={gentle || history.pausedNow}
+          onGone={() => {
+            meterButton.current?.focus()
+          }}
+        />
       ) : null}
       <RishtaMeter
         history={history}
+        buttonRef={meterButton}
         onOpen={() => {
           setSheetUsed(true)
           setSheetOpen(true)

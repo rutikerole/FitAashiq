@@ -1,5 +1,5 @@
 /* Muscle chitthi (ADR-027). Paper and ink are this letter's own colours (not in tokens.css):
-   a cream page in the dark, dark-rose ink. Contrast: ink on paper 14.6:1, rose on paper 7.6:1. */
+   a cream page in the dark, dark-rose ink. Contrast: ink on paper 13.9:1, rose 7.4:1 (scripts/rishtaContrast). */
 .card,
 .paper {
   --paper: #f4ecdf;
