@@ -1292,3 +1292,23 @@ Pass 16 ran the production build with the CPU slowed 6×, at 360×740. Kill and 
   - Two tabs: clean exit and handover.
   - Flash recorder: 3/3 show a single state. Progression: 78/78.
   - Sweeps clean, with 30/30 kills. The one `sweep-dt` 300 ms line is a deliberate tap and has been flaky across earlier passes.
+
+## Deployed (2026-12-02)
+
+The owner asked for the push and deploy.
+
+- **GitHub:** `main` was fast-forwarded to the verified branch and pushed to `github.com/rutikerole/FitAashiq`. Before pushing, I scanned the tracked files and the full history for secrets and found none. A stray empty `athome49.mjs` was removed.
+- **Vercel:** the owner imported the repo, and production is at **https://fit-aashiq.vercel.app**. Every push to `main` redeploys.
+  - `vercel.json` sets the Vite preset, `npm ci`, `npm run build` and `dist`.
+  - It mirrors `public/_headers`, which Vercel ignores. `scripts/hostHeaders.test.ts` fails if the two ever differ; it was checked by changing a value.
+  - Vercel builds on Node 26 by default, which matches `engines`.
+- **Live checks:**
+  - Every security header (CSP, HSTS, X-Frame-Options, nosniff, Referrer-, Permissions- and Cross-Origin-Opener-Policy) is served.
+  - `sw.js` is `no-cache`, and `/assets/*` is immutable for a year.
+  - All 51 precache URLs return 200.
+  - `npm run test:e2e:live` runs the 6 flow specs against production: all pass, with no CSP violations, no foreign requests and no page errors. That covers onboarding through to a workout, the summary and Progress, the under-13 stop, the bodyweight plan, ghost taps, and the offline cold start from the precache.
+  - To support this, `E2E_BASE_URL` points Playwright at a deployed site, and the e2e guard treats that host as our own.
+- **Still open:**
+  - The real-phone checks under "What's blocked".
+  - Optional at Vercel: a custom domain; HSTS `preload` only once that domain is final.
+  - Commit authorship: the 93 earlier commits carry the machine's default email.

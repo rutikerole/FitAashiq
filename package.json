@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "budget": "node scripts/check-budget.ts",
     "test:e2e": "playwright test",
+    "test:e2e:live": "E2E_BASE_URL=https://fit-aashiq.vercel.app playwright test e2e/flow.spec.ts",
     "screens": "playwright test e2e/screens.spec.ts",
     "icons": "node scripts/make-icons.ts",
     "audit:prod": "npm audit --omit=dev && npm audit signatures",

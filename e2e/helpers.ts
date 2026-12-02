@@ -6,6 +6,11 @@ export interface Guards {
   pageErrors: string[]
 }
 
+// Our own origin: the local preview, or the deployed site when E2E_BASE_URL points there.
+const OWN_HOSTS = ['localhost', '127.0.0.1'].concat(
+  process.env.E2E_BASE_URL ? [new URL(process.env.E2E_BASE_URL).hostname] : [],
+)
+
 /** Fails the test on CSP violations, any request off our origin, or uncaught page errors. */
 export function guard(page: Page): Guards {
   const g: Guards = { cspViolations: [], foreignRequests: [], pageErrors: [] }
@@ -15,7 +20,7 @@ export function guard(page: Page): Guards {
   page.on('pageerror', (err) => g.pageErrors.push(err.message))
   page.on('request', (req) => {
     const url = new URL(req.url())
-    if (!['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol.startsWith('http'))
+    if (!OWN_HOSTS.includes(url.hostname) && url.protocol.startsWith('http'))
       g.foreignRequests.push(req.url())
   })
   return g
