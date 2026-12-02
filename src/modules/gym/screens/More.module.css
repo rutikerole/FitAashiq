@@ -14,17 +14,29 @@
   width: 100%;
   min-height: 112px;
   padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background:
-    radial-gradient(100% 100% at 100% 0%, var(--accent-tint), transparent 70%), var(--surface-1);
+  border-radius: var(--radius-lg);
+  background: var(--card-love);
   border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-card);
   text-align: left;
   color: var(--accent);
+  transition: transform var(--dur-spring) var(--ease-spring-pop);
+}
+.tile:active {
+  transform: scale(0.97);
+  transition-duration: var(--dur-instant);
+}
+.tile > svg {
+  filter: drop-shadow(0 0 10px var(--accent-glow));
 }
 .locked {
   background: var(--surface-1);
   border-style: dashed;
+  box-shadow: none;
   color: var(--text-3);
+}
+.locked > svg {
+  filter: none;
 }
 .tileTitle {
   margin-top: auto;

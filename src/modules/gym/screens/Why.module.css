@@ -7,24 +7,75 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+.list > li {
+  animation: rise var(--dur-spring) var(--ease-spring-soft) both;
+}
+.list > li:nth-child(2) {
+  animation-delay: calc(var(--stagger) * 1.5);
+}
+.list > li:nth-child(3) {
+  animation-delay: calc(var(--stagger) * 3);
+}
+.list > li:nth-child(n + 4) {
+  animation-delay: calc(var(--stagger) * 4.5);
+}
+/* The rule's number: a big soft numeral, like a chapter in the love story. */
 .n {
   display: block;
   font-family: var(--font-display);
-  font-weight: var(--fw-bold);
-  color: var(--accent);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--space-1);
+  font-weight: var(--fw-black);
+  color: var(--accent-soft);
+  font-size: var(--fs-d1);
+  line-height: 1;
+  letter-spacing: var(--ls-display);
+  margin-bottom: var(--space-2);
+  text-shadow: 0 0 22px var(--accent-glow);
+}
+.list > li:first-child > div {
+  background: var(--card-love);
+  border-color: var(--line-soft);
 }
 .title {
   font-size: var(--fs-xl);
   margin-bottom: var(--space-2);
+  text-wrap: balance;
 }
 .body {
   color: var(--text-2);
   line-height: 1.55;
 }
 .warn {
-  border-color: var(--sona-600);
+  border-style: dashed;
+  border-color: var(--line-input);
+}
+.warn .title {
+  color: var(--accent-soft);
+}
+/* The health screen: a calm heart in a soft ring, no jokes (ADR-010). */
+.heading {
+  font-size: var(--fs-d2);
+  line-height: 1.05;
+  margin-top: calc(-1 * var(--space-3));
+}
+.care {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: var(--accent-soft);
+  background: radial-gradient(circle, rgb(255 61 110 / 0.2), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 61 110 / 0.3);
+}
+.blocked {
+  background: var(--card-love);
+  border-color: var(--line-soft);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(14px * var(--motion-distance)));
+  }
 }
 .fine {
   color: var(--text-3);

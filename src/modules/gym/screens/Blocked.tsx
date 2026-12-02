@@ -5,7 +5,8 @@ import type { Blocker } from '../../../core/engine/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { rebuildPlan } from '../../../db/repo.ts'
 import { Button } from '../../../ui/components/Button.tsx'
-import { Card, Screen } from '../../../ui/components/Layout.tsx'
+import { Icon } from '../../../ui/components/Icon.tsx'
+import { Card, Kicker, Screen } from '../../../ui/components/Layout.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { SAFETY } from '../safety.ts'
 import styles from './Why.module.css'
@@ -33,8 +34,12 @@ export function Blocked({ reason }: { reason: Blocker }) {
   if (reason === 'unwell')
     return (
       <Screen label="Get well first">
-        <h1>Pehle theek ho jao.</h1>
-        <Card>
+        <span className={styles.care} aria-hidden="true">
+          <Icon name="heart" size={32} />
+        </span>
+        <Kicker>Sehat pehle</Kicker>
+        <h1 className={styles.heading}>Pehle theek ho jao.</h1>
+        <Card className={styles.blocked}>
           <p className={styles.body}>{SAFETY.unwell}</p>
         </Card>
         <Button
@@ -60,8 +65,12 @@ export function Blocked({ reason }: { reason: Blocker }) {
     )
   return (
     <Screen label="Doctor check first">
-      <h1>Pehle doctor se milo.</h1>
-      <Card>
+      <span className={styles.care} aria-hidden="true">
+        <Icon name="heart" size={32} />
+      </span>
+      <Kicker>Sehat pehle</Kicker>
+      <h1 className={styles.heading}>Pehle doctor se milo.</h1>
+      <Card className={styles.blocked}>
         <p className={styles.body}>
           {reason === 'pregnancy_clearance' ? SAFETY.pregnancy : SAFETY.locked}
         </p>
