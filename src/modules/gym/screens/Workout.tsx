@@ -167,17 +167,21 @@ export function Workout({ session }: { session: SessionRow }) {
   // while this one runs. A deload week is light on purpose, so it races nobody.
   const ghostIds = [...new Set(session.items.map((i) => i.exerciseId))].sort().join(' ')
   const [ghosts, setGhosts] = useState<ReadonlyMap<string, Ghost | null>>(new Map())
+  // The read in flight, so a set logged before it lands can still race (see logOne).
+  const ghostRead = useRef<Promise<ReadonlyMap<string, Ghost | null>> | null>(null)
   useEffect(() => {
     let alive = true
     const ids = ghostIds.split(' ').filter((id) => id !== '')
-    void Promise.all(
+    const read = Promise.all(
       ids.map(async (id) => [id, (await exerciseHistory(id, 1))[0] ?? null] as const),
     )
-      .then((rows) => {
-        if (alive) setGhosts(new Map(rows))
-      })
+      .then((rows) => new Map(rows))
       // The race is an extra: if history can't be read the logger works exactly as before.
-      .catch(() => undefined)
+      .catch(() => new Map<string, Ghost | null>())
+    ghostRead.current = read
+    void read.then((map) => {
+      if (alive) setGhosts(map)
+    })
     return () => {
       alive = false
     }
@@ -516,7 +520,12 @@ export function Workout({ session }: { session: SessionRow }) {
     const e = exercise(item.exerciseId)
     const values = { ...setValues(e, valuesFor(item)), rir: null }
     // The ghost is read at tap time, like the values: what the panel showed is what is raced.
-    const ghost = ghostOf(item.exerciseId)
+    // A tap before last time's numbers have loaded waits for them (after saving), so the pill
+    // and the announcement agree with the row's "Naya tu" tag, which appears once they land.
+    const ghostNow =
+      ghosts.has(item.exerciseId) || session.deload
+        ? Promise.resolve(ghostOf(item.exerciseId))
+        : (ghostRead.current ?? Promise.resolve(null)).then((m) => m?.get(item.exerciseId) ?? null)
     const { set, pr } = await logSet(session, item, values, 'work')
     haptic(pr && !celebrated.current.has(e.id) ? 'pr' : 'success')
     // Counts come from the database, not from the render this tap was made in: a tap queued
@@ -535,27 +544,6 @@ export function Workout({ session }: { session: SessionRow }) {
     const doneNow = doneOf(me)
     const lastOfExercise = doneNow >= plannedOf(me)
     const sessionDone = items.every((i) => doneOf(i) >= plannedOf(i))
-    // Purana Tu vs Naya Tu (ADR-028): this set against the same set last time. Its place among
-    // this exercise's sets today is its place in the race (orders can skip after a delete).
-    const position =
-      logged.filter(
-        (x) => x.slotId === item.slotId && x.exerciseId === item.exerciseId && x.kind === 'work',
-      ).length - 1
-    const rival = ghostSet(ghost, position)
-    const outcome = rival ? compareSet(set, rival, e.load, { noEstimate }) : null
-    let won = ''
-    if (rival && outcome === 'beat') {
-      const h = liveHint(set, rival, e.load, { noEstimate })
-      const gain = h.kind === 'ahead' ? gainText(h, e.load, units) : ''
-      setNayaTu({ key: set.id, gain })
-      won = ` Naya tu jeeta: ${gain} vs last time.`
-    }
-    if (outcome === 'beat' || outcome === 'under')
-      void pick(outcome === 'beat' ? 'ghost_beat' : 'ghost_under', { exercise: e.name }).then(
-        (text) => {
-          if (text) setRestNote({ setId: set.id, outcome, text })
-        },
-      )
     setDraft((d) => {
       const { [item.slotId]: _drop, ...rest } = d
       return rest
@@ -578,6 +566,27 @@ export function Workout({ session }: { session: SessionRow }) {
       // Last set: no timer chiming over the finish panel. Mid-superset: no rest before A2.
       await setRest(session.id, null)
     }
+    // Purana Tu vs Naya Tu (ADR-028): this set against the same set last time. Its place among
+    // this exercise's sets today is its place in the race (orders can skip after a delete).
+    const position =
+      logged.filter(
+        (x) => x.slotId === item.slotId && x.exerciseId === item.exerciseId && x.kind === 'work',
+      ).length - 1
+    const rival = ghostSet(await ghostNow, position)
+    const outcome = rival ? compareSet(set, rival, e.load, { noEstimate }) : null
+    let won = ''
+    if (rival && outcome === 'beat') {
+      const h = liveHint(set, rival, e.load, { noEstimate })
+      const gain = h.kind === 'ahead' ? gainText(h, e.load, units) : ''
+      setNayaTu({ key: set.id, gain })
+      won = ` Naya tu jeeta: ${gain} vs last time.`
+    }
+    if (outcome === 'beat' || outcome === 'under')
+      void pick(outcome === 'beat' ? 'ghost_beat' : 'ghost_under', { exercise: e.name }).then(
+        (text) => {
+          if (text) setRestNote({ setId: set.id, outcome, text })
+        },
+      )
     // The flow only moves focus if the user hasn't picked an exercise since this tap: a card
     // tapped while this set was saving wins over the superset's automatic next.
     if (userPicks.current === picksAtTap) {
