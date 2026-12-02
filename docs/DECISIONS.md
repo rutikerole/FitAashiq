@@ -707,3 +707,69 @@ Where `localStorage` throws (some private modes), both are remembered in memory 
 - **Size.** Initial JS is unchanged (152.3 KB gzip). The new code is in the lazy Progress and ExerciseDetail chunks and the chunk they share.
 
 **Not done.** The calendar is not restored to the scroll position you left it at, so it reopens on the current week. A day with several sessions opens the main one; the others are in History.
+
+## ADR-031 · Motion and polish: one product, moving like a heartbeat
+
+**Context.** W1–W4 each designed their screens in isolation. The screens nobody upgraded (Welcome, onboarding, Plan, Why, More, the health screen, sheets, toasts, empty states) still looked like v1, routes changed with a hard cut, and the four new screens used several slightly different golds, radii and shadows. W5 makes the whole app read as one product. It changes how things look and move, never what they do.
+
+**Decision.**
+
+### Screen transitions (`src/platform/viewTransition.ts`, `src/app/router.ts`, `base.css`)
+
+- **Progressive enhancement.** On a `hashchange` the router asks `navKind(from, to, back)` how the move should look, and renders the new screen inside `document.startViewTransition`. For the one frame the browser captures the outgoing screen, `usePath` keeps returning the old path. The store change then renders in React's microtask, and the update callback resolves on the next task, so the browser captures the new screen without `flushSync` (which would have pulled react-dom's top-level module, about 0.4 KB, into the initial bundle).
+- **Where it does nothing.** With no API, in a hidden tab, or under reduced motion (the in-app setting or the OS), the screen changes at once, exactly as before (tested). `viewTransition.ts` restates `prefersReducedMotion` rather than importing `motion.ts`, which would have moved that lazy module into the initial bundle; a test holds the two to the same answers.
+- **Kinds.** Tab to tab cross-slides 6 % in the tabs' order (160 ms). A deeper screen pushes in from the right over the old one, which drifts 12 % left. A shallower screen, or the screen you came from (a 20-deep trail), pops out to the right (200 ms). Only the root snapshot moves, by transform and opacity. The tab bar has its own `view-transition-name`, so it stays put while its pill slides, and fades when a workout takes it away.
+- **Input.** While a transition runs, the browser sends taps to `<html>`. So the root group's default 250 ms animation is off, and screens move for 160–200 ms. Measured (`block.mjs` in the W5 scratchpad), a tap reaches the new screen 190–220 ms after the navigating tap at 1× CPU and 220–270 ms at 6×. That is inside the 250 ms ghost-tap window a route change already arms (ADR-025). The ghost-tap and double-tap e2e specs pass unchanged.
+- **Safety.** A transition cut short rejects its `ready` promise. That is caught, so it never reaches the app's unhandled-rejection toast (tested). If the browser never calls back, a 300 ms timer changes the screen anyway, once (tested). If `startViewTransition` throws, the screen changes at once (tested).
+- **Untouched.** Routing semantics, `screenOf`, focus management (App still focuses the new `h1`), the ghost guard, and ADR-016's update and reload machinery.
+
+### Tab bar
+
+- One pink pill slides between tabs on a soft spring, and the lit icon pops once. The "not by hue alone" mark (WCAG 1.4.1) moved from the tab's inset underline to a 3 px accent bar on the pill; `contrast.test.ts` now asserts it there. Forced-colors mode keeps its text underline.
+
+### First impression
+
+- **Welcome.** Three soft lights (pink, gold, rose) drift behind the heart-dumbbell mark. Each is a static radial gradient on its own compositor layer, moved by transform only. The mark beats lub-dub, with a pink and a gold ring of light per beat, and the title rises in. On tall screens (≥ 780 px) a heartbeat trace sits above the promises, swept by a soft-edged window (two opposite translations and a static mask).
+- **Onboarding.** Each question slides in from the side it came from (forward or Back), its heading, hint and answers a beat apart. The progress bar is a pink-to-gold fill that springs forward. Option cards gained a check ring that fills pink on a spring when chosen, and the card warms to the pink card; chips pop. The name field glows when focused. Every rule, label, the under-13 block, the health screening and every line of copy are unchanged, and every onboarding test passes untouched.
+- **Plan ready.** A seal is pressed onto the plan: a bloom gathers (anticipation), the heart is pressed on with gold and pink rings and nine sparks (pop), then it beats twice (settle). "Rishta pakka" turns gold, and the days arrive on a spring. The existing `haptic('success')` on "Mera plan banao" is the pairing. Reduced motion: the heart fades in, with no rings or sparks.
+
+### One card language (`tokens.css`)
+
+- New tokens: `--card-love` (everyday: black glass with a pink breath in one corner), `--card-gold` with `--gold-line` and `--gold-halo` (earned), `--shadow-card` and `--glow-cta`.
+- **Gold means earned, everywhere, the same way.** The records wall's top tile, Yaadein's hero and won badges, the summary's records card, the Rishta card at the top level and a gold streak now share one gold edge, wash and halo. Before, they used five border alphas from 0.25 to 0.55. Yaadein's hero turns gold only once a badge exists. Plan warnings, which were gold, are now a dashed note with a pink title: a warning is not an achievement (ADR-014).
+- **Radii.** Top-level cards and lists are `--radius-lg` (22 px). That now includes the plan's lists, More's tiles, onboarding's option cards and notices, the records wall's small tiles, history rows and toasts. Nested tiles keep `--radius-md`.
+- **Headings.** A tab's own screen (no back button: Progress, More, Plan) gets Home's `--fs-d2` title. Pushed screens keep `--fs-d1` beside a round back chip.
+
+### The screens nobody upgraded
+
+- **Plan:** the block card is the pink card with a bigger week line. Swap icons sit in round chips and turn when pressed, and the "Next" pill glows.
+- **Why:** each rule is a chapter, with a big soft numeral; the cards rise one after another, the first on the pink card.
+- **More:** module tiles on the pink card with a glowing icon; locked ones stay dashed.
+- **Health screen (Blocked):** a calm heart in a soft ring, a "Sehat pehle" kicker, a bigger heading and the pink card. No jokes (ADR-010).
+- **Exercise detail:** form cues and mistakes sit on cards, like everything else.
+- **Empty states:** a heart beating softly in a ring, on a dashed card with a pink glow.
+- **Sheets:** they rise on a soft spring, with a grip and a pink glow at the top edge. The sheet's own surface is painted below it, so the overshoot never shows a gap. The double-tap guard (`SHEET_GUARD_MS`) is unchanged.
+- **Toasts:** they drop on a pop spring, tinted pink (or the earned gold), with a shadow.
+
+### Micro-interactions
+
+- **Buttons** go down fast (90 ms, scale 0.95) and spring back (`--ease-spring-pop`). A light film fades in on press (opacity only). Primary and gold buttons carry a soft glow. Haptics are unchanged: every control that buzzed still buzzes, once.
+- **Count-ups** where W1–W4 had none: the Yaadein count and the Rishta sheet's pyaar total, with W4's `CountUp`. It gained `speak={false}` for callers that already give screen readers the value in words, so Yaadein's "21 of 23" is not read twice. Home's week count stays still, because Home is eager and every byte there counts against the budget.
+- **Focus** is a gold 2 px ring held 3 px clear of the control; buttons add a soft gold halo.
+
+### Measurements (production build, headless Chrome, 6× CPU, 390 × 844, two-year history)
+
+- **Transitions.** Compositor `DrawFrame` intervals between each transition's `ready` and `finished`, on eight moves (four tab changes, two pushes, two pops): the median frame is 15.9–17.0 ms on every move. The worst frame is 17.8–21.3 ms, except one 26.2 ms frame when popping back to Progress, the heaviest screen to render. The longer frames just before a move are React rendering the incoming screen, which happens without transitions too (baseline worst frames on the same moves: 29–205 ms).
+- **Welcome:** 180 frames in 3 s, entrance included, every frame 16.7–19.7 ms.
+- **Initial JS:** 156,636 → 157,340 B gzip (+704 B of the +2 KB allowed): the transition module, the router's held path and the tab pill. Initial CSS is 6.9 → 8.6 KB (outside the JS budget).
+
+### Per-device state
+
+None. Nothing new is stored, in Dexie or in `localStorage`.
+
+**Consequences and limits.**
+
+- Browsers without the View Transitions API get the old hard cut, by design.
+- A screen whose lazy chunk has not loaded yet slides in as the black splash, then fills in. Chunks are precached, so this only happens on a first visit.
+- While a transition runs, a tap lands on nothing. That window sits inside the ghost-tap window a route change already arms, so no deliberate tap is lost that v1 would have taken.
+- The Welcome aurora is three large composited layers. On a very old GPU they cost fill rate; reduced motion stops them.
