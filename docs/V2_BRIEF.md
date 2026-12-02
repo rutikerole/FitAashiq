@@ -98,5 +98,5 @@ After those merge, **W5 Motion & Polish** runs across the whole app: screen tran
 
 **Shared files** (`src/core/copy/types.ts`, `src/core/data/copy.ts`, `docs/CREDITS.md`): append your additions at the end of the relevant list; the integrator resolves the overlaps.
 
-- Do **not** edit `OVERNIGHT_LOG.md` or `docs/DECISIONS.md`. Put your ADR in `docs/adr-pending/ADR-0NN-<slug>.md`: W1 = 027, W2 = 028, W3 = 029, W4 = 030, W5 = 031.
+- Do **not** edit `OVERNIGHT_LOG.md` or `docs/DECISIONS.md`. W1–W4 wrote ADR-027 to ADR-030 as pending files, which the integrator folded into `docs/DECISIONS.md`. W5 adds ADR-031 there directly.
 - Do **not** commit regenerated `docs/screens/*.png`.

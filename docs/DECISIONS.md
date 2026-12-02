@@ -357,3 +357,353 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
 - Volume never steps back down. A failed block holds volume; reactive deloads still handle fatigue.
 - There are no per-muscle steps (e.g. growing only lagging muscles).
 - The Summary card shows only on the Summary of the session that earned it. A stale workout finished from Home raises volume without that card; "Why this plan" still explains it.
+
+## ADR-027 · Rishta: a relationship status, badges and letters, all derived
+
+**Context.** v2 asks for the gym app people screenshot and share (V2_BRIEF.md). Home was calm but gave nothing to come back for, or to show. The brand already calls a workout a date ("Date poori hui"), so the person's history can read as a relationship with the gym.
+
+**Decision.** Three features, all derived from the finished sessions, sets, pauses and plans on every read (ADR-003). There is no schema change, and nothing new is stored as user data.
+
+### Rishta meter (`src/core/engine/rishta.ts`)
+
+- **Levels.** Crush (0) → Pehli Date (10) → Dating (120) → Committed (500) → Sagaai (1,400) → Shaadi (3,000) → Saat Janam (5,200 pyaar). "Sagaai" replaces the brief's "Engaged": it is the desi word, and "Rishta pakka" already means the plan reveal.
+- **Rules.** Each rule is listed, with its count, in the breakdown ("Rishta ka hisaab"):
+  - +10 for every finished workout. The weekly goal and the streak count workouts the same way.
+  - +25 for every week the weekly goal was met. This uses the streak's goal (`streakGoalFor`), and the current week counts once it is met.
+  - +15 for every new record, at most 2 a workout. A record is exactly what each workout summary lists under "Naye records": per exercise, against the working sets of other finished sessions logged before it started, with no estimated 1RM on youth plans. `recordsBySession` does this in one pass, with a per-weight summary of the bar to beat. A property test checks it against `detectPR` over the full list of earlier sets, and it caught the clock-changed-mid-workout case.
+  - +20 for every workout after a gap of 14 days or more ("Wapsi"). It is a warm welcome back, not an incentive: two weeks off loses far more than it earns.
+  - +50 for every 4 weeks in a row with the goal met. Runs are counted like the streak's best run (ADR-009): a paused week that missed its goal is skipped, not a break.
+- **Pacing.** The first workout reaches Pehli Date. Three workouts a week, with the goal kept and about one record a workout (~112 pyaar a week), reach Saat Janam in about 46 weeks; tests pin "not at 39 weeks, yes at 52". Showing up alone, with no records, takes about 18 months. On the pass-66 snapshots, two years at 4×/week with many records reached Saat Janam at week 41. A bodyweight history that mostly missed its 4-a-week goal reached Shaadi.
+- **Why records are capped at 2.** On double progression, a beginner sets several rep records every session. Uncapped, records would outweigh showing up.
+- **Traceable.** The sheet shows each rule's count × points, the total, and the ladder with the day each level was reached (`reachedAt`, from the time each point was earned).
+
+### Home meter, sheet and ceremony (`src/modules/gym/components/rishta/`)
+
+- **Heart.** A heart fills like liquid towards the next level. The clip, waves and shine are HTML layers moved only by `transform` and `opacity`, so the compositor runs them. It beats faster per level (1.7 s → 0.8 s), and the waves and beat stop under reduced motion. At 6× CPU it holds 60 fps (worst frame 17 ms).
+- **Ceremony.** A full-screen `<dialog>`: the heart fills (anticipation), pops in a fixed burst of hearts and gold sparks with rings and slow rays, and haptic `pr` fires on the pop (settle). Reduced motion gets a fade with no burst, rings or rays. It goes by itself after 6.5 s, like a PR celebration, and the sheet's "Woh pal dobara jiyo" replays it.
+  - Once per level per device, via `localStorage` `fa:rishta-seen` = `{ level, since }`. `since` is the first finished workout's start, so deleting everything or importing another backup starts a new journey.
+  - It is marked when shown, so a reload mid-ceremony doesn't repeat it. It never shows over a running workout. A history that jumps levels (a v1 user's first v2 launch) sees only its current level.
+  - **Ghost taps.** Only a close by the person arms the ghost-tap guard. Closing by itself arms nothing, so a tap that was waiting for it to go (the e2e first run's Progress tab) goes through.
+
+### Yaadein (`src/core/engine/yaadein.ts`, `#/yaadein`)
+
+- 23 badges, each with an emblem drawn in code (one medal plus its own glyph), a name, a line, the unlock date (the start of the workout that did it), and a hint plus progress while locked:
+  - workouts: 1, 10, 50, 100;
+  - sets: 100, 1,000; reps: 10,000;
+  - kilos lifted: 10 t and 100 t (weight × reps; bodyweight sets add nothing);
+  - records: the first, and 5 in one calendar month;
+  - weeks: the first kept week, 4 and 12 kept in a row;
+  - a year since the first workout; a comeback after 14+ days;
+  - start times: 4–7 am, and 9 pm–4 am (Raja, Rani, or Sitara when sex isn't given);
+  - every weekday trained; 10 workouts with 4+ leg sets; all 10 muscle groups;
+  - a finished deload workout; a workout at home.
+- Reached from the Rishta card and from the sheet. The route is lit under the Aaj tab.
+
+### Muscle chitthi (`src/core/engine/letters.ts`, `src/core/data/letters.ts`)
+
+- **At most one letter a week**, by fixed rules, in this order:
+  - In a deload week, only a deload letter ("Is hafte halka rakhne ka shukriya").
+  - Otherwise, a group the plan trains that has waited 8+ days writes. The longest wait wins; ties take turns by week.
+  - Then the latest record this week.
+  - Then the group trained most this week, from 6 sets.
+- **Never a "we miss you" letter when going gently:** back from being ill or injured, a paused week, or `gentleFor` (pregnancy, light start, injuries, under 18, 50+).
+- **Templates.** 35 Hinglish templates. Words are picked by an FNV hash of the week, so the same week and history always read the same. The tests ban body and pain words ("dard", "pain", "kamzor", "fat"…), markup and URLs, and check every template is reachable with its tokens filled.
+- **Card.** A sealed envelope with a wax-heart seal. A tap swings the flap up and slides the letter out; it is set in Instrument Serif on cream paper (ink 13.9:1, rose 7.4:1, `scripts/rishtaContrast.test.ts`). Focus moves to the letter.
+- **Dismissal.** "Dil se shukriya" or × puts it away for the week (`fa:letter-<Monday>`; older weeks' keys are removed). Focus then moves to the meter.
+
+### Performance (Home is eager)
+
+- **Initial JS** is unchanged: 152.3 KB, +16 bytes. Home renders one lazy chunk (`RishtaHome`, 5.4 KB gzip) holding the meter, sheet, ceremony and letter. The engines and templates are a shared lazy chunk (~6.4 KB); Yaadein is a lazy screen (3.2 KB).
+  - An earlier layout put the meter in the eager bundle and split the sheet, ceremony and letter into three chunks. That cost +3.2 KB initial: +2.75 KB of code, plus ~0.6 KB from extra shared-chunk fragmentation.
+  - The meter shows nothing until the engines run anyway, so it lost nothing by going lazy.
+- **Ordering.** Today's card comes first. The Rishta block starts only once today's card is ready, and reuses `useStats`' finished sessions; reading them twice had delayed the start button at 6× CPU from 0.4 s to 1.5 s.
+- **Cost on two years of sets (12,192).**
+  - The first working-out is split into tasks of ≤ ~120 ms at 6× CPU.
+  - The result is kept per page under a fingerprint: finished sessions, set count, newest set, pauses, plans and the day. A return to Home reads no sets, and the meter appears with the start button.
+  - Only a workout, an import or a delete-all changes sets, and each changes the fingerprint.
+- **Stale chunks.** If an update removed the chunk from an old tab, Home shows "Rishta meter abhi load nahi hua…" in its place and everything else works (tested).
+
+### Per-device UI state (documented, per the brief)
+
+| Key                    | Value                                 | Lost?                                             |
+| ---------------------- | ------------------------------------- | ------------------------------------------------- |
+| `fa:rishta-seen`       | `{"level":n,"since":<first workout>}` | The current level's ceremony may show once again. |
+| `fa:letter-YYYY-MM-DD` | `"1"` (this week's letter put away)   | This week's letter comes back.                    |
+
+Where `localStorage` throws (some private modes), both are remembered in memory for the page's life only. Working storage is always the truth.
+
+**Consequences and limits.**
+
+- Points use today's weekly goal for every past week, as the streak does. A goal changed later re-scores old weeks.
+- Badges and letters judge by local time. A workout logged while travelling counts at the hour it was on the phone.
+- The ceremony auto-dismisses (like a PR's), which helps a hands-free gym and the existing e2e and screens specs. A screenshot can be retaken from the sheet's replay.
+
+## ADR-028 · Purana Tu vs Naya Tu: the workout races your past self
+
+- **Status.** Accepted (v2 "Ishq Mode", W2).
+- **Scope.** The workout screen: a ghost of last time's sets, the "Saans" rest ring, an SVG barbell, an opt-in voice coach, and the set-done moment. One new setting (`voice`). No Dexie schema change.
+
+### 1. The ghost: what "last time" means
+
+- **Decision.** An exercise's ghost is its **last finished, non-deload session**: `exerciseHistory(id, 1)`, the same read the engine's target comes from (ADR-007). So the ghost line and "Kyun?" always talk about the same numbers.
+  - Deload weeks are skipped because they are light on purpose. A deload session itself **races nobody**: the logger says "Deload hafta: aaj purane tu se race nahi, bas recovery", and no set is judged.
+  - It is read once per exercise list when the screen opens (and again after a swap). Nothing else can finish a session while one is running, so it cannot go stale. If the read fails, the logger works exactly as in v1 without a ghost.
+- **Set by set.** Set _n_ today races set _n_ last time, by its position among today's sets of that exercise (orders can skip after a delete). A set beyond last time's count is a **bonus set** and is not judged.
+- **First time.** No history, so no ghost. The existing calibrate line ("Pehli baar: start light…") takes its place.
+
+### 2. The rules (`src/core/stats/ghost.ts`, pure, tested)
+
+- **Beat:**
+  - more reps (or seconds) at the same or a heavier weight; or
+  - more weight for the same or more reps; or
+  - for weighted sets, a higher estimated 1RM (Epley, trusted only to 10 reps, as `pr.ts`).
+- **Tie:** the same weight and the same reps. Weights within 0.03 kg are the same weight, so a load re-typed in lb is never a race won or lost (the `pr.ts` epsilon).
+- **Under:** anything else. It is never shamed.
+- **Under-18s** never win on an estimate (ADR-010), only on weight or reps.
+- **Live line on the logger** (`liveHint`):
+  - Ahead: "+2.5 kg, +1 rep / vs last time". An estimate-only win names the estimate first: "est. 1RM +0.9 kg", so it is never read as a weight change.
+  - Close: "1 rep aur / = naya record", for the smallest step that would win, at most 2 reps or 5 s.
+  - Otherwise just the ghost's numbers.
+  - "Ahead" before logging ⇔ "beat" after (a property test holds them together).
+- **Gentle profiles are never nudged.** People whose plan says go gently (`gentleFor`: pregnancy, a light start, an injury, under 18, 50+, unwell) see the ghost and any gain, but never "1 rep aur".
+
+### 3. The moments
+
+- **Naya tu jeeta.** A set that beats its ghost gets four things:
+  - a pink pill with sparks above the set panel, for 2.6 s;
+  - a row that glows and carries a "Naya tu" tag for the rest of the day (worked out from the data, so it survives a reload);
+  - a line from the new `ghost_beat` copy moment in the rest panel;
+  - its own clause in the screen-reader announcement.
+  - The haptic is the existing `success` (a PR still gets `pr`), so a win does not add a second buzz to the same tap.
+- **Tie:** nothing special. **Under:** a kind `ghost_under` line in the rest panel ("Aaj ka din alag hai, koi baat nahi"). `ghost_under` is a kind moment: no savage lines (copy test).
+- **Set done.** Hearts rise from the button and the new row stamps in. The hearts are rendered only for a tap that passed the existing guards (`isCooling`, same-state check). They are `aria-hidden` and `pointer-events: none`, and nothing is awaited for them. The logging path and its tests are unchanged.
+
+### 4. Saans (the rest ring)
+
+- **Decision.** The rest ring breathes in for **4 s** and out for **6 s** (`src/core/breath.ts`), with the countdown large in the centre and the phase in words ("Saans lo" / "Chhodo").
+  - The last 3 seconds beat like a heart, with `haptic('timer')` at 3, 2 and 1. Zero keeps the existing buzz and chime. Overtime turns gold.
+  - The breath is anchored to when the rest began (the set that started it): the CSS animation starts at a negative delay computed once per rest, so a reload or ±15 keeps the rhythm.
+  - Reduced motion shows a still ring whose arc and words still count down.
+- **Kept.** All ADR-012 behaviour is unchanged: the end timestamp, −15/+15/Skip with the shared tap guard, the wake lock and the chime.
+- **Short phones.** On phones up to 760 px tall, the barbell hides while resting (the bar is already loaded from the set before), so the dock stays as tall as v1's.
+
+### 5. The barbell
+
+- **Decision.** The "Per side: 20 + 10" text becomes an SVG bar (`src/core/barbell.ts` + `Barbell.tsx`).
+  - Plates use IWF colours: 25 red, 20 blue, 15 yellow, 10 green, 5 white, then a small red 2.5 and a silver 1.25.
+  - Imperial plates take the colour and size of the metric plate nearest in weight: 45 → blue, 35 → yellow, 25 → green, 10 → white, 5 → small red, 2.5 → silver. That is also how US bumper sets are coloured.
+  - Thickness and diameter grow with weight. Crowded stacks squeeze evenly, so even 1000 kg draws.
+  - Plates slide on and off. Under reduced motion they change at once.
+  - The text alternative is the per-side list (`role="img"`), and a compact label ("3×25 + 2.5 kg / side") sits on the bar. "Empty bar" is unchanged.
+- **Colours.** These are real-world plate colours, not red/green status (ADR-014). Size and the label also tell the plates apart.
+
+### 6. Voice coach
+
+- **Decision.** It is opt-in and off by default: `settings.voice`, independent of `sound`. When a rest ends it says the next set: "Chalo Rutu. Leg Press, set 2. 10 kilo, 10 reps." (`src/core/voice.ts`).
+- **Privacy: on-device voices only.** The line carries the nickname and the workout. A cloud voice (`localService: false`, such as Chrome's "Google …" voices) would send it off the phone, so it is never used (ADR-002).
+  - The preference is local `en-IN`, then `hi-IN`, then the device default, then any English voice.
+  - Where the browser can't speak, the More switch is hidden. Where it has only cloud voices, the switch is off and disabled, and says why.
+- **Not stale.** A rest that ended more than 5 s ago (the phone slept) is not announced. With the chime on, speech waits 0.5 s so it does not talk over it.
+- **iOS.** Speech is primed from a tap: the More switch says a sample line, and Set done speaks a silent empty line once per page.
+- **Data.** `voice?: boolean` is optional in the settings row. Rows and backups from before it read as off. The import schema accepts it as optional (round-trip and old-backup tests in `src/db/voiceSetting.test.ts`).
+
+### 7. Keyboard
+
+- The in-app keypad takes a hardware keyboard: digits, `.` or `,`, Backspace and Enter for Done. Enter on one of the pad's own keys stays that key's press. Esc still closes without saving.
+
+### Consequences
+
+- **Bundle.** The Workout chunk grows from about 10.8 to 15.0 KB gzip. Initial JS is unchanged at 152.3 KB, because everything lives in the lazy Workout chunk plus a 0.8 KB `speech` chunk shared with More.
+- **Copy.** Two new moments, `ghost_beat` and `ghost_under`, take the copy test's moment count from 34 to 36.
+- **Not done.**
+  - The ghost does not look past the last session (no "best of the last 4 weeks"). That is deliberate: one rival you can see on screen.
+  - The voice line is not localised beyond Hinglish in Latin script.
+
+## ADR-029 · Date poori hui: the summary as end credits, and a story card to share
+
+**Context.** The post-workout summary is the moment people would share, and in v1 it was a static list of tiles. W3 of the v2 brief: make it feel like the end credits of a love story, add fun volume equivalents, and make it shareable as an Instagram story, without breaking anything that makes v1 trustworthy. That means offline, no network, the strict CSP, deterministic numbers, accessible, and under +0.5 KB of initial JS.
+
+### 1. The reveal is decoration over a complete page
+
+- **Sequence** (`src/modules/gym/screens/summaryReveal.ts`, one pure timeline in ms):
+  1. "Date poori hui" and the title, over a pink bloom.
+  2. The three stats count up for 900 ms.
+  3. The fun line.
+  4. The muscle map lights region by region.
+  5. The PRs land as gold "NAYA RECORD" rubber stamps; `haptic('pr')` fires once, at the first stamp's impact.
+  6. The love line, then the buttons.
+
+  The total is about 3.2 s without records and at most 3.9 s with many. Stamps after the third land together with it, so a long list never drags (tested).
+
+- **"In order of work done"** is read as the order the session first worked each region: the time of its first set. The body lights up the way the date went. Ties go to the hotter region (`regionOrder`, tested). The other reading, most-worked first, would light the brightest regions first and end on the dimmest, which is an anticlimax.
+- **Always usable.** Every element is in the DOM from the first frame. The counting number is an `aria-hidden` copy laid over the final value, which keeps its place (RESEARCH §5, number roll-ups). Screen readers and layout therefore always have the final state, and the e2e and unit tests check it. Only `opacity` and `transform` animate. The count-up re-renders three small spans per frame for 900 ms.
+- **Skip.**
+  - Any `pointerdown`, `keydown` or `wheel` ends the reveal and shows the final state.
+  - So does keyboard focus reaching a button or link. Focus arriving on the heading does not: App focuses every new screen's `h1`. This is tested with a mutation that fails without the filter.
+  - While the reveal plays, the buttons have `pointer-events: none`, and a skip by tap also swallows that tap's own click, within 600 ms (the same idea as the app's ghost-tap guard, ADR-025, done locally: importing the shared guard into this lazy chunk reshuffled Rollup's shared chunks and cost about 260 B of first-download overhead). On a touchscreen the click is aimed when the finger lifts, which is after the `pointerdown` has already shown the buttons, so `pointer-events` alone does not stop a skip tap pressing a button it never saw. A fresh review found this. An e2e test on a tall screen, where the hidden buttons are in view, fails without the guard. The tap shows the buttons, and the next tap works.
+  - Skipping lands every stamp at once, so it buzzes then if it hasn't yet.
+- **Credits roll.** On a phone the records, love line and buttons are below the fold (about 1,000 px of content on an 844 px screen). While the person is hands-off, each stage that lands below the fold is scrolled into view (`scrollIntoView` smooth, `block: 'end'`), and the sequence ends with the buttons on screen. Any touch, key or wheel ends the reveal and with it the roll, so it never fights the person. There is none under reduced motion, and none after a skip.
+- **No sideways wobble.** The credits column is full-bleed with `overflow-x: clip`, with `hidden` as the fallback for Safari < 16. The glows and the stamps' ink rings are clipped only at the screen edge and never widen the layout viewport. Pass 1 caught this: the hero glow had made `innerHeight` 989 on an 844 px phone.
+- **Reduced motion** (OS or in-app setting): `useReducedMotion()` means the reveal never starts. The CSS also drops the animations under both reduced-motion selectors as a backstop. Haptics stay (RESEARCH §5, "Keep: … haptics"), so records still buzz once on arrival (tested).
+- **History reviews** (`/progress/session/:id`) are an everyday screen: no reveal and no haptic, but the share button is there.
+- **Bodyweight sessions** show Reps (or Hold) as the third stat instead of an empty "Volume —". Volume is shown whenever there is any kg.
+- **Volume unit.** It moved into the stat label ("VOLUME · KG"). The number is sized by its tile (`cqi`, with a `vw` fallback), so "1,23,456" fits a 360 px phone.
+- **Stale data.** The router can reuse the Summary for another session, and the live query keeps the old result until the new one arrives. The screen waits for the new data, and the credits are keyed by the loaded session, so they restart with the right numbers (tested with a mutation).
+
+### 2. MuscleMap: opt-in props only
+
+- **`revealDelays?: Partial<Record<RegionId, number>>`.** Each listed trained region fades in over an unlit (`heat-0`) copy of itself at its delay, with a brief outline flash (stroke opacity pulse).
+- **`glow?: boolean`.** A second, `aria-hidden` SVG holds only the clearly trained regions (step ≥ 2). It is blurred by CSS once and screened over the map. Only that layer's opacity animates: it rises over 900 ms, and the timeline never ends before that, so nothing jumps when the reveal props go (tested). RESEARCH §5 bans animating blur; it is never animated here.
+- **Compatibility.** Without the new props the DOM is byte-for-byte the old one. A test checks that there are no styles, no extra SVG and no flash paths. Home, Workout and Progress are unchanged.
+- **Reduced motion.** `.lit`, `.flash` and `.rising` join `.pulse` in both reduced-motion rule sets.
+
+### 3. Volume equivalents (`src/core/fun/equivalents.ts`)
+
+- **The table.** Thirteen familiar things, lightest first. Each weight is approximate and sourced in a comment, and every weight line says "approx" in the UI:
+  - 1 L milk pouch, 1.03 kg
+  - 5 L pressure cooker, 1.7 kg
+  - atta bag, 10 kg
+  - chawal ka bora, 25 kg
+  - full LPG cylinder, 29.5 kg
+  - Honda Activa 6G, 106 kg
+  - Royal Enfield Classic 350, 195 kg
+  - Bajaj RE auto, 362 kg
+  - Maruti Alto K10, 770 kg
+  - Tata Ace ("chhota haathi"), 865 kg
+  - Mahindra Thar, 1,750 kg
+  - Asian elephant, 4,000 kg
+  - JCB 3DX, 7,500 kg
+
+  The brief's suggested Alto (~730 kg) and auto (~350 kg) figures were replaced by the makers' published ones. Neighbours are at most 6× apart, so some object always gives a count of 2–12 between about 2 kg and 90 t (property test).
+
+- **Choice.** Deterministic. Among objects giving a count in the sweet range 2–12 (else 1.5–30), an FNV-1a hash of the session id picks one. The line varies from session to session but never changes for one session, and the screen and the card always agree. Above the table's reach the heaviest object is used; below it, the next branch.
+- **No kg.** Reps become cricket: an over is 6 balls, a T20 innings 120 (Laws of Cricket / ICC), for example "Aaj tumne 23 over ka spell daala 🏏". Holds become "2-minute" Maggi, labelled approx. A very short session gets a small honest line ("Aaj 5 reps. Har ek gina gaya"), never a fake big number. Nothing logged gives no line. Every branch is tested; coverage of `src/core/**` holds.
+- **Hinglish agreement.** Feminine things (gaadi, scooty) take "utha li", the rest "utha liye".
+
+**Sources** (checked 2026-12-03; weights are approximate by design):
+
+- Royal Enfield, "The 2026 Classic 350" brochure: kerb 195 kg.
+- bajajauto.com, RE specifications: 362 kg petrol (377–398 kg for other fuels).
+- Maruti Suzuki Alto K10 brochure: 769–784 kg.
+- Honda 2Wheelers e-brochure, Activa: 106 kg.
+- Tata Motors Ace product page: 865 kg petrol.
+- Cars24 and Bajaj Finserv spec listings, Mahindra Thar: 1,660–1,845 kg. Mahindra publishes no single figure.
+- Smithsonian's National Zoo, Asian elephant: 2,750–5,420 kg.
+- Tractor Junction, JCB 3DX Plus: 7,510 kg (dealer listings give 7,300–8,200 kg).
+- IndianOil Indane: 14.2 kg net. The tare is about 15.3 kg and is stamped on each cylinder.
+- University of Guelph, Dairy Science and Technology eBook: milk is 1.027–1.033 g/mL.
+- Retail listings, Hawkins CL50: about 1.7 kg without the carton.
+
+### 4. The story card (`src/ui/share/`)
+
+- **Layout.** A pure function, `layoutStory(input, measure)`, returns draw ops; `draw.ts` only paints them. The text measurer is injected (canvas `measureText` in the app, a fake in tests), so every position, colour, wrap and cut is unit-tested in Node. The card's palette is a copy of the tokens, and `scripts/storyPalette.test.ts` keeps it equal to `tokens.css`.
+- **1080 × 1920, on brand.** From the top:
+  - pure black with pink and gold radial glows and a little seeded grain;
+  - the real brand mark (the heart and dumbbell from `public/icon.svg`) and "FitAashiq · by AawaraAashiq";
+  - the kicker, the day's name (shrunk to fit) and the date;
+  - the muscle heat figure from `paths.ts` via `Path2D`, front and back, with the empty viewBox margins cropped and a shadow glow under hot regions;
+  - three big stats;
+  - the fun line with its approx note;
+  - a tilted, double-ruled gold "NAYA RECORD" stamp with worn-ink specks, and up to three records (+N more);
+  - the love line in Instrument Serif. It goes on one line if it fits at 56 px or more, else on two balanced lines.
+
+  Everything sits in Instagram's safe area (y 150–1770). A busy card gives up detail, least important first, rather than shrink the figure below 420 px or spill into the reply bar: the love line goes to one line, then fewer records are listed (the rest counted in "+N aur"), then the fun line's note goes, then a single record is listed. Cuts land on word breaks. The safe-area test runs on the busiest inputs, including 12 records.
+
+- **Fonts.** `document.fonts.load()` is awaited for both self-hosted faces (`font-src 'self'`, precached) before drawing. If a face can't load, the card still renders in the fallback face rather than failing: `Promise.allSettled` is used, and this is tested.
+- **Preview first.** "Story share karo" opens a sheet showing the exact image (the canvas itself), then "Share karo" or "PNG download karo".
+  - _Why two taps._ The person sees what they're about to post, since it shows their training. And `navigator.share` needs transient user activation, which a long render after the first tap could outlive, especially on Safari. The share is called straight from a fresh tap on a file that already exists.
+  - _Share and download._ With Web Share Level 2 (`navigator.canShare({ files })`) the PNG file itself is shared, with nothing else attached, because some targets drop files when text rides along. Otherwise, or when the share fails for any reason but the person cancelling, the PNG is downloaded and a toast says so. Cancelling the share sheet is not an error. All branches are tested (`deliver.test.ts`, `StorySheet.test.tsx`).
+- **CSP: unchanged.** Canvas drawing needs no policy. The preview is the `<canvas>` element, not an `<img src="blob:…">`, so `img-src 'self'` stays as it is. The download is an anchor to an object URL: a download, which `img-src`/`connect-src` don't govern. The e2e spec runs it on the production build under the meta CSP and asserts zero violations. There is no network: the only fetches are the app's own lazy chunk and CSS, and the e2e asserts no foreign requests.
+- **Lazy.** The sheet and everything under it (layout, draw, deliver, render) are a separate chunk, `StorySheet`, fetched by `import()` on the first tap. The e2e checks that it is not requested before then. The filename (`fitaashiq-YYYY-MM-DD-<day>.png`, local time) is computed inside the lazy chunk.
+- **Love line on the card.** It is the summary's own line. In a history review, which picks no line, one `workout_done` line is picked at share time. That advances that moment's rotation by one, a deliberate and harmless side effect.
+
+### 5. Numbers
+
+- **Initial JS:** 155,937 → about 156,170 B gzip (about +235 B; the limit was +512). This is the MuscleMap props.
+- **Summary chunk:** 1.9 → 6.0 KB gzip.
+- **StorySheet chunk:** 5.2 KB gzip, lazy.
+- **Initial CSS:** 7.5 → 7.1 KB. Rollup now puts Button, Layout and Sheet CSS (and the small Icon, haptics and motion modules) in shared chunks because a second lazy chunk uses them. It is the same code in a few more small, precached files.
+- **Frames:** at 6× CPU throttle, median and p95 frame time are 16.7–16.8 ms through the whole reveal, with a worst frame of 33 ms (production build, headless Chrome).
+- **PNG:** about 1.9 MB. Smooth gradients compress poorly in PNG, which Instagram accepts.
+
+### 6. Not done, and risks
+
+- **Copy bank.** No changes. The card's love line reuses `workout_done` / `streak_kept`. A new moment would have broken the copy test's moment count, which another workstream also touches.
+- **Emoji.** These render with the system emoji font, on screen and on the card. 🛺 needs Emoji 12 (Android 10+), and on an older phone it shows as a box. The text still reads correctly.
+- **Approximate weights.** They are approximations by design. Three come from third-party listings rather than makers: Thar, the pressure cooker and the JCB.
+- **Web Share with files** works on Android Chrome and iOS Safari 15+. Firefox and some desktops get the download path.
+- **The credits roll** moves the page by itself for about 1.5 s. It stops at the first touch, key or wheel and never runs under reduced motion. If testers find it unwelcome, deleting the `data-roll` attributes removes it.
+- **Review.** A fresh reviewer read the whole diff cold. It found 2 medium and 5 low issues, all now fixed with tests:
+  - the touch ghost click;
+  - one failing font killing the card;
+  - busy cards spilling out of the safe area;
+  - stale data on a reused Summary;
+  - a glow jump at the end of short reveals;
+  - a kg figure in an imperial note;
+  - old Safari fallbacks.
+- **Shared-file hand-off for the integrator.** New files only, outside the owned list:
+  - `scripts/storyPalette.test.ts`: a Node test that reads `tokens.css`, the same way as `contrast.test.ts`.
+  - `e2e/share.spec.ts`.
+
+## ADR-030 · Ishq Calendar: Progress as a love story you can scroll
+
+**Context.** v1's Progress was honest but flat: a streak number, the muscle map, twelve record rows and a history list. Long-term users fall in love with their own consistency, so v2 (W4) makes it visible and screenshot-worthy, without a schema change, a new dependency or a byte of initial JS.
+
+**Decision.**
+
+- **One read, pure models.** Progress reads finished sessions and every set once per data change (`useProgressDigest`, a live query with no per-render or per-minute work), and hands them to pure functions in `src/core/stats/`:
+  - `digest.ts`: one pass gives lifetime totals, sets per day, and each lift's sets per session.
+  - `calendar.ts`: the 53 × 7 grid model, the heat steps and the year's summary.
+  - `records.ts`: what a lift's curve plots (`liftSeries`) and the records wall ranking.
+  - `chart.ts`: chart geometry (ticks, projection, a monotone curve, records, ranges, thinning, sparklines).
+  - `format.ts`: lakh/crore numbers and hours.
+
+  Nothing is stored (ADR-003). The only new per-device state is in memory: what each lifetime counter last showed in this app launch.
+
+- **Lifetime hero.** Workouts ("dates"), total kg lifted and hours trained. Each number is a sum of what each workout's Summary showed (Volume = Σ weight × reps of working sets; Time = finish − start), so it is traceable. Bodyweight-only training shows total reps, because a kg total would read 0. Metric totals use Indian grouping and lakh/crore ("55.9 lakh kg"); imperial uses K/M. Big totals are rounded down, so they never overstate.
+  - **Count-up.** It counts up on the first view in an app launch. Coming back counts only the change since the last view (after a workout, the kg total climbs from the old number). The digits are written to the DOM each frame without a React render. Screen readers get the final value at once.
+  - **Reduced motion:** no count-up.
+- **Streak card.** It uses the same weekly streak (ADR-009): a flame drawn in SVG, gold from 6 weeks like the badge, a dot for each session in this week's goal, and a "Best" pill. Its copy fits the situation and never shames:
+  - "2 aur dates is hafte, aur streak shuru."
+  - "Is hafte ka vaada poora."
+  - "Is hafta pause pe hai. Streak safe."
+
+  The header no longer shows the badge, because the card says the same thing larger.
+
+- **Ishq Calendar.**
+  - **Layout.** 53 weeks, starting Monday like `weekStart`, end on the current week, and the scroller opens there. Month labels sit on each month's first column, at least 3 columns apart, with the year on January. Today is outlined, and days still to come are dashed.
+  - **Colour.** Each day's colour is measured against the person's own normal day: the median working sets on a training day in the window. 0.9–1.25× the median is the brand pink `--heat-4`, ≥1.25× is the brightest, and lighter days are deeper reds. So a bodyweight beginner's full session glows as much as a powerlifter's. The exact numbers are in every label.
+  - **Paused weeks.** These are sick, injured or travel weeks from the skip flow. Their rest days are striped, never "missed". The legend counts them ("2 hafte pause · streak safe"), and the longest-streak figure uses the streak's own rule, so a pause never breaks it.
+  - **Summary.** "Ek saal, 202 dates. Saal ka sabse lamba streak: 50 hafte." (the year's run, beside the all-time "Best" on the streak card) A history younger than the window says "3 hafte, 9 dates." Each part is one line, so the card's height doesn't change while the data loads.
+  - **Opening a day.** A tap or Enter opens that day's session at `#/progress/session/:id`. With several sessions on one day, it opens the one with the most working sets (the real workout, not a short extra), then the later one. A rest day or a future day opens nothing.
+  - **Accessibility.**
+    - The calendar is a `grid` of 7 rows, with one tab stop (roving tabindex).
+    - Arrows move by day and by week, and never past today. Home and End go to the ends of a row (Ctrl to the ends of the grid). PageUp and PageDown move 4 weeks.
+    - Every cell is labelled: "Wednesday 11 November 2026, 23 sets, Upper B" or "…, rest, paused week". Today is `aria-current="date"`, and future days are `aria-disabled`.
+    - Each day is a 20 px square on a 24 px pitch, which passes WCAG 2.5.8 (24 px) by spacing.
+    - A focused day scrolls clear of the tab bar (`scroll-margin`).
+- **Records wall.** It shows the top 5 lifts as "trophies": #1 is a wide gold-lit tile, and #2–#5 are a 2 × 2 grid. Each tile links to the lift's strength curve.
+  - **Ranking.** e1RM lifts come first, by best e1RM. Next come lifts whose curve shows the heaviest weight (under-18s, ADR-010, or a lift with high-rep sessions), by that weight. A heaviest weight is never ranked against an estimate. Bodyweight rep and hold exercises fill the wall when there are fewer than 5 weighted lifts.
+  - **Traceability.** The number is traced to its set ("93.3 kg e1RM · 70 × 10 se").
+  - **Gain.** "X% stronger since you started" is the first session's value → the best, in whole percent. Since the best is at least the first, this is never negative. One session reads "Pehli date. Baseline set.", with a dashed level line to beat.
+  - **Sparklines.** The sparkline is the same series, with each stretch's best when there are many sessions.
+  - **The rest.** The remaining exercises stay reachable under "Saare exercises".
+- **Strength curves (ExerciseDetail).**
+  - **What is plotted.** The rules are the same as v1 (`liftSeries`): best e1RM per session, unless a session has no set of 1–10 reps (then the heaviest weight), and never an estimate for under-18s. Bodyweight lifts plot reps, and holds plot seconds.
+  - **How it looks.** A gradient area sits under a monotone cubic curve (Fritsch–Carlson). The curve passes through every point and never shows a peak or dip that wasn't lifted. New bests are gold markers.
+  - **Thinning.** More than 40 sessions in view become 40 equal stretches of time, each showing its best session, plus the first and the latest. Two years of a lift is otherwise a comb. A tie goes to the earlier session, the one that set the number, so a stretch that holds a record keeps a record. The hint says so: "101 sessions: har point us daur ka best."
+  - **Range chips.** 3M, 6M, 1Y and All appear only when a range would hide something and still leave two sessions.
+  - **Scrubbing.** The scrubber is a `slider` over the plotted sessions: drag or hover with a pointer, use the arrows, Home, End and PageUp/PageDown from the keyboard, and screen readers hear "1 Sep 2025: 42.5 kg, naya record". The label rides on the latest session until someone scrubs.
+  - **Draw-on.** A `scaleX` on the clip rect draws the curve on (transform only), and the markers pop in as the line reaches them.
+  - **Reduced motion:** none of it.
+  - **Traceability.** The header traces the best: "Best on 25 Jul 2026, from 50 × 7 · Shuru: 30 kg on 4 Dec 2024".
+- **LineChart is unchanged.** It is in the initial bundle through Home's body-weight card, so upgrading it would cost initial JS. The new chart lives in the lazy Progress/ExerciseDetail chunks.
+- **Copy.** The new lines are fixed labels and states, not rotating moments, so they live in the components, as v1's labels do. No copy-bank moment was added, which keeps `copy.test.ts`'s moment count unchanged for the integrator.
+
+**Performance (production build, 390 × 844, 6× CPU, 2-year history of 12,192 sets).**
+
+- **Paint first, fill in.** The screen paints with the streak and a same-size lifetime card as soon as the fast queries land. The totals, calendar and records fill in when the one full read lands, into space already kept for them. The 371-cell grid renders in a second, deferred pass (`useDeferredValue`), so the first frame is not one long task.
+- **Costs avoided.** Cell labels are built from the day key (no `Date` per cell). The ranking compares ids with `<`, not `localeCompare`, which was 17 ms per render at 6×. The calendar model is rebuilt only when the data or the day changes, and the session names it shows come with the data, so the per-minute clock never re-renders the 371 cells.
+- **Size.** Initial JS is unchanged (152.3 KB gzip). The new code is in the lazy Progress and ExerciseDetail chunks and the chunk they share.
+
+**Not done.** The calendar is not restored to the scroll position you left it at, so it reopens on the current week. A day with several sessions opens the main one; the others are in History.
