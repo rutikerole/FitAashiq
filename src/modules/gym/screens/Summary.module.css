@@ -1,11 +1,60 @@
+/* Summary: the end credits of a date (ADR-029). The final layout is the page; the staged reveal
+   only animates opacity and transform, from each element's --d delay, while .playing is set. */
+
+/* Full-bleed, so the glows and the stamps' ink rings are clipped only at the screen's edge and
+   never widen the page (a sideways wobble on a phone). */
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  overflow-x: clip;
+}
+
+/* ---------- hero ---------- */
 .hero {
+  position: relative;
+  isolation: isolate;
   padding-top: var(--space-6);
 }
-.title {
-  font-size: var(--fs-d4);
-  line-height: 0.95;
-  margin-top: var(--space-1);
+.heroGlow {
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  left: -40%;
+  width: 150%;
+  height: 360px;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 61 110 / 0.26),
+    rgb(255 61 110 / 0.08) 55%,
+    transparent
+  );
+  pointer-events: none;
 }
+.kicker {
+  font-size: var(--fs-label);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: var(--fw-bold);
+  color: var(--accent-soft);
+}
+.title {
+  font-size: clamp(2.75rem, 14vw, 4rem);
+  line-height: 0.95;
+  font-weight: var(--fw-black);
+  letter-spacing: -0.035em;
+  margin-top: var(--space-2);
+  text-shadow: 0 0 36px rgb(255 61 110 / 0.35);
+}
+.date {
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- stats ---------- */
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -13,44 +62,200 @@
   margin: 0;
 }
 .stats > div {
+  container-type: inline-size;
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-1);
   border: 1px solid var(--line-hair);
+  box-shadow: var(--highlight-top);
+  min-width: 0;
 }
 .stats dt {
   color: var(--text-3);
   font-size: var(--fs-label);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
+  font-weight: var(--fw-semibold);
 }
 .stats dd {
-  margin: 0;
+  position: relative;
+  margin: var(--space-1) 0 0;
   font-family: var(--font-display);
-  font-size: var(--fs-xl);
+  /* Sized by the tile, so "1,23,456" still fits a 360 px phone. */
+  font-size: clamp(1.125rem, 25cqi, 1.75rem);
+  line-height: 1.05;
+  font-weight: var(--fw-black);
+  letter-spacing: -0.02em;
+  color: var(--text-display);
+  white-space: nowrap;
+}
+.unit {
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* The count-up: the final number keeps its place (and is what assistive tech reads); a moving
+   copy sits on top until it lands. */
+.pending {
+  opacity: 0;
+}
+.ticker {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* ---------- the fun line ---------- */
+.equivalent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(100deg, var(--accent-tint), transparent 75%), var(--surface-1);
+  border: 1px solid var(--line-hair);
+}
+.emoji {
+  flex: none;
+  font-size: 2rem;
+  line-height: 1;
+}
+.equivalent p {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.eqText {
+  text-wrap: balance;
+  font-family: var(--font-display);
   font-weight: var(--fw-bold);
+  font-size: var(--fs-lg);
+  line-height: 1.2;
   color: var(--text-display);
 }
-.prs {
-  border-color: var(--gold);
-  background: linear-gradient(var(--gold-tint), var(--gold-tint)), var(--surface-1);
+.eqNote {
+  font-size: var(--fs-label);
+  color: var(--text-3);
 }
-.prList,
+
+/* ---------- map ---------- */
+.mapCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+.mapCard > :first-child {
+  align-self: flex-start;
+}
+
+/* ---------- records ---------- */
+.prs {
+  border-color: rgb(255 182 39 / 0.55);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 182 39 / 0.16), transparent 60%), var(--surface-1);
+  box-shadow:
+    var(--highlight-top),
+    0 0 40px rgb(255 182 39 / 0.08);
+}
+.prList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.prList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.prWhat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.prName {
+  color: var(--text-1);
+}
+.prValue {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-xl);
+}
+.prBefore {
+  color: var(--text-3);
+  font-family: var(--font-ui);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-sm);
+}
+/* A gold rubber stamp: double rule, tilted, a little uneven. */
+.stamp {
+  position: relative;
+  flex: none;
+  padding: 5px 10px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--surface-1),
+    inset 0 0 0 3px var(--gold);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--fw-black);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-8deg);
+}
+.stamp::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- love line and buttons ---------- */
+.love {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  text-align: center;
+  font-family: var(--font-love);
+  font-style: italic;
+  font-size: var(--fs-d1);
+  line-height: 1.2;
+  color: var(--text-display);
+  text-shadow: 0 0 28px rgb(255 61 110 / 0.3);
+  text-wrap: balance;
+}
+.loveMark {
+  color: var(--accent);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- exercises ---------- */
 .exList {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
-.prList li,
 .exList li {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-}
-.prValue {
-  color: var(--gold);
-  font-weight: var(--fw-bold);
 }
 .exName {
   color: var(--text-1);
@@ -59,4 +264,90 @@
   color: var(--text-3);
   font-size: var(--fs-sm);
   text-align: right;
+}
+
+/* ---------- the reveal (only while .playing; never under reduced motion) ---------- */
+.playing .stage {
+  animation: rise var(--dur-spring) var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.playing .title {
+  animation-name: titleIn;
+  animation-duration: 900ms;
+}
+.playing .heroGlow {
+  animation: bloom 1800ms var(--ease-standard) both;
+}
+.playing .stamp {
+  animation: stamp 520ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.playing .stamp::after {
+  animation: ring 620ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0ms) + 270ms);
+}
+/* Hidden buttons can't be pressed by a tap meant to skip; the tap shows them instead. */
+.playing .actions {
+  pointer-events: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(14px * var(--motion-distance)));
+  }
+}
+@keyframes titleIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(18px * var(--motion-distance))) scale(0.96);
+  }
+}
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-18deg) scale(2.6);
+  }
+  52% {
+    opacity: 1;
+    transform: rotate(-7deg) scale(0.9);
+  }
+  72% {
+    transform: rotate(-8.5deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+@keyframes ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion='full'])) .playing .stage,
+  :global(:root:not([data-motion='full'])) .playing .heroGlow,
+  :global(:root:not([data-motion='full'])) .playing .stamp,
+  :global(:root:not([data-motion='full'])) .playing .stamp::after {
+    animation: none;
+  }
+}
+:global(:root[data-motion='reduced']) .playing .stage,
+:global(:root[data-motion='reduced']) .playing .heroGlow,
+:global(:root[data-motion='reduced']) .playing .stamp,
+:global(:root[data-motion='reduced']) .playing .stamp::after {
+  animation: none;
 }
