@@ -281,3 +281,88 @@ describe('pickLetter', () => {
     expect(letter({ facts: f, name: '  ' })?.greeting).toBe('Dear Aashiq,')
   })
 })
+
+describe('a pause in the wait (ADR-027: a paused week gets no "we miss you")', () => {
+  const waited = facts({ lastTrained: { chest: daysAgo(12) }, weekSets: { back: PRAISE_SETS } })
+
+  test('last week paused (ill), back this week: no miss letter; the next rule writes', () => {
+    const lastWeek = weekKey(addDays(NOW, -7))
+    const l = letter({ facts: waited, paused: new Set([lastWeek]) })
+    expect(l?.kind).toBe('praise')
+    expect(l?.from).toBe('back')
+    expect(letter({ facts: waited, paused: new Set([lastWeek]), gentle: false })?.kind).not.toBe(
+      'miss',
+    )
+  })
+
+  test('the week the wait began, or this week, paused: no miss letter either', () => {
+    for (const d of [12, 0]) {
+      const l = letter({ facts: waited, paused: new Set([weekKey(daysAgo(d))]) })
+      expect(l?.kind).not.toBe('miss')
+    }
+  })
+
+  test('a pause before the wait began changes nothing', () => {
+    const before = weekKey(daysAgo(12 + 14))
+    expect(letter({ facts: waited, paused: new Set([before]) })?.kind).toBe('miss')
+    expect(letter({ facts: waited, paused: new Set() })?.kind).toBe('miss')
+  })
+})
+
+describe('one letter a week, the same all week', () => {
+  const waited = facts({ lastTrained: { chest: daysAgo(9) } })
+
+  test('kept, it reads the same on Thursday as on Wednesday: kind, words and days', () => {
+    // A Wednesday whose week picks a miss letter that counts the days.
+    const at = Array.from({ length: 52 }, (_, i) => addDays(NOW, 7 * i)).find((t) =>
+      letter({
+        facts: facts({ lastTrained: { chest: addDays(t, -9) } }),
+        now: t,
+        weekKey: weekKey(t),
+      })?.body.includes('9'),
+    )
+    if (at === undefined) throw new Error('no week picks a letter with {days}')
+    const f = facts({ lastTrained: { chest: addDays(at, -9) } })
+    const week = { facts: f, weekKey: weekKey(at) }
+    const wed = letter({ ...week, now: at })
+    expect(wed?.kind).toBe('miss')
+    expect(wed?.kept).toMatchObject({ id: wed?.id, from: 'chest', days: 9 })
+    const thu = letter({ ...week, now: addDays(at, 1), kept: wed?.kept ?? null })
+    expect(thu).toEqual(wed)
+    // Not kept, the day moves the number (what used to happen).
+    const moved = letter({ ...week, now: addDays(at, 1) })
+    expect(moved?.body).not.toBe(wed?.body)
+    expect(moved?.body).toContain('10')
+  })
+
+  test('kept, a new reason to write mid-week does not change its kind', () => {
+    const praise = letter({ facts: facts({ weekSets: { back: PRAISE_SETS } }) })
+    expect(praise?.kind).toBe('praise')
+    // By Friday chest has waited 8 days: the week's letter is still the thank-you.
+    const later = facts({ weekSets: { back: PRAISE_SETS + 3 }, lastTrained: { chest: daysAgo(6) } })
+    const fri = letter({ facts: later, now: addDays(NOW, 2), kept: praise?.kept ?? null })
+    expect(fri).toEqual(praise)
+    expect(letter({ facts: later, now: addDays(NOW, 2) })?.kind).toBe('miss')
+  })
+
+  test('kept, but no longer allowed: a pause or being unwell takes back a miss letter', () => {
+    const wed = letter({ facts: waited })
+    const kept = wed?.kept ?? null
+    expect(letter({ facts: waited, kept, paused: new Set([WEEK]) })?.kind).not.toBe('miss')
+    expect(letter({ facts: waited, kept, gentle: true })?.kind).not.toBe('miss')
+  })
+
+  test('kept, a deload week still gets only a deload letter, and only a deload week does', () => {
+    const wed = letter({ facts: waited })
+    expect(letter({ facts: waited, kept: wed?.kept ?? null, deload: true })?.kind).toBe('deload')
+    const rest = letter({ facts: waited, deload: true })
+    expect(letter({ facts: waited, kept: rest?.kept ?? null })?.kind).toBe('miss')
+  })
+
+  test('a kept letter whose template is gone is written afresh', () => {
+    const l = letter({ facts: waited, kept: { id: 'no-such-letter', from: 'chest', days: 3 } })
+    expect(l?.kind).toBe('miss')
+    expect(l?.kept.days).toBe(9)
+    expect(LETTER_TEMPLATES.some((t) => t.id === l?.id)).toBe(true)
+  })
+})

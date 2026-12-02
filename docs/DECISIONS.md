@@ -408,7 +408,8 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
   - Otherwise, a group the plan trains that has waited 8+ days writes. The longest wait wins; ties take turns by week.
   - Then the latest record this week.
   - Then the group trained most this week, from 6 sets.
-- **Never a "we miss you" letter when going gently:** back from being ill or injured, a paused week, or `gentleFor` (pregnancy, light start, injuries, under 18, 50+).
+- **Never a "we miss you" letter when going gently:** back from being ill or injured, or `gentleFor` (pregnancy, light start, injuries, under 18, 50+). Nor for a wait that overlaps a paused week, any week from the one the group was last trained in to this one: a week off for travel last week is not "10 din ho gaye" this week. A review found that only this week's pause counted.
+- **One letter a week, the same all week.** The letter is remembered once shown (`fa:letter-<Monday>:shown`: its template, its group and its numbers, plus when a "miss" wait began). For the rest of the week it is that letter, word for word: "9 din ho gaye" on Monday still says 9 on Thursday, and a praise letter doesn't turn into a miss letter on Friday. Before, `{days}` followed the clock and the kind could change mid-week. The rules still win: a deload week gets only a deload letter (and a deload letter goes when the week is no longer one), and a kept "miss" letter goes if a pause or being unwell later covers its wait. A template removed by an update is written afresh.
 - **Templates.** 35 Hinglish templates. Words are picked by an FNV hash of the week, so the same week and history always read the same. The tests ban body and pain words ("dard", "pain", "kamzor", "fat"…), markup and URLs, and check every template is reachable with its tokens filled.
 - **Card.** A sealed envelope with a wax-heart seal. A tap swings the flap up and slides the letter out; it is set in Instrument Serif on cream paper (ink 13.9:1, rose 7.4:1, `scripts/rishtaContrast.test.ts`). Focus moves to the letter.
 - **Dismissal.** "Dil se shukriya" or × puts it away for the week (`fa:letter-<Monday>`; older weeks' keys are removed). Focus then moves to the meter.
@@ -427,12 +428,13 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
 
 ### Per-device UI state (documented, per the brief)
 
-| Key                    | Value                                 | Lost?                                             |
-| ---------------------- | ------------------------------------- | ------------------------------------------------- |
-| `fa:rishta-seen`       | `{"level":n,"since":<first workout>}` | The current level's ceremony may show once again. |
-| `fa:letter-YYYY-MM-DD` | `"1"` (this week's letter put away)   | This week's letter comes back.                    |
+| Key                          | Value                                                                              | Lost?                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `fa:rishta-seen`             | `{"level":n,"since":<first workout>}`                                              | The current level's ceremony may show once again.         |
+| `fa:letter-YYYY-MM-DD`       | `"1"` (this week's letter put away)                                                | This week's letter comes back.                            |
+| `fa:letter-YYYY-MM-DD:shown` | `{"id","from","days"?,"sets"?,"exercise"?,"since"?}` (this week's letter as shown) | This week's letter is picked again, with today's numbers. |
 
-Where `localStorage` throws (some private modes), both are remembered in memory for the page's life only. Working storage is always the truth.
+Older weeks' letter keys are removed whenever this week's are written. Where `localStorage` can't be written (blocked in some private modes, or full, when writes throw but reads still work), the values are remembered in memory for the page's life only, and that memory wins over anything storage still returns, so nothing put away comes back on the next visit to Home. A review found that with full storage the ceremony came back after every dismissal and covered Start. A write that works clears the memory: working storage is the truth.
 
 **Consequences and limits.**
 

@@ -367,6 +367,48 @@ describe('muscle chitthi', () => {
     expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
   })
 
+  test('last week paused for travel, back this week: still no "we miss you" letter', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    await db.weekFlags.put({ week: weekKey(Date.now() - 7 * DAY), reason: 'travel' })
+    render(<App />)
+    await meter()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByRole('button', { name: /Chitthi aayi hai/ })).toBeNull()
+  })
+
+  test('once shown, the week’s letter stays word for word (its days do not tick on)', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    await db.settings.update('me', { motion: 'reduced' })
+    const week = weekKey(Date.now())
+    // Shown earlier this week, when the wait was 8 days.
+    const before = { id: 'miss-01', from: 'chest', days: 8, since: first }
+    localStorage.setItem(`${LETTER_PREFIX}${week}:shown`, JSON.stringify(before))
+    render(<App />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Chitthi aayi hai/ }, { timeout: 5000 }),
+    )
+    const letter = await screen.findByRole('article', { name: /Chitthi from/ })
+    expect(letter.textContent).toContain('8 din ho gaye.')
+    expect(letter.textContent).toContain('Tumhari Chest')
+    expect(JSON.parse(localStorage.getItem(`${LETTER_PREFIX}${week}:shown`) ?? '{}')).toEqual(
+      before,
+    )
+  })
+
+  test('a letter shown is remembered for the week', async () => {
+    const [first] = await seed([10])
+    seen(2, first)
+    render(<App />)
+    await screen.findByRole('button', { name: /Chitthi aayi hai/ }, { timeout: 5000 })
+    const kept = JSON.parse(
+      localStorage.getItem(`${LETTER_PREFIX}${weekKey(Date.now())}:shown`) ?? '{}',
+    ) as { id?: string; days?: number; since?: number }
+    expect(kept.id).toMatch(/^miss-/)
+    expect(kept.days).toBe(10)
+  })
+
   test('nothing to say, no letter (trained yesterday)', async () => {
     const [first] = await seed([1])
     seen(2, first)

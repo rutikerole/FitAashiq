@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../../../app/context.ts'
 import { region } from '../../../../core/data/regions.ts'
 import { weekKey } from '../../../../core/dates.ts'
-import { pickLetter, type LetterFacts } from '../../../../core/engine/letters.ts'
+import { pickLetter, type KeptLetter, type LetterFacts } from '../../../../core/engine/letters.ts'
 import type { MuscleGroup } from '../../../../core/types.ts'
 import { armGhostGuard } from '../../../../platform/ghostGuard.ts'
 import { useReducedMotion } from '../../../../platform/motion.ts'
 import { Icon } from '../../../../ui/components/Icon.tsx'
 import { useNow } from '../../hooks.ts'
-import { dismissLetter, letterDismissed } from './seen.ts'
+import { dismissLetter, keepLetter, letterDismissed, shownLetter } from './seen.ts'
 import styles from './Chitthi.module.css'
 
 /** Flap up, then the letter slides out: then it is simply open. */
@@ -20,17 +20,21 @@ const BROKEN =
 
 /**
  * Muscle chitthi (ADR-027): this week's letter from a muscle group, in a sealed envelope. Tap to
- * open it; "Dil se shukriya" puts it away for the week (fa:letter-<week>).
+ * open it; "Dil se shukriya" puts it away for the week (fa:letter-<week>). Once shown, it is the
+ * week's letter, word for word (fa:letter-<week>:shown), while the rules allow it.
  */
 export function Chitthi({
   facts,
   deload,
   gentle,
+  paused,
   onGone,
 }: {
   facts: LetterFacts
   deload: boolean
   gentle: boolean
+  /** Paused weeks: a wait that overlaps one never writes "we miss you". */
+  paused: ReadonlySet<string>
   /** The letter is put away: where focus goes, if it was on the letter. */
   onGone?: () => void
 }) {
@@ -79,9 +83,18 @@ export function Chitthi({
     weekKey: week,
     deload,
     gentle,
+    paused,
     planGroups,
+    kept: shownLetter(week),
   })
-  if (!letter || goneWeek === week || letterDismissed(week)) return null
+  const gone = goneWeek === week || letterDismissed(week)
+  // Shown: remember it, so the week's letter reads the same tomorrow.
+  const keep = letter && !gone ? JSON.stringify(letter.kept) : null
+  useEffect(() => {
+    if (keep !== null && keep !== JSON.stringify(shownLetter(week)))
+      keepLetter(week, JSON.parse(keep) as KeptLetter)
+  }, [keep, week])
+  if (!letter || gone) return null
 
   const heart = letter.kind === 'miss' ? BROKEN : WHOLE
   const dismiss = (e: { currentTarget: Element }) => {

@@ -4,8 +4,10 @@ import {
   SEEN_KEY,
   dismissLetter,
   letterDismissed,
+  keepLetter,
   markSeen,
   seenLevel,
+  shownLetter,
 } from './seen.ts'
 
 beforeEach(() => {
@@ -73,6 +75,22 @@ test("dismissing a week's letter forgets older weeks, and touches nothing else",
   expect(letterDismissed('2025-12-22')).toBe(false)
   expect(localStorage.getItem('fa:other')).toBe('keep')
   expect(seenLevel(5)).toBe(2)
+})
+
+test('the letter shown this week is kept for the week; a new week forgets the old', () => {
+  expect(shownLetter('2026-03-02')).toBeNull()
+  keepLetter('2026-03-02', { id: 'miss-01', from: 'chest', days: 9, since: 5 })
+  expect(shownLetter('2026-03-02')).toEqual({ id: 'miss-01', from: 'chest', days: 9, since: 5 })
+  dismissLetter('2026-03-02') // putting it away keeps what it said
+  expect(shownLetter('2026-03-02')).not.toBeNull()
+  keepLetter('2026-03-09', { id: 'praise-01', from: 'back', sets: 7 })
+  expect(shownLetter('2026-03-02')).toBeNull()
+  expect(letterDismissed('2026-03-02')).toBe(false)
+  expect(shownLetter('2026-03-09')).toEqual({ id: 'praise-01', from: 'back', sets: 7 })
+  localStorage.setItem(`${LETTER_PREFIX}2026-03-09:shown`, '{oops')
+  expect(shownLetter('2026-03-09')).toBeNull()
+  localStorage.setItem(`${LETTER_PREFIX}2026-03-09:shown`, JSON.stringify({ id: 3 }))
+  expect(shownLetter('2026-03-09')).toBeNull()
 })
 
 test('full storage (writes throw, reads work): what was put away stays away for this page', () => {

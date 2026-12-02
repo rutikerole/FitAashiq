@@ -1,10 +1,13 @@
 // Tiny per-device UI state (V2 brief: localStorage under `fa:` keys, documented in ADR-027).
 // Not user data: losing it only means a ceremony or a letter may show once more.
+import type { KeptLetter } from '../../../../core/engine/letters.ts'
 
 /** Highest Rishta level already celebrated on this device, for the history that started at `since`. */
 export const SEEN_KEY = 'fa:rishta-seen'
 /** A letter dismissed for the week starting on that Monday ('YYYY-MM-DD'). */
 export const LETTER_PREFIX = 'fa:letter-'
+/** After LETTER_PREFIX + week: the letter shown that week (KeptLetter JSON), so it stays the same. */
+export const SHOWN_SUFFIX = ':shown'
 
 interface Seen {
   level: number
@@ -60,18 +63,41 @@ export function letterDismissed(weekKey: string): boolean {
   return read(LETTER_PREFIX + weekKey) !== null
 }
 
-/** Dismisses this week's letter and forgets older weeks' keys, so they never pile up. */
-export function dismissLetter(weekKey: string) {
-  const keep = LETTER_PREFIX + weekKey
-  for (const k of [...memory.keys()])
-    if (k.startsWith(LETTER_PREFIX) && k !== keep) memory.delete(k)
+/** Forgets every letter key but this week's, so they never pile up. */
+function tidyLetters(weekKey: string) {
+  const mine = (k: string) =>
+    k === LETTER_PREFIX + weekKey || k === LETTER_PREFIX + weekKey + SHOWN_SUFFIX
+  for (const k of [...memory.keys()]) if (k.startsWith(LETTER_PREFIX) && !mine(k)) memory.delete(k)
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i)
-      if (k?.startsWith(LETTER_PREFIX) && k !== keep) localStorage.removeItem(k)
+      if (k?.startsWith(LETTER_PREFIX) && !mine(k)) localStorage.removeItem(k)
     }
   } catch {
     // blocked: only memory to tidy
   }
-  write(keep, '1')
+}
+
+/** Dismisses this week's letter and forgets older weeks' keys. */
+export function dismissLetter(weekKey: string) {
+  tidyLetters(weekKey)
+  write(LETTER_PREFIX + weekKey, '1')
+}
+
+/** The letter shown this week, if one was (null if none, or the value is damaged). */
+export function shownLetter(weekKey: string): KeptLetter | null {
+  const raw = read(LETTER_PREFIX + weekKey + SHOWN_SUFFIX)
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as Partial<KeptLetter> | null
+    return v && typeof v.id === 'string' && typeof v.from === 'string' ? (v as KeptLetter) : null
+  } catch {
+    return null
+  }
+}
+
+/** Remembers the letter shown this week, so it reads the same all week; forgets older weeks. */
+export function keepLetter(weekKey: string, letter: KeptLetter) {
+  tidyLetters(weekKey)
+  write(LETTER_PREFIX + weekKey + SHOWN_SUFFIX, JSON.stringify(letter))
 }

@@ -44,7 +44,8 @@ export function RishtaHome({
         <Chitthi
           facts={history.facts}
           deload={deload}
-          gentle={gentle || history.pausedNow}
+          gentle={gentle}
+          paused={history.paused}
           onGone={() => {
             meterButton.current?.focus()
           }}

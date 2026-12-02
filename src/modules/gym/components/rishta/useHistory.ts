@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../../../../app/context.ts'
-import { startOfDay, weekKey } from '../../../../core/dates.ts'
+import { startOfDay } from '../../../../core/dates.ts'
 import { letterFacts, type LetterFacts } from '../../../../core/engine/letters.ts'
 import { recordsBySession, rishta, type Rishta } from '../../../../core/engine/rishta.ts'
 import { yaadein, type Badge } from '../../../../core/engine/yaadein.ts'
@@ -14,8 +14,8 @@ export interface History {
   facts: LetterFacts
   /** The first workout's start: it names this history (a wipe or another backup starts anew). */
   since: number | null
-  /** This week is paused (ill, injured, travelling). */
-  pausedNow: boolean
+  /** Paused weeks (ill, injured, travelling), as local-Monday keys. */
+  paused: ReadonlySet<string>
 }
 
 /**
@@ -102,7 +102,7 @@ export function useHistory(done: readonly SessionRow[] | undefined): History | u
       }),
       facts: letterFacts(sessions, sets, records, now),
       since,
-      pausedNow: paused.has(weekKey(now)),
+      paused,
     }
     last = { key, value }
     return value
