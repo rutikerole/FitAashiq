@@ -454,6 +454,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
   - Deload weeks are skipped because they are light on purpose. A deload session itself **races nobody**: the logger says "Deload hafta: aaj purane tu se race nahi, bas recovery", and no set is judged.
   - It is read once per exercise list when the screen opens (and again after a swap). Nothing else can finish a session while one is running, so it cannot go stale. If the read fails, the logger works exactly as in v1 without a ghost.
 - **Set by set.** Set _n_ today races set _n_ last time, by its position among today's sets of that exercise (orders can skip after a delete). A set beyond last time's count is a **bonus set** and is not judged.
+  - **By design: a tag can move after a delete.** Because the race is positional, deleting set 1 makes today's set 2 race last time's set 1, so a "Naya tu" tag can appear on, or leave, a different row. Each row always shows the race it is in now; nothing is stored, so there is no stale tag to clean up.
 - **First time.** No history, so no ghost. The existing calibrate line ("Pehli baar: start light…") takes its place.
 
 ### 2. The rules (`src/core/stats/ghost.ts`, pure, tested)
@@ -480,6 +481,8 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
   - a line from the new `ghost_beat` copy moment in the rest panel;
   - its own clause in the screen-reader announcement.
   - The haptic is the existing `success` (a PR still gets `pr`), so a win does not add a second buzz to the same tap.
+  - **A tap before the ghost has loaded** waits for that read (after the set is saved and the rest has started), so the pill, the announcement and the row's tag always agree.
+  - **The rest's race line follows the set.** The `ghost_beat` / `ghost_under` line shows only while the last set still beats (or trails) its ghost. If the set is edited so the race changes, the usual rest line returns.
 - **Tie:** nothing special. **Under:** a kind `ghost_under` line in the rest panel ("Aaj ka din alag hai, koi baat nahi"). `ghost_under` is a kind moment: no savage lines (copy test).
 - **Set done.** Hearts rise from the button and the new row stamps in. The hearts are rendered only for a tap that passed the existing guards (`isCooling`, same-state check). They are `aria-hidden` and `pointer-events: none`, and nothing is awaited for them. The logging path and its tests are unchanged.
 
@@ -509,6 +512,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
   - The preference is local `en-IN`, then `hi-IN`, then the device default, then any English voice.
   - Where the browser can't speak, the More switch is hidden. Where it has only cloud voices, the switch is off and disabled, and says why.
 - **Not stale.** A rest that ended more than 5 s ago (the phone slept) is not announced. With the chime on, speech waits 0.5 s so it does not talk over it.
+- **Quiet when you leave.** `stopSpeech()` drops a line still waiting for the chime and cancels one being said (only the coach's own utterance; when the coach is quiet it does nothing). The workout calls it on Skip, on Finish and when the screen unmounts (any route away from `/workout`).
 - **iOS.** Speech is primed from a tap: the More switch says a sample line, and Set done speaks a silent empty line once per page.
 - **Data.** `voice?: boolean` is optional in the settings row. Rows and backups from before it read as off. The import schema accepts it as optional (round-trip and old-backup tests in `src/db/voiceSetting.test.ts`).
 
@@ -685,21 +689,24 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
   - **Accessibility.**
     - The calendar is a `grid` of 7 rows, with one tab stop (roving tabindex).
     - Arrows move by day and by week, and never past today. Home and End go to the ends of a row (Ctrl to the ends of the grid). PageUp and PageDown move 4 weeks.
+    - At the grid's two ends a key holds still: ArrowUp on the first day and ArrowDown on today never wrap back into the same week (`calendarStep`, tested over every cell and key for each weekday).
     - Every cell is labelled: "Wednesday 11 November 2026, 23 sets, Upper B" or "…, rest, paused week". Today is `aria-current="date"`, and future days are `aria-disabled`.
     - Each day is a 20 px square on a 24 px pitch, which passes WCAG 2.5.8 (24 px) by spacing.
     - A focused day scrolls clear of the tab bar (`scroll-margin`).
 - **Records wall.** It shows the top 5 lifts as "trophies": #1 is a wide gold-lit tile, and #2–#5 are a 2 × 2 grid. Each tile links to the lift's strength curve.
   - **Ranking.** e1RM lifts come first, by best e1RM. Next come lifts whose curve shows the heaviest weight (under-18s, ADR-010, or a lift with high-rep sessions), by that weight. A heaviest weight is never ranked against an estimate. Bodyweight rep and hold exercises fill the wall when there are fewer than 5 weighted lifts.
-  - **Traceability.** The number is traced to its set ("93.3 kg e1RM · 70 × 10 se").
+  - **Traceability.** The number is traced to its set ("93.3 kg e1RM · 70 × 10 se"). When two sets tie (90 × 10 and 100 × 6 are both a 120 kg e1RM), the heavier set names it, then the earlier, then the lower id, so the wall and the strength curve always name the same set.
   - **Gain.** "X% stronger since you started" is the first session's value → the best, in whole percent. Since the best is at least the first, this is never negative. One session reads "Pehli date. Baseline set.", with a dashed level line to beat.
-  - **Sparklines.** The sparkline is the same series, with each stretch's best when there are many sessions.
+    - It is computed once, from unrounded kg (`liftRecord`), and the strength curve shows the same number, so imperial never reads +12% on one screen and +13% on the other.
+    - A session that lifted nothing is never the baseline: a 0-rep or 0-second session of a bodyweight or timed lift is left out, and so is a weighted set with 0 reps or 0 kg (a 0-kg set also can't flip the lift from e1RM to heaviest weight).
+  - **Sparklines.** The sparkline is the same series, with each stretch's best when there are many sessions. The latest session ends the line as its own point, so it never overwrites the last stretch's best, and the all-time best is always drawn.
   - **The rest.** The remaining exercises stay reachable under "Saare exercises".
 - **Strength curves (ExerciseDetail).**
   - **What is plotted.** The rules are the same as v1 (`liftSeries`): best e1RM per session, unless a session has no set of 1–10 reps (then the heaviest weight), and never an estimate for under-18s. Bodyweight lifts plot reps, and holds plot seconds.
   - **How it looks.** A gradient area sits under a monotone cubic curve (Fritsch–Carlson). The curve passes through every point and never shows a peak or dip that wasn't lifted. New bests are gold markers.
   - **Thinning.** More than 40 sessions in view become 40 equal stretches of time, each showing its best session, plus the first and the latest. Two years of a lift is otherwise a comb. A tie goes to the earlier session, the one that set the number, so a stretch that holds a record keeps a record. The hint says so: "101 sessions: har point us daur ka best."
   - **Range chips.** 3M, 6M, 1Y and All appear only when a range would hide something and still leave two sessions.
-  - **Scrubbing.** The scrubber is a `slider` over the plotted sessions: drag or hover with a pointer, use the arrows, Home, End and PageUp/PageDown from the keyboard, and screen readers hear "1 Sep 2025: 42.5 kg, naya record". The label rides on the latest session until someone scrubs.
+  - **Scrubbing.** The scrubber is a `slider` over the plotted sessions: drag or hover with a pointer, use the arrows, Home, End and PageUp/PageDown from the keyboard, and screen readers hear "1 Sep 2025: 42.5 kg, naya record". The label rides on the latest session until someone scrubs. A touch that the browser turns into a page scroll (`pointercancel`) returns the scrubber to where it was, so no scrub line is left behind.
   - **Draw-on.** A `scaleX` on the clip rect draws the curve on (transform only), and the markers pop in as the line reaches them.
   - **Reduced motion:** none of it.
   - **Traceability.** The header traces the best: "Best on 25 Jul 2026, from 50 × 7 · Shuru: 30 kg on 4 Dec 2024".
