@@ -1161,4 +1161,54 @@ export const COPY: readonly CopyLine[] = [
     m: 'excuse_injured',
     t: 'Theek hoke wapas aao. Halke se shuru karenge, saath mein.',
   },
+
+  // ---------- ghost_beat (Purana Tu vs Naya Tu: this set beat last time's) ----------
+  {
+    id: 'ghost-beat-01',
+    m: 'ghost_beat',
+    t: 'Purana tu dekh raha hai. Aur taaliyan bajaa raha hai.',
+  },
+  {
+    id: 'ghost-beat-02',
+    m: 'ghost_beat',
+    t: 'Kal wale tum se aaj wale tum zyada pyaare lag rahe ho.',
+  },
+  { id: 'ghost-beat-03', m: 'ghost_beat', t: 'Ishq badh raha hai. Numbers gawaah hain.' },
+  {
+    id: 'ghost-beat-04',
+    m: 'ghost_beat',
+    t: 'Naya tu jeeta. Purana tu bhi khush hai: yeh usi ki mehnat ka phal hai.',
+  },
+  { id: 'ghost-beat-05', m: 'ghost_beat', t: 'Har hafte thoda aur. Isi ko toh pyaar kehte hain.' },
+  { id: 'ghost-beat-06', m: 'ghost_beat', t: '{exercise} ne aaj tumhara naya roop dekha.' },
+  { id: 'ghost-beat-07', m: 'ghost_beat', t: 'Purane tum se jeetna: duniya ki sabse pyaari race.' },
+  { id: 'ghost-beat-08', m: 'ghost_beat', t: '{name}, yeh wala set diary mein likhne layak hai.' },
+  {
+    id: 'ghost-beat-09',
+    m: 'ghost_beat',
+    t: 'Purana tu: "Itna?" Naya tu: "Abhi toh shuruaat hai."',
+    savage: true,
+  },
+
+  // ---------- ghost_under (a set below last time's: never shamed) ----------
+  { id: 'ghost-under-01', m: 'ghost_under', t: 'Aaj ka din alag hai, koi baat nahi.' },
+  { id: 'ghost-under-02', m: 'ghost_under', t: 'Kuch din halke hote hain. Pyaar kam nahi hota.' },
+  {
+    id: 'ghost-under-03',
+    m: 'ghost_under',
+    t: 'Number chhota, haazri poori. Woh zyada zaroori hai.',
+  },
+  { id: 'ghost-under-04', m: 'ghost_under', t: 'Body ki bhi sunni padti hai. Achha kiya.' },
+  { id: 'ghost-under-05', m: 'ghost_under', t: 'Har din record ka nahi hota. Aana hi jeet hai.' },
+  {
+    id: 'ghost-under-06',
+    m: 'ghost_under',
+    t: 'Purana tu bhi aise din dekh chuka hai. Phir bhi aage aaya.',
+  },
+  {
+    id: 'ghost-under-07',
+    m: 'ghost_under',
+    t: 'Neend, khaana, mood: sab ginti mein aata hai. Aaram se.',
+  },
+  { id: 'ghost-under-08', m: 'ghost_under', t: 'Aaj thoda kam sahi. Rishta lamba hai, {name}.' },
 ]
