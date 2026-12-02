@@ -189,7 +189,11 @@ export function Workout({ session }: { session: SessionRow }) {
   // The moments around a logged set: hearts from the button, "Naya tu jeeta", the rest's line.
   const [burst, setBurst] = useState(0)
   const [nayaTu, setNayaTu] = useState<{ key: string; gain: string } | null>(null)
-  const [restNote, setRestNote] = useState<{ setId: string; text: string } | null>(null)
+  const [restNote, setRestNote] = useState<{
+    setId: string
+    outcome: 'beat' | 'under'
+    text: string
+  } | null>(null)
   const [mountedAt] = useState(() => Date.now())
   useEffect(() => {
     if (!nayaTu) return
@@ -218,7 +222,7 @@ export function Workout({ session }: { session: SessionRow }) {
 
   // Sets belong to the slot AND the exercise: after a mid-exercise swap, earlier sets stay with
   // the exercise they were done on (never relabelled, never used to prefill the new one).
-  const work = (item: SessionItem) =>
+  const work = (item: Pick<SessionItem, 'slotId' | 'exerciseId'>) =>
     sets
       .filter(
         (s) => s.slotId === item.slotId && s.exerciseId === item.exerciseId && s.kind === 'work',
@@ -253,6 +257,20 @@ export function Workout({ session }: { session: SessionRow }) {
     session.items.find((i) => i.slotId === lastWork?.slotId && isOpen(i)) ??
     firstOpen
   const loggedCount = sets.filter((s) => s.kind === 'work').length
+  // The rest's race line ("Naya tu jeeta…", "Aaj ka din alag hai…") speaks to the last set as it
+  // is now: if that set is edited and no longer beats (or trails) its ghost, the usual line returns.
+  const raceNote = (() => {
+    if (!restNote || !lastWork || restNote.setId !== lastWork.id) return null
+    // Its place in the race: among this exercise's sets in its slot (as each row is raced).
+    const place = work({ slotId: lastWork.slotId, exerciseId: lastWork.exerciseId }).findIndex(
+      (x) => x.id === lastWork.id,
+    )
+    const rival = ghostSet(ghostOf(lastWork.exerciseId), place)
+    const outcome = rival
+      ? compareSet(lastWork, rival, exercise(lastWork.exerciseId).load, { noEstimate })
+      : null
+    return outcome === restNote.outcome ? restNote.text : null
+  })()
   // A repeated message ("Rest 90 seconds." twice) must still be read out: alternate a trailing
   // no-break space so the live region's text really changes.
   const [announce, setAnnounce] = useState({ text: '', n: 0 })
@@ -535,7 +553,7 @@ export function Workout({ session }: { session: SessionRow }) {
     if (outcome === 'beat' || outcome === 'under')
       void pick(outcome === 'beat' ? 'ghost_beat' : 'ghost_under', { exercise: e.name }).then(
         (text) => {
-          if (text) setRestNote({ setId: set.id, text })
+          if (text) setRestNote({ setId: set.id, outcome, text })
         },
       )
     setDraft((d) => {
@@ -970,7 +988,7 @@ export function Workout({ session }: { session: SessionRow }) {
             anchor={restStart}
             sinceStart={now - restStart}
             // After a race won or lost, the rest speaks to it; otherwise the usual rest line.
-            line={restNote && restNote.setId === lastWork?.id ? restNote.text : restLine}
+            line={raceNote ?? restLine}
             effortFor={effortTarget ? exercise(effortTarget.exerciseId).name : null}
             onEffort={(eff) => {
               saveEffort(eff)

@@ -176,6 +176,36 @@ test(
   },
 )
 
+test(
+  'the rest’s race line follows the set: edited below last time, the win line goes',
+  { timeout: 30_000 },
+  async () => {
+    const { name } = await trainedBefore([{ kg: 40, reps: 8 }])
+    render(<App />)
+    await startWorkout()
+    await within(panel()).findByText('Purana tu', {}, { timeout: 5000 })
+    await setValue('Weight', 40)
+    await setValue('Reps', 9)
+    await tapWhenReady(setDone)
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    const won = () => lines('ghost_beat').some((l) => document.body.textContent.includes(l))
+    await waitFor(() => {
+      expect(won()).toBe(true)
+    })
+    // The set is edited down to 40 × 7 (as the edit sheet saves it): it no longer beats 40 × 8.
+    const active = await getActiveSession()
+    const logged = (await db.sets.toArray()).find(
+      (x) => x.kind === 'work' && x.sessionId === active?.id,
+    )
+    if (!logged) throw new Error('no set')
+    await db.sets.update(logged.id, { reps: 7 })
+    const card = screen.getByRole('region', { name })
+    await within(card).findByRole('button', { name: /set 1 done, tap to edit$/ })
+    expect(won()).toBe(false)
+    expect(screen.getByRole('timer')).toBeTruthy() // still resting, with the usual line
+  },
+)
+
 test('a first-ever exercise has no ghost: the calibrate line shows instead', async () => {
   await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', daysPerWeek: 1 }))
   render(<App />)
