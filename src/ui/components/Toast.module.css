@@ -18,15 +18,27 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-3);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(90% 140% at 0% 50%, rgb(255 61 110 / 0.16), transparent 70%), var(--surface-3);
   border: 1px solid var(--line-soft);
+  box-shadow:
+    var(--highlight-top),
+    0 16px 40px -18px rgb(0 0 0 / 0.9);
   color: var(--text-1);
-  animation: drop var(--dur-moderate) var(--ease-spring-soft);
+  animation: drop var(--dur-spring) var(--ease-spring-pop);
+}
+.toast > svg {
+  flex: none;
+  color: var(--accent);
 }
 .gold {
-  border-color: var(--gold);
-  background: linear-gradient(var(--gold-tint), var(--gold-tint)), var(--surface-3);
+  border-color: var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--highlight-top), var(--gold-halo);
+}
+.gold > svg {
+  color: var(--gold);
 }
 .love {
   font-family: var(--font-love);
@@ -36,7 +48,11 @@
 }
 @keyframes drop {
   from {
-    transform: translateY(calc(-16px * var(--motion-distance)));
+    transform: translateY(calc(-24px * var(--motion-distance)))
+      scale(calc(1 - 0.06 * var(--motion-distance)));
     opacity: 0;
+  }
+  35% {
+    opacity: 1;
   }
 }

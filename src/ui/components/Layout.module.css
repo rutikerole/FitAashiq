@@ -15,7 +15,14 @@
   flex: 1;
   font-size: var(--fs-d1);
 }
+/* A tab's own screen (no back button) gets the big title Home has; pushed screens keep d1. */
+.headerTitle:first-child {
+  font-size: var(--fs-d2);
+  line-height: 1.05;
+}
 .kicker {
+  font-family: var(--font-ui);
+  line-height: var(--lh-body);
   font-size: var(--fs-label);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
@@ -38,9 +45,9 @@
 }
 .card {
   border-radius: var(--radius-lg);
-  background: var(--surface-1);
+  background: var(--card-calm);
   border: 1px solid var(--line-hair);
-  box-shadow: var(--highlight-top);
+  box-shadow: var(--shadow-card);
   padding: var(--space-4);
 }
 .love {
@@ -64,18 +71,67 @@
   align-items: center;
   text-align: center;
   gap: var(--space-3);
-  padding: var(--space-8) var(--space-4);
+  padding: var(--space-8) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--line-soft);
+  background: radial-gradient(70% 60% at 50% 0%, rgb(255 61 110 / 0.1), transparent 70%);
   color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.empty h3 {
+  font-size: var(--fs-xl);
+}
+/* A heart waiting for its first date: it beats softly, then rests. */
+.emptyMark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: radial-gradient(circle, rgb(255 61 110 / 0.22), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 61 110 / 0.3);
+}
+.emptyMark svg {
+  animation: empty-beat 2.4s var(--ease-standard) 600ms infinite;
+}
+@keyframes empty-beat {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.14);
+  }
+  20% {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .emptyMark svg {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .emptyMark svg {
+  animation: none;
 }
 .back {
+  flex: none;
   width: var(--tap);
   height: var(--tap);
   display: grid;
   place-items: center;
-  margin-left: calc(-1 * var(--space-3));
+  margin-left: calc(-1 * var(--space-2));
   border-radius: 50%;
   color: var(--text-1);
+  background: var(--surface-2);
+  border: 1px solid var(--line-hair);
+  transition: transform var(--dur-spring) var(--ease-spring-pop);
 }
 .back:active {
   background: var(--surface-3);
+  transform: scale(0.9);
+  transition-duration: var(--dur-instant);
 }
