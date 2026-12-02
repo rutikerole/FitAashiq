@@ -194,14 +194,14 @@ export function ExerciseDetail({ id }: { id: string }) {
         </Empty>
       )}
       <Section title="Form cues">
-        <ul className={sheet.cues}>
+        <ul className={`${sheet.cues} ${styles.cueCard}`}>
           {e.cues.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
       </Section>
       <Section title="Common mistakes">
-        <ul className={`${sheet.cues} ${sheet.mistakes}`}>
+        <ul className={`${sheet.cues} ${sheet.mistakes} ${styles.cueCard}`}>
           {e.mistakes.map((m) => (
             <li key={m}>{m}</li>
           ))}
