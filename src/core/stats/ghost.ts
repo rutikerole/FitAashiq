@@ -128,7 +128,7 @@ export function gainText(
 
 /**
  * The logger's live line against the ghost, as a bold part and a quiet part ("+1 rep" / "vs last
- * time", "1 rep aur" / "= naya record"); null when it only shows the ghost.
+ * time", "1 rep aur" / "= purane tu se aage"); null when it only shows the ghost.
  */
 export function hintParts(
   h: Hint,
@@ -137,7 +137,7 @@ export function hintParts(
 ): { main: string; sub: string } | null {
   if (h.kind === 'ahead') return { main: gainText(h, load, units), sub: 'vs last time' }
   if (h.kind === 'close')
-    return { main: `${String(h.more)} ${unitWord(h.more, load)} aur`, sub: '= naya record' }
+    return { main: `${String(h.more)} ${unitWord(h.more, load)} aur`, sub: '= purane tu se aage' }
   return null
 }
 

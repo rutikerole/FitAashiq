@@ -436,6 +436,8 @@ All four are fixed above and covered by `src/db/volume.test.ts`.
 
 Older weeks' letter keys are removed whenever this week's are written. Where `localStorage` can't be written (blocked in some private modes, or full, when writes throw but reads still work), the values are remembered in memory for the page's life only, and that memory wins over anything storage still returns, so nothing put away comes back on the next visit to Home. A review found that with full storage the ceremony came back after every dismissal and covered Start. A write that works clears the memory: working storage is the truth.
 
+"Delete all data" and a backup import forget every `fa:` key, in storage and in memory (`src/platform/localState.ts`). A kept letter names an exercise and a ceremony remembers the first workout; neither may outlive the history it described. Pass 77 found a deleted history's record letter coming back word for word after onboarding again.
+
 **Consequences and limits.**
 
 - **Weekly goal history.** Points and badges judge each past week by the lower of today's goal and its own plan's default goal (above), so a plan rebuild never takes anything back. The weekly goal chosen in settings (`settings.streakGoal`) has no stored history, so for it the rule can only be "never above today's choice, never above that week's plan": lowering it never takes points away, but raising it re-judges earlier weeks on the same plan against the new goal (tested, as the documented limit). Storing a goal history would need a settings change and a backup-schema change; it was judged not worth it for a goal the app only lets go below the plan's days.
@@ -468,7 +470,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - **Under-18s** never win on an estimate (ADR-010), only on weight or reps.
 - **Live line on the logger** (`liveHint`):
   - Ahead: "+2.5 kg, +1 rep / vs last time". An estimate-only win names the estimate first: "est. 1RM +0.9 kg", so it is never read as a weight change.
-  - Close: "1 rep aur / = naya record", for the smallest step that would win, at most 2 reps or 5 s.
+  - Close: "1 rep aur / = purane tu se aage", for the smallest step that would beat last time, at most 2 reps or 5 s. It never says "record": a record means beating every earlier set (detectPR), and the race only beats the same set last time (pass 77).
   - Otherwise just the ghost's numbers.
   - "Ahead" before logging ⇔ "beat" after (a property test holds them together).
 - **Gentle profiles are never nudged.** People whose plan says go gently (`gentleFor`: pregnancy, a light start, an injury, under 18, 50+, unwell) see the ghost and any gain, but never "1 rep aur".

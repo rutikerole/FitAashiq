@@ -11,6 +11,7 @@ import {
   NUDGE_MAX,
   WEIGHT_EPS,
   type GhostSet,
+  type Hint,
 } from './ghost.ts'
 import { lbToKg } from '../units.ts'
 
@@ -168,15 +169,15 @@ describe('hint text', () => {
       'est. 1RM +0.9 kg vs last time',
     )
   })
-  test('close: "N aur = naya record"', () => {
+  test('close: "N aur = purane tu se aage"', () => {
     expect(hintText(liveHint(w(60, 8), w(60, 8), 'weight'), 'weight', 'metric')).toBe(
-      '1 rep aur = naya record',
+      '1 rep aur = purane tu se aage',
     )
     expect(hintText(liveHint(w(60, 7), w(60, 8), 'weight'), 'weight', 'metric')).toBe(
-      '2 reps aur = naya record',
+      '2 reps aur = purane tu se aage',
     )
     expect(hintText(liveHint(t(null, 43), t(null, 45), 'time'), 'time', 'metric')).toBe(
-      '3 sec aur = naya record',
+      '3 sec aur = purane tu se aage',
     )
   })
   test('just the ghost: no line', () => {
@@ -190,7 +191,7 @@ describe('hint text', () => {
     })
     expect(hintParts(liveHint(w(60, 8), w(60, 8), 'weight'), 'weight', 'metric')).toEqual({
       main: '1 rep aur',
-      sub: '= naya record',
+      sub: '= purane tu se aage',
     })
   })
   test('gain text alone, for the "Naya tu jeeta" moment', () => {
@@ -227,4 +228,14 @@ test('the nudge is exactly the smallest step that beats the ghost (property)', (
       },
     ),
   )
+})
+
+test('the race never promises a record: it beats last time, and a record means beating every set (pass 77)', () => {
+  // Last time 60x10, 60x8, 60x6: set 3 at 60x7 beats its ghost, but 60x10 is the record to beat.
+  for (const load of ['weight', 'reps', 'time'] as const)
+    for (const units of ['metric', 'imperial'] as const)
+      for (const more of [1, 2, 3]) {
+        const parts = hintParts({ kind: 'close', more } satisfies Hint, load, units)
+        expect(JSON.stringify(parts)).not.toMatch(/record/i)
+      }
 })

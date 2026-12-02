@@ -154,7 +154,7 @@ test(
     await setValue('Reps', 8)
     // One more rep would be a record: said once, kindly.
     expect(within(panel()).getByText('1 rep aur')).toBeTruthy()
-    expect(within(panel()).getByText('= naya record')).toBeTruthy()
+    expect(within(panel()).getByText('= purane tu se aage')).toBeTruthy()
     await tapWhenReady(setDone)
     await screen.findByText(/Rest \d+ seconds\./, {}, { timeout: 5000 })
     const card = screen.getByRole('region', { name })
