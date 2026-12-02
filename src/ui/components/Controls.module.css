@@ -14,41 +14,59 @@
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
+    transform var(--dur-spring) var(--ease-spring-pop);
 }
 .chip:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
+  transition-duration: var(--dur-instant);
 }
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'] {
   background: var(--accent-tint);
   border-color: var(--accent);
   color: var(--text-display);
+  box-shadow: 0 0 16px -6px var(--accent-glow);
+  animation: chosen var(--dur-spring) var(--ease-spring-pop);
 }
 
+/* Option cards: a ring on the right fills pink with a check when chosen, and the card warms. */
 .card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-hero);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  border: 1px solid var(--line-hair);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--highlight-top);
   text-align: left;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
+    transform var(--dur-spring) var(--ease-spring-pop);
+}
+.card + .card {
+  margin-top: var(--space-2);
 }
 .card:active {
   transform: scale(0.98);
+  transition-duration: var(--dur-instant);
 }
 .card[aria-checked='true'] {
   border-color: var(--accent);
-  background: var(--accent-tint);
+  background: var(--card-love);
+  box-shadow:
+    var(--highlight-top),
+    0 12px 32px -18px var(--accent-glow);
+}
+.cardText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 .cardTitle {
   font-weight: var(--fw-semibold);
@@ -58,6 +76,41 @@
 .cardSub {
   color: var(--text-2);
   font-size: var(--fs-sm);
+}
+.cardMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--line-input);
+  color: var(--text-on-accent);
+}
+.cardMark svg {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--dur-quick) var(--ease-standard),
+    transform var(--dur-spring) var(--ease-spring-pop);
+}
+[aria-checked='true'] > .cardMark {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent-glow);
+  animation: chosen var(--dur-spring) var(--ease-spring-pop);
+}
+[aria-checked='true'] > .cardMark svg {
+  opacity: 1;
+  transform: none;
+}
+@keyframes chosen {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.08);
+  }
 }
 
 .toggleRow {
@@ -147,6 +200,12 @@
   .card[aria-checked='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  [aria-checked='true'] > .cardMark {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
   }
   /* Switches keep their own system colours: on is a highlighted track, off a plain one (the
      forced palette drew both thumbs black on black). */

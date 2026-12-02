@@ -43,8 +43,14 @@ export function Choice<T extends string | number>({
         >
           {look === 'card' ? (
             <>
-              <span className={styles.cardTitle}>{o.label}</span>
-              {o.sub ? <span className={styles.cardSub}>{o.sub}</span> : null}
+              <span className={styles.cardText}>
+                <span className={styles.cardTitle}>{o.label}</span>
+                {o.sub ? <span className={styles.cardSub}>{o.sub}</span> : null}
+              </span>
+              {/* The radio's own mark: an empty ring that fills with a check when chosen. */}
+              <span className={styles.cardMark} aria-hidden="true">
+                <Icon name="check" size={16} />
+              </span>
             </>
           ) : (
             o.label
