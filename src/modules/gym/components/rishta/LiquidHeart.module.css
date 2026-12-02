@@ -1,0 +1,163 @@
+/* The Rishta heart (ADR-027). Animated parts are HTML layers moved by transform/opacity only. */
+.heart {
+  --liquid: var(--accent);
+  --liquid-back: var(--accent-soft);
+  --rim: var(--accent);
+  --halo: var(--accent-glow);
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.gold {
+  --liquid: var(--gold);
+  --liquid-back: var(--gold-soft);
+  --rim: var(--gold);
+  --halo: var(--gold-glow);
+}
+.glow {
+  position: absolute;
+  inset: -28%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 46%, var(--halo), transparent 62%);
+  opacity: 0.55;
+  animation: glow var(--beat) var(--ease-standard) infinite;
+  pointer-events: none;
+}
+.beat {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 55%;
+  animation: beat var(--beat) var(--ease-standard) infinite;
+}
+.vessel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 50% 30%, rgb(255 61 110 / 0.12), transparent 70%), var(--surface-2);
+}
+.liquid {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--top));
+  transition: transform 1.2s var(--ease-spring-soft);
+  animation: rise 1.6s var(--ease-out) both;
+}
+.wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  /* Taller than the heart: lifted to full, the liquid still reaches the tip. */
+  height: 125%;
+  will-change: transform;
+}
+.wave svg {
+  width: 100%;
+  height: 100%;
+}
+.front {
+  fill: var(--liquid);
+  animation: slide 2.6s linear infinite;
+}
+.back {
+  top: -4%;
+  fill: var(--liquid-back);
+  opacity: 0.5;
+  animation: slide 4.2s linear infinite reverse;
+}
+/* Shade towards the tip and a soft light on the top-left lobe: the glass has depth. */
+.depth {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 35%, rgb(0 0 0 / 0.38));
+  pointer-events: none;
+}
+.shine {
+  position: absolute;
+  left: 16%;
+  top: 14%;
+  width: 22%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.3), transparent 70%);
+  transform: rotate(-30deg);
+  pointer-events: none;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+/* On gold the number is dark, like the text on every gold control. */
+.gold.full .label {
+  color: var(--text-on-accent);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.label {
+  position: absolute;
+  inset: 0 0 8% 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: var(--fw-black);
+  font-size: 2.1em;
+  line-height: 1;
+  color: var(--text-display);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lub-dub, then rest. */
+@keyframes beat {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.07);
+  }
+  28% {
+    transform: scale(1.02);
+  }
+  34% {
+    transform: scale(1.045);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  16% {
+    opacity: 0.85;
+  }
+}
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(var(--bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .heart * {
+    animation: none;
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .heart * {
+  animation: none;
+  transition: none;
+}

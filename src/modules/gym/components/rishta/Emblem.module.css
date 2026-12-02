@@ -1,0 +1,86 @@
+.medal {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.ribbons path {
+  fill: var(--accent-deep);
+}
+.ribbons .ribbonB {
+  fill: var(--accent);
+}
+.rosette {
+  fill: var(--surface-3);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.won .rosette {
+  fill: var(--gold);
+  stroke: var(--sona-600);
+}
+.ring {
+  fill: none;
+  stroke: var(--surface-4);
+  stroke-width: 1.5;
+}
+.won .ring {
+  stroke: var(--sona-300);
+}
+.disc {
+  fill: var(--surface-1);
+}
+.won .disc {
+  fill: #140a0d;
+}
+.shine {
+  fill: rgb(255 255 255 / 0.05);
+}
+.won .shine {
+  fill: rgb(255 255 255 / 0.09);
+}
+.glyph {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.won .glyph {
+  stroke: var(--gold-soft);
+}
+.glyph .fill {
+  fill: var(--surface-4);
+}
+.won .glyph .fill {
+  fill: var(--accent);
+  stroke: var(--accent-soft);
+}
+.glyph .ink {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+.won .glyph .ink {
+  stroke: #140a0d;
+}
+.num {
+  fill: var(--text-3);
+  stroke: none;
+  font-family: var(--font-display);
+  font-weight: var(--fw-black);
+  letter-spacing: -0.02em;
+}
+.won .num {
+  fill: var(--gold-soft);
+}
+.lock circle {
+  fill: var(--surface-2);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.lock path {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

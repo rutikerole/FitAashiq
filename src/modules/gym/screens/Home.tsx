@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { db } from '../../../db/db.ts'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
-import { useCopyLine } from '../../../app/useCopy.ts'
+import { gentleFor, useCopyLine } from '../../../app/useCopy.ts'
 import type { Moment } from '../../../core/copy/types.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { generalWarmup } from '../../../core/engine/prescribe.ts'
@@ -32,6 +32,16 @@ import { SkipSheet } from '../components/SkipSheet.tsx'
 import { StreakBadge } from '../components/StreakBadge.tsx'
 import { useNow, useStats, type Stats } from '../hooks.ts'
 import styles from './Home.module.css'
+
+// Rishta (ADR-027): the meter, its breakdown, the level-up ceremony, the letter and their
+// engines are one chunk, loaded after Home. If an update removed it from this old tab, Home
+// says so in place of the card, and nothing else is lost.
+const Rishta = lazy(() =>
+  import('../components/rishta/RishtaHome.tsx').then(
+    (m) => ({ default: m.RishtaHome }),
+    () => ({ default: RishtaUnavailable }),
+  ),
+)
 
 /** Which copy moment fits the user's situation right now (ADR-009 / RESEARCH §C.5). */
 function moodFor(
@@ -243,6 +253,19 @@ export function Home() {
         </Card>
       ) : null}
 
+      {/* After today's card: the primary action is never kept waiting for the Rishta. */}
+      {stats && (ready || active || !day) ? (
+        <Suspense fallback={<div className={styles.rishtaWait} aria-hidden="true" />}>
+          <Rishta
+            done={stats.done}
+            deload={pos.deload}
+            gentle={stats.recovering || gentleFor(profile)}
+          />
+        </Suspense>
+      ) : (
+        <div className={styles.rishtaWait} aria-hidden="true" />
+      )}
+
       {stats ? (
         <Card>
           <div className={styles.weekHead}>
@@ -342,4 +365,12 @@ function HomeLine({
     `${moment ?? ''}-${String(days ?? '')}`,
   )
   return <LoveLine text={line} />
+}
+
+function RishtaUnavailable() {
+  return (
+    <p className={`${styles.meta} ${styles.rishtaOff}`} role="note">
+      Rishta meter abhi load nahi hua. App band karke dobara kholo: sab wahin milega.
+    </p>
+  )
 }

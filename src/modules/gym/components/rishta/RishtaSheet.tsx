@@ -1,0 +1,146 @@
+import { LEVELS, type Rishta } from '../../../../core/engine/rishta.ts'
+import type { Badge } from '../../../../core/engine/yaadein.ts'
+import { Sheet } from '../../../../ui/components/Sheet.tsx'
+import { Icon } from '../../../../ui/components/Icon.tsx'
+import { LiquidHeart } from './LiquidHeart.tsx'
+import styles from './RishtaSheet.module.css'
+
+const n = (v: number) => v.toLocaleString('en-IN')
+const date = (t: number) =>
+  new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/**
+ * "Rishta ka hisaab" (ADR-027): every point traced to its rule and count, and the whole ladder
+ * with the day each level was reached.
+ */
+export function RishtaSheet({
+  open,
+  rishta: r,
+  badges,
+  onClose,
+  onReplay,
+}: {
+  open: boolean
+  rishta: Rishta
+  badges: readonly Badge[]
+  onClose: () => void
+  onReplay: () => void
+}) {
+  const top = r.next === null
+  const got = badges.filter((b) => b.unlockedAt !== null).length
+  return (
+    <Sheet open={open} onClose={onClose} title="Rishta ka hisaab">
+      <div className={`${styles.hero} ${top ? styles.gold : ''}`}>
+        <LiquidHeart
+          fill={r.progress}
+          level={r.level}
+          gold={top}
+          size={104}
+          label={String(r.level)}
+        />
+        <div className={styles.heroText}>
+          <p className={styles.kicker}>
+            Level {r.level} of {LEVELS.length}
+          </p>
+          <p className={styles.name}>{r.name}</p>
+          <p className={styles.line}>{r.line}</p>
+        </div>
+      </div>
+
+      <div className={styles.total}>
+        <p>
+          <span className={`${styles.points} num`}>{n(r.points)}</span> pyaar
+        </p>
+        <p className={styles.toNext}>
+          {r.next ? (
+            <>
+              <span className="num">{n(r.toNext ?? 0)}</span> aur, phir{' '}
+              <strong>{r.next.name}</strong>
+            </>
+          ) : (
+            'Sabse oonchi seedhi. Saat janam ka saath.'
+          )}
+        </p>
+        <div className={styles.bar} aria-hidden="true">
+          <span style={{ transform: `scaleX(${String(r.progress)})` }} />
+        </div>
+      </div>
+
+      <h3 className={styles.h3}>Pyaar kahan se aaya</h3>
+      <table className={styles.table}>
+        <caption className="visually-hidden">How your pyaar adds up, rule by rule</caption>
+        <thead className="visually-hidden">
+          <tr>
+            <th scope="col">Rule</th>
+            <th scope="col">Times × pyaar</th>
+            <th scope="col">Pyaar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.breakdown.map((b) => (
+            <tr key={b.id} className={b.count === 0 ? styles.zero : undefined}>
+              <th scope="row">
+                <span className={styles.rule}>{b.label}</span>
+                <span className={styles.how}>{b.how}</span>
+              </th>
+              <td className={`${styles.times} num`}>
+                {n(b.count)} × {b.each}
+              </td>
+              <td className={`${styles.sum} num`}>+{n(b.points)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Kul pyaar</th>
+            <td />
+            <td className={`${styles.sum} num`}>{n(r.points)}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <h3 className={styles.h3}>Rishte ki seedhi</h3>
+      <ol className={styles.ladder}>
+        {LEVELS.map((l, i) => {
+          const at = r.reachedAt[i] ?? null
+          const reached = l.level <= r.level
+          const now = l.level === r.level
+          return (
+            <li
+              key={l.level}
+              className={`${styles.step} ${reached ? styles.reached : ''} ${now ? styles.now : ''}`}
+              aria-current={now ? 'step' : undefined}
+            >
+              <span className={styles.dot} aria-hidden="true">
+                {reached ? <Icon name="heart" size={14} /> : null}
+              </span>
+              <span className={styles.stepName}>{l.name}</span>
+              <span className={`${styles.stepMeta} num`}>
+                {l.level === 1
+                  ? 'Shuruaat'
+                  : reached && at !== null
+                    ? date(at)
+                    : `${n(l.min)} pyaar`}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+
+      <div className={styles.actions}>
+        <a className={styles.yaadein} href="#/yaadein" onClick={onClose}>
+          <Icon name="sparkle" size={20} />
+          <span>Yaadein dekho</span>
+          <span className={`${styles.count} num`}>
+            {got}/{badges.length}
+          </span>
+        </a>
+        {r.level > 1 ? (
+          <button type="button" className={styles.replay} onClick={onReplay}>
+            Woh pal dobara jiyo
+          </button>
+        ) : null}
+      </div>
+    </Sheet>
+  )
+}
