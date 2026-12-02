@@ -253,9 +253,14 @@ export function Home() {
         </Card>
       ) : null}
 
-      {stats ? (
+      {/* After today's card: the primary action is never kept waiting for the Rishta. */}
+      {stats && (ready || active || !day) ? (
         <Suspense fallback={<div className={styles.rishtaWait} aria-hidden="true" />}>
-          <Rishta deload={pos.deload} gentle={stats.recovering || gentleFor(profile)} />
+          <Rishta
+            done={stats.done}
+            deload={pos.deload}
+            gentle={stats.recovering || gentleFor(profile)}
+          />
         </Suspense>
       ) : (
         <div className={styles.rishtaWait} aria-hidden="true" />

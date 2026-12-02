@@ -5,7 +5,7 @@ import { letterFacts, type LetterFacts } from '../../../../core/engine/letters.t
 import { recordsBySession, rishta, type Rishta } from '../../../../core/engine/rishta.ts'
 import { yaadein, type Badge } from '../../../../core/engine/yaadein.ts'
 import { streakGoalFor } from '../../../../core/stats/streak.ts'
-import { db, weekOf } from '../../../../db/db.ts'
+import { db, weekOf, type SessionRow } from '../../../../db/db.ts'
 import { useNow } from '../../hooks.ts'
 
 export interface History {
@@ -27,11 +27,15 @@ export interface History {
  */
 let last: { key: string; value: History } | null = null
 
+/** A breath between the steps of the first working-out: a scroll or a tap can slip between. */
+const breathe = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 /**
  * The Rishta, the Yaadein and the letter facts, live from the database (ADR-027). Only lazy
  * chunks use it (Home's Rishta card, the Yaadein screen): none of it is in the first download.
+ * `done`: the finished sessions useStats already read (reading them twice slowed Home).
  */
-export function useHistory(): History | undefined {
+export function useHistory(done: readonly SessionRow[] | undefined): History | undefined {
   const { plan, settings, profile } = useApp()
   // Everything here moves with the day at most (a week rolls over, a wait grows by a day).
   const today = startOfDay(useNow(60_000))
@@ -40,8 +44,9 @@ export function useHistory(): History | undefined {
   const sex = profile?.sex ?? 'unspecified'
   const homeKit = profile !== undefined && profile.equipment !== 'gym'
   return useLiveQuery(async () => {
-    const [sessions, flags, plans, count, newest] = await Promise.all([
-      db.sessions.where('status').equals('done').toArray(),
+    if (!done) return undefined
+    const sessions = done
+    const [flags, plans, count, newest] = await Promise.all([
       db.weekFlags.toArray(),
       db.plans.toArray(),
       db.sets.count(),
@@ -62,18 +67,22 @@ export function useHistory(): History | undefined {
     ])
     if (last?.key === key) return last.value
     const sets = await db.sets.toArray()
+    await breathe()
     const now = Date.now()
     const paused = new Set(flags.map(weekOf))
     // Judged by the plan each session was trained on, as its summary does (ADR-010).
     const youth = new Map(plans.map((p) => [p.id, p.modes.youth]))
     const noEstimate = (planId: string) => youth.get(planId) ?? youthNow
     const records = recordsBySession(sessions, sets, noEstimate)
+    await breathe()
     const since = sessions.reduce<number | null>(
       (min, s) => (min === null || s.startedAt < min ? s.startedAt : min),
       null,
     )
+    const r = rishta({ sessions, sets, goal, paused, noEstimate, now, records })
+    await breathe()
     const value: History = {
-      rishta: rishta({ sessions, sets, goal, paused, noEstimate, now, records }),
+      rishta: r,
       badges: yaadein({ sessions, sets, records, goal, paused, sex, homeKit, now }),
       facts: letterFacts(sessions, sets, records, now),
       since,
@@ -81,5 +90,5 @@ export function useHistory(): History | undefined {
     }
     last = { key, value }
     return value
-  }, [goal, youthNow, sex, homeKit, today])
+  }, [done, goal, youthNow, sex, homeKit, today])
 }

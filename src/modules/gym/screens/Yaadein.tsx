@@ -3,6 +3,7 @@ import type { Badge } from '../../../core/engine/yaadein.ts'
 import { Header, Screen } from '../../../ui/components/Layout.tsx'
 import { Emblem } from '../components/rishta/Emblem.tsx'
 import { useHistory } from '../components/rishta/useHistory.ts'
+import { useStats } from '../hooks.ts'
 import styles from './Yaadein.module.css'
 
 const date = (t: number) =>
@@ -14,7 +15,7 @@ const ratio = (b: Badge) => (b.progress ? b.progress.have / b.progress.need : 0)
  * come, closest first. Derived on every visit, never stored.
  */
 export function Yaadein() {
-  const history = useHistory()
+  const history = useHistory(useStats()?.done)
   const back = () => {
     navigate('/')
   }
