@@ -29,3 +29,6 @@ coverage
 playwright-report
 test-results
 dev-dist
+
+# Claude Code local state (agent worktrees, local settings)
+.claude/

@@ -24,6 +24,7 @@ const bannedSyntax = [
 export default defineConfig([
   globalIgnores([
     'dist',
+    '.claude',
     'dev-dist',
     'coverage',
     'playwright-report',
