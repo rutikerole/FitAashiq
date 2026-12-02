@@ -39,7 +39,7 @@ const RANGE_LABEL: Record<Range, [string, string]> = {
   all: ['All', 'All time'],
 }
 /** The draw-on, in ms (CSS); markers pop in as the line reaches them. */
-const DRAW = 900
+const DRAW = 1000
 /** Beyond this many sessions in view, each stretch of time shows its best session. */
 const MAX_POINTS = 40
 

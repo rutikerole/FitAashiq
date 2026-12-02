@@ -33,7 +33,12 @@ export function Sparkline({ values, tall = false }: { values: readonly number[];
           </linearGradient>
         </defs>
         {area ? <path d={area} fill={`url(#${fill})`} /> : null}
-        <path d={line} className={styles.sparkLine} />
+        <path
+          d={line}
+          className={
+            values.length === 1 ? `${styles.sparkLine} ${styles.baseline}` : styles.sparkLine
+          }
+        />
       </svg>
       {/* The stretched SVG would squash a circle: the end dot is drawn on top, unstretched. */}
       {last ? (
@@ -101,8 +106,8 @@ export function RecordsWall({ records, units }: { records: readonly LiftRecord[]
               href={`#/progress/exercise/${r.exerciseId}`}
             >
               <span className={styles.head}>
-                <span className={styles.rank}>
-                  <span className="visually-hidden">Number </span>
+                {/* The ordered list already says "1 of 5". */}
+                <span className={styles.rank} aria-hidden="true">
                   {i + 1}
                 </span>
                 <span className={styles.name}>{exercise(r.exerciseId).name}</span>

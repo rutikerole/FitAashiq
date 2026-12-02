@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
@@ -8,6 +8,7 @@ import { exercise, hasExercise } from '../../../core/engine/candidates.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { buildCalendar, type CalendarModel } from '../../../core/stats/calendar.ts'
 import {
+  byId,
   liftRecord,
   liftSeries,
   rankRecords,
@@ -23,7 +24,7 @@ import { BodyweightCard } from '../components/BodyweightCard.tsx'
 import { LifetimeCard, StreakCard } from '../components/progress/Hero.tsx'
 import { IshqCalendar } from '../components/progress/IshqCalendar.tsx'
 import { RecordsWall } from '../components/progress/RecordsWall.tsx'
-import { useProgressData } from '../components/progress/useProgressData.ts'
+import { usePausedWeeks, useProgressDigest } from '../components/progress/useProgressData.ts'
 import { useNow, useStats } from '../hooks.ts'
 import styles from './Progress.module.css'
 
@@ -33,10 +34,15 @@ const openSession = (id: string) => {
   navigate(`/progress/session/${id}`)
 }
 
-/** The calendar's headline: how long, how many dates, the longest run of kept weeks. */
+/**
+ * The calendar's headline: how long, how many dates, the longest run of kept weeks. One line
+ * each, so the card keeps its height while the logs load. (Paused weeks are counted in the
+ * calendar's legend.)
+ */
 function calendarSummary(cal: CalendarModel, firstEver: number | null, now: number) {
   if (cal.dates === 0)
     return {
+      count: null,
       big: 'Calendar khaali hai.',
       sub: firstEver === null ? 'Pehli date ka intezaar hai.' : 'Is saal abhi tak koi date nahi.',
     }
@@ -44,24 +50,23 @@ function calendarSummary(cal: CalendarModel, firstEver: number | null, now: numb
     firstEver !== null && firstEver >= (cal.weeks[0]?.start ?? 0)
       ? hafte(Math.max(1, Math.ceil((now - firstEver) / WEEK)))
       : 'Ek saal'
-  const paused = cal.weeks.filter((w) => w.paused).length
   return {
-    big: `${span}, ${String(cal.dates)} ${cal.dates === 1 ? 'date' : 'dates'}.`,
-    sub: [
+    count: `${span}, `,
+    big: `${String(cal.dates)} ${cal.dates === 1 ? 'date' : 'dates'}.`,
+    sub:
       cal.bestRun > 0
         ? `Sabse lamba streak: ${hafte(cal.bestRun)}.`
         : 'Pehla poora hafta abhi baaki hai.',
-      paused > 0 ? `${hafte(paused)} pause pe, streak safe.` : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
   }
 }
 
 export function Progress() {
   const { plan, settings } = useApp()
   const stats = useStats()
-  const data = useProgressData()
+  // The screen paints with the streak (fast); the totals, calendar and records fill in when the
+  // one full read of the logs lands, into space already kept for them.
+  const data = useProgressDigest()
+  const paused = usePausedWeeks()
   const [mapView, setMapView] = useState<'map' | 'list'>('map')
   // The calendar changes with the day, not the minute: it is rebuilt at midnight.
   const today = dayKey(useNow(60_000))
@@ -70,19 +75,26 @@ export function Progress() {
 
   const calendar = useMemo(
     () =>
-      data &&
-      buildCalendar({ days: data.digest.days, now: parseDayKey(today), paused: data.paused, goal }),
-    [data, today, goal],
+      data && paused && buildCalendar({ days: data.days, now: parseDayKey(today), paused, goal }),
+    [data, paused, today, goal],
   )
   const records = useMemo(() => {
     const list: LiftRecord[] = []
-    for (const [id, sessions] of data?.digest.lifts ?? []) {
+    for (const [id, sessions] of data?.lifts ?? []) {
       if (!hasExercise(id)) continue
       const r = liftRecord(id, liftSeries(sessions, exercise(id).load, { noEstimate: youth }))
       if (r) list.push(r)
     }
     return list
   }, [data, youth])
+  // The 371-cell grid renders in a second, background pass: the hero paints first, and the
+  // first frame is not one long task (measured at 6× CPU, ADR-030).
+  const grid = useDeferredValue(calendar)
+  const wall = useMemo(() => rankRecords(records, 5), [records])
+  const others = useMemo(
+    () => [...records].sort((a, b) => b.sessions - a.sessions || byId(a, b)),
+    [records],
+  )
   const names = useMemo(
     () => new Map((stats?.done ?? []).map((s) => [s.id, DAY_NAMES[s.kind]])),
     [stats?.done],
@@ -90,42 +102,48 @@ export function Progress() {
 
   const empty = stats !== undefined && stats.done.length === 0
   const emptyLine = useCopyLine(empty ? 'empty_history' : null)
-  if (!stats || !data || !calendar) return null
+  if (!stats || !paused) return null
   const units = settings.units
   const firstEver = stats.done[stats.done.length - 1]?.startedAt ?? null
-  const summary = calendarSummary(calendar, firstEver, parseDayKey(today))
-  const wall = rankRecords(records, 5)
-  const others = [...records].sort(
-    (a, b) => b.sessions - a.sessions || a.exerciseId.localeCompare(b.exerciseId),
-  )
+  const summary = calendar
+    ? calendarSummary(calendar, firstEver, parseDayKey(today))
+    : { count: null, big: '\u00a0', sub: '\u00a0' }
 
   return (
     <Screen label="Progress">
       <Header title="Progress" />
-      <LifetimeCard lifetime={data.digest.lifetime} units={units} />
-      <StreakCard
-        streak={stats.streak}
-        pausedThisWeek={data.paused.has(weekKey(parseDayKey(today)))}
-      />
+      <LifetimeCard lifetime={data?.lifetime ?? null} fresh={empty} units={units} />
+      <StreakCard streak={stats.streak} pausedThisWeek={paused.has(weekKey(parseDayKey(today)))} />
 
       <Section title="Ishq Calendar">
-        <Card className={styles.calendarCard}>
+        <Card className={styles.calendarCard} aria-busy={grid ? undefined : true}>
           <div id="calendar-summary" className={styles.calendarSummary}>
-            <p className={styles.calendarBig}>{summary.big}</p>
+            <p className={styles.calendarBig}>
+              {summary.count}
+              <span className={summary.count ? styles.calendarCount : undefined}>
+                {summary.big}
+              </span>
+            </p>
             <p className={styles.sub}>{summary.sub}</p>
           </div>
-          <IshqCalendar
-            model={calendar}
-            names={names}
-            onOpen={openSession}
-            describedBy="calendar-summary"
-          />
+          <div className={styles.calendarSlot}>
+            {grid ? (
+              <IshqCalendar
+                model={grid}
+                names={names}
+                onOpen={openSession}
+                describedBy="calendar-summary"
+              />
+            ) : null}
+          </div>
         </Card>
       </Section>
 
       <Section title="Records">
         {wall.length > 0 ? (
           <RecordsWall records={wall} units={units} />
+        ) : data === undefined ? (
+          <div className={styles.recordsWait} aria-busy="true" />
         ) : (
           <Empty title="Abhi koi history nahi">
             <LoveLine text={emptyLine} />

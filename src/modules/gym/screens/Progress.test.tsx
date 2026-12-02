@@ -287,7 +287,7 @@ test('calendar: a paused week reads as paused, not broken, and the summary says 
       `^Monday ${String(monday.getDate())} \\w+ ${String(monday.getFullYear())}, rest, paused week$`,
     ),
   )
-  expect(screen.getByText(/1 hafta pause pe, streak safe\./)).toBeTruthy()
+  expect(screen.getByText('1 hafta pause · streak safe')).toBeTruthy()
   expect(grid.getAttribute('aria-describedby')).toBeTruthy()
 })
 
@@ -302,7 +302,8 @@ test('calendar summary: dates in the year and the longest run of kept weeks', as
   )
   await seedAt(sessions)
   await open('#/progress')
-  expect(await screen.findByText(/, 9 dates\./, {}, { timeout: 5000 })).toBeTruthy()
+  const count = await screen.findByText('9 dates.', {}, { timeout: 5000 })
+  expect(count.parentElement?.textContent).toMatch(/^\d hafte, 9 dates\.$/)
   expect(screen.getByText(/Sabse lamba streak: 3 hafte\./)).toBeTruthy()
 })
 
@@ -469,6 +470,38 @@ test('strength curve: it draws itself on, but not with reduced motion', async ()
     await waitFor(() => {
       expect(calm.querySelector('svg')?.getAttribute('data-animate')).toBeNull()
     })
+  } finally {
+    delete document.documentElement.dataset.motion
+  }
+})
+
+test('lifetime card: same shape while the logs load, then the totals; bodyweight counts reps', async () => {
+  const { LifetimeCard } = await import('../components/progress/Hero.tsx')
+  document.documentElement.dataset.motion = 'reduced'
+  try {
+    const view = render(<LifetimeCard lifetime={null} fresh={false} units="metric" />)
+    const card = screen.getByRole('region', { name: 'Lifetime ishq' })
+    expect(card.getAttribute('aria-busy')).toBe('true')
+    expect(within(card).queryByText(/\d/)).toBeNull()
+    view.rerender(
+      <LifetimeCard
+        lifetime={{ workouts: 3, kg: 0, reps: 412, ms: 2 * 3_600_000 }}
+        fresh={false}
+        units="metric"
+      />,
+    )
+    expect(card.getAttribute('aria-busy')).toBeNull()
+    expect(within(card).getByText('reps')).toBeTruthy()
+    expect(within(card).getAllByText('412')).toHaveLength(2) // shown, and for screen readers
+    view.rerender(
+      <LifetimeCard
+        lifetime={{ workouts: 3, kg: 1_000, reps: 10, ms: 0 }}
+        fresh={false}
+        units="imperial"
+      />,
+    )
+    expect(within(card).getByText('lb')).toBeTruthy()
+    expect(within(card).getAllByText('2,204')).toHaveLength(2) // 1,000 kg in lb, rounded down
   } finally {
     delete document.documentElement.dataset.motion
   }

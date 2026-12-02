@@ -71,6 +71,8 @@
   border-radius: 6px;
   background: var(--heat-0);
   cursor: default;
+  /* A focused day is scrolled clear of the tab bar (WCAG 2.4.11). */
+  scroll-margin: 24px 8px 112px;
 }
 .cell[data-heat='1'] {
   background: var(--heat-1);
@@ -135,6 +137,11 @@
   padding-left: calc(14px + var(--space-1) + 4px);
   color: var(--text-3);
   font-size: var(--fs-label);
+}
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .swatch {
   width: 12px;

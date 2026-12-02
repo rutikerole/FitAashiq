@@ -536,7 +536,12 @@ describe('chart geometry', () => {
     expect(s.area.endsWith('Z')).toBe(true)
     expect(s.last).toEqual({ x: 97, y: 3 })
     expect(sparkline([], 100, 30)).toEqual({ line: '', area: '', last: null })
-    expect(sparkline([4], 100, 30).last).toEqual({ x: 50, y: 15 })
+    // One session: its dot on the left and a level line to beat.
+    expect(sparkline([4], 100, 30)).toEqual({
+      line: 'M3,15L97,15',
+      area: '',
+      last: { x: 3, y: 15 },
+    })
   })
 })
 

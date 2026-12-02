@@ -9,34 +9,62 @@ import styles from './Hero.module.css'
 const indian = (n: number) => bigNumber(n)
 const western = (n: number) => bigNumber(n, 'western')
 
-/** Lifetime totals: every number is a sum of what each workout summary showed (ADR-030). */
-export function LifetimeCard({ lifetime, units }: { lifetime: Lifetime; units: Units }) {
+/**
+ * Lifetime totals: every number is a sum of what each workout summary showed (ADR-030).
+ * `lifetime` is null while the logs load: the card keeps its shape and counts up once they land.
+ */
+export function LifetimeCard({
+  lifetime,
+  fresh,
+  units,
+}: {
+  lifetime: Lifetime | null
+  /** Nothing finished yet. */
+  fresh: boolean
+  units: Units
+}) {
   const metric = units === 'metric'
   // Bodyweight training lifts no kg: its lifetime number is reps.
-  const byReps = lifetime.workouts > 0 && lifetime.kg <= 0
-  const big = byReps ? lifetime.reps : metric ? lifetime.kg : lifetime.kg / KG_PER_LB
+  const byReps = lifetime !== null && lifetime.workouts > 0 && lifetime.kg <= 0
+  const big =
+    lifetime === null
+      ? null
+      : byReps
+        ? lifetime.reps
+        : metric
+          ? lifetime.kg
+          : lifetime.kg / KG_PER_LB
   const unit = byReps ? 'reps' : metric ? 'kg' : 'lb'
-  const fresh = lifetime.workouts === 0
   return (
-    <section className={styles.lifetime} aria-labelledby="lifetime-title">
+    <section
+      className={styles.lifetime}
+      aria-labelledby="lifetime-title"
+      aria-busy={lifetime === null || undefined}
+    >
       <h2 id="lifetime-title" className={styles.kicker}>
         Lifetime ishq
       </h2>
       <p className={styles.bigLine}>
-        <CountUp
-          id={`lifetime-${unit}`}
-          value={big}
-          format={metric ? indian : western}
-          className={`${styles.big} num`}
-        />{' '}
-        <span className={styles.bigUnit}>{unit}</span>
+        {big === null ? (
+          <span className={`${styles.big} num`}>{'\u00a0'}</span>
+        ) : (
+          <CountUp
+            id={`lifetime-${unit}`}
+            value={big}
+            format={metric ? indian : western}
+            className={`${styles.big} num`}
+          />
+        )}{' '}
+        <span className={styles.bigUnit}>{lifetime === null ? '' : unit}</span>
       </p>
       <p className={styles.caption}>
         {fresh
           ? 'Pehli date ke baad yahan ginti shuru hogi.'
-          : byReps
-            ? 'Ab tak itne reps. Har ek, ishq mein.'
-            : 'Ab tak utha liya. Pyaar bhaari hai.'}
+          : lifetime === null
+            ? '\u00a0'
+            : byReps
+              ? 'Ab tak itne reps. Har ek, ishq mein.'
+              : 'Ab tak utha liya. Pyaar bhaari hai.'}
       </p>
       <dl className={styles.stats}>
         <div>
@@ -44,19 +72,29 @@ export function LifetimeCard({ lifetime, units }: { lifetime: Lifetime; units: U
             Dates <span className="visually-hidden">(workouts)</span>
           </dt>
           <dd>
-            <CountUp
-              id="lifetime-workouts"
-              value={lifetime.workouts}
-              format={indian}
-              className="num"
-            />
+            {lifetime === null ? (
+              '\u00a0'
+            ) : (
+              <CountUp
+                id="lifetime-workouts"
+                value={lifetime.workouts}
+                format={indian}
+                className="num"
+              />
+            )}
           </dd>
         </div>
         <div>
           <dt>Ghante</dt>
           <dd>
-            <CountUp id="lifetime-hours" value={lifetime.ms} format={hours} className="num" />
-            <span className="visually-hidden"> hours</span>
+            {lifetime === null ? (
+              '\u00a0'
+            ) : (
+              <>
+                <CountUp id="lifetime-hours" value={lifetime.ms} format={hours} className="num" />
+                <span className="visually-hidden"> hours</span>
+              </>
+            )}
           </dd>
         </div>
       </dl>

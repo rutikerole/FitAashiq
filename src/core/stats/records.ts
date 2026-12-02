@@ -116,6 +116,10 @@ export function liftRecord(exerciseId: string, series: LiftSeries): LiftRecord |
   }
 }
 
+/** Ids are ASCII slugs: a plain comparison is stable and far cheaper than localeCompare. */
+export const byId = (a: { exerciseId: string }, b: { exerciseId: string }) =>
+  a.exerciseId < b.exerciseId ? -1 : a.exerciseId > b.exerciseId ? 1 : 0
+
 /** e1RM lifts first, then lifts shown by their heaviest weight, then reps and holds. */
 const GROUP: Record<Metric, number> = { e1rm: 0, kg: 1, reps: 2, sec: 2 }
 
@@ -131,15 +135,8 @@ export function rankRecords(records: readonly LiftRecord[], limit = 5): LiftReco
     .sort((a, b) => {
       const g = GROUP[a.metric] - GROUP[b.metric]
       if (g !== 0) return g
-      if (GROUP[a.metric] < 2)
-        return (
-          b.best - a.best || b.sessions - a.sessions || a.exerciseId.localeCompare(b.exerciseId)
-        )
-      return (
-        b.sessions - a.sessions ||
-        (b.gain ?? -1) - (a.gain ?? -1) ||
-        a.exerciseId.localeCompare(b.exerciseId)
-      )
+      if (GROUP[a.metric] < 2) return b.best - a.best || b.sessions - a.sessions || byId(a, b)
+      return b.sessions - a.sessions || (b.gain ?? -1) - (a.gain ?? -1) || byId(a, b)
     })
     .slice(0, limit)
 }

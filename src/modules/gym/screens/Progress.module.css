@@ -129,6 +129,16 @@
   color: var(--text-display);
   line-height: var(--lh-snug);
 }
+.calendarSlot {
+  /* The grid's own height, so its deferred render never shifts the page. */
+  min-height: 246px;
+}
+.recordsWait {
+  min-height: 320px;
+}
+.calendarCount {
+  color: var(--accent-soft);
+}
 .all {
   border-radius: var(--radius-md);
 }

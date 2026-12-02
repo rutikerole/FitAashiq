@@ -31,12 +31,14 @@ const PITCH = 24
 
 const sets = (n: number) => `${String(n)} ${n === 1 ? 'set' : 'sets'}`
 
+/** "Monday 30 November 2026, …": built from the day key, no Date object per cell (371 cells). */
 function describe(day: CalendarDay, row: number, paused: boolean, name: string | undefined) {
-  const d = new Date(day.at)
-  const date = `${WEEKDAYS[row] ?? ''} ${String(d.getDate())} ${MONTH_NAMES[d.getMonth()] ?? ''} ${String(d.getFullYear())}`
+  const month = MONTH_NAMES[Number(day.key.slice(5, 7)) - 1] ?? ''
+  const date = `${WEEKDAYS[row] ?? ''} ${String(Number(day.key.slice(8)))} ${month} ${day.key.slice(0, 4)}`
   const parts = [date]
   if (day.today) parts.push('today')
   if (day.future) parts.push('not yet')
+  else if (day.sessions === 0 && day.today) parts.push('nothing logged yet')
   else if (day.sessions === 0) parts.push(paused ? 'rest, paused week' : 'rest day')
   else {
     parts.push(sets(day.sets))
@@ -51,6 +53,7 @@ function caption(day: CalendarDay, row: number, name: string | undefined) {
   const d = new Date(day.at)
   const date = `${SHORT_DAYS[row] ?? ''} ${String(d.getDate())} ${MONTHS[d.getMonth()] ?? ''}`
   if (day.future) return `${date} · abhi aana baaki hai`
+  if (day.sessions === 0 && day.today) return `${date} · aaj ki date abhi baaki hai`
   if (day.sessions === 0) return `${date} · aaram ka din`
   const extra = day.sessions > 1 ? ` · ${String(day.sessions)} dates` : ''
   return `${date} · ${name ?? 'Workout'} · ${sets(day.sets)}${extra}`
@@ -162,6 +165,7 @@ export const IshqCalendar = memo(function IshqCalendar({
   }
 
   const shown = dayAt(active.col, active.row)
+  const pausedWeeks = model.weeks.filter((w) => w.paused).length
   return (
     <div className={styles.calendar}>
       <div className={styles.frame}>
@@ -228,15 +232,19 @@ export const IshqCalendar = memo(function IshqCalendar({
         {shown ? caption(shown, active.row, shown.open ? names.get(shown.open) : undefined) : ''}
         {shown?.open ? <span className={styles.open}> · kholo ›</span> : null}
       </p>
-      <div className={styles.legend} aria-hidden="true">
-        <span>Kam</span>
-        {[1, 2, 3, 4, 5].map((h) => (
-          <span key={h} className={styles.swatch} data-heat={h} />
-        ))}
-        <span>Zyada</span>
-        <span className={styles.legendPause}>
-          <span className={styles.swatch} data-heat={0} data-paused />
-          Pause · streak safe
+      <div className={styles.legend}>
+        <span className={styles.scale} aria-hidden="true">
+          Kam
+          {[1, 2, 3, 4, 5].map((h) => (
+            <span key={h} className={styles.swatch} data-heat={h} />
+          ))}
+          Zyada
+        </span>
+        <span className={styles.legendPause} aria-hidden={pausedWeeks === 0 || undefined}>
+          <span className={styles.swatch} data-heat={0} data-paused aria-hidden="true" />
+          {pausedWeeks > 0
+            ? `${String(pausedWeeks)} ${pausedWeeks === 1 ? 'hafta' : 'hafte'} pause · streak safe`
+            : 'Pause · streak safe'}
         </span>
       </div>
     </div>

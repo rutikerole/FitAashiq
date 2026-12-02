@@ -204,15 +204,27 @@ export function downsample(values: readonly number[], max: number): number[] {
   return out
 }
 
-/** A sparkline: evenly spaced points (one per session), scaled to the box, as a smooth path. */
+/**
+ * A sparkline: evenly spaced points (one per session, or each run of sessions' best when there
+ * are many), scaled to the box, as a smooth path. A single session is a level line from its
+ * dot: the baseline to beat.
+ */
 export function sparkline(
   values: readonly number[],
   width: number,
   height: number,
   pad = 3,
 ): { line: string; area: string; last: Pt | null } {
-  const vs = downsample(values, 40)
+  const vs = downsample(values, 24)
   if (vs.length === 0) return { line: '', area: '', last: null }
+  if (vs.length === 1) {
+    const y = f(height / 2)
+    return {
+      line: `M${f(pad)},${y}L${f(width - pad)},${y}`,
+      area: '',
+      last: { x: pad, y: height / 2 },
+    }
+  }
   const lo = Math.min(...vs)
   const hi = Math.max(...vs)
   const box = { width, height, top: pad, right: pad, bottom: pad, left: pad }
