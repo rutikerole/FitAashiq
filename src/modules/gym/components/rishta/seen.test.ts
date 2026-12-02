@@ -74,3 +74,24 @@ test("dismissing a week's letter forgets older weeks, and touches nothing else",
   expect(localStorage.getItem('fa:other')).toBe('keep')
   expect(seenLevel(5)).toBe(2)
 })
+
+test('full storage (writes throw, reads work): what was put away stays away for this page', () => {
+  // An older value is still readable: the failed write must not let it win.
+  markSeen(2, 9)
+  dismissLetter('2026-02-02')
+  localStorage.removeItem(`${LETTER_PREFIX}2026-02-02`)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  markSeen(4, 9)
+  expect(localStorage.getItem(SEEN_KEY)).toBe(JSON.stringify({ level: 2, since: 9 }))
+  expect(seenLevel(9)).toBe(4)
+  expect(letterDismissed('2026-02-09')).toBe(false)
+  dismissLetter('2026-02-09')
+  expect(letterDismissed('2026-02-09')).toBe(true)
+  // Space again: a write that works is the truth once more.
+  vi.restoreAllMocks()
+  markSeen(5, 9)
+  localStorage.setItem(SEEN_KEY, JSON.stringify({ level: 6, since: 9 }))
+  expect(seenLevel(9)).toBe(6)
+})

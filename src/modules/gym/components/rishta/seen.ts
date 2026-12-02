@@ -11,21 +11,26 @@ interface Seen {
   since: number | null
 }
 
-// Where storage is blocked (some private modes), remembered for this page's life instead, so
-// a ceremony doesn't repeat on every visit to Home. Only then: storage that works is the truth.
+// Where storage can't be written (blocked in some private modes, or full: QuotaExceededError
+// while reads still work), the value is remembered for this page's life instead, and that
+// memory wins over whatever storage still holds, so a ceremony or a letter put away never comes
+// back on the next visit to Home. A write that works clears it: working storage is the truth.
 const memory = new Map<string, string>()
 
 function read(key: string): string | null {
+  const kept = memory.get(key)
+  if (kept !== undefined) return kept
   try {
     return localStorage.getItem(key)
   } catch {
-    return memory.get(key) ?? null
+    return null
   }
 }
 
 function write(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
+    memory.delete(key)
   } catch {
     memory.set(key, value)
   }
