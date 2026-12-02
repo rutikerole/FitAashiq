@@ -14,6 +14,7 @@ import {
 } from '../../../db/backup.ts'
 import { deleteAllData, rebuildPlan, updateSettings } from '../../../db/repo.ts'
 import { MODULES } from '../../registry.ts'
+import { speak, useVoiceState } from '../../../platform/speech.ts'
 import { downloadText, isPersisted, requestPersistence } from '../../../platform/storage.ts'
 import { Button } from '../../../ui/components/Button.tsx'
 import { Choice, Segmented, Toggle } from '../../../ui/components/Controls.tsx'
@@ -151,6 +152,7 @@ export function More() {
             checked={settings.sound}
             onChange={(sound) => void updateSettings({ sound })}
           />
+          <VoiceCoach on={settings.voice === true} name={profile?.nickname ?? ''} />
           <Kicker>Motion</Kicker>
           <Segmented
             label="Motion"
@@ -448,5 +450,32 @@ export function More() {
         </div>
       </Sheet>
     </Screen>
+  )
+}
+
+/**
+ * Voice coach (ADR-028): hidden where the browser can't speak; switched off, with the reason,
+ * where it has only cloud voices (the line has your name and workout in it).
+ */
+function VoiceCoach({ on, name }: { on: boolean; name: string }) {
+  const state = useVoiceState()
+  if (state === 'unsupported') return null
+  const none = state === 'none'
+  return (
+    <Toggle
+      label="Voice coach"
+      hint={
+        none
+          ? 'Is phone pe offline awaaz nahi mili. Phone ki text-to-speech settings mein ek voice download karo.'
+          : 'Rest khatam hote hi agla set bol ke batata hai. Chime se alag, aur sab phone pe hi.'
+      }
+      checked={on && !none}
+      disabled={none}
+      onChange={(voice) => {
+        void updateSettings({ voice })
+        // A sample, straight from the tap: it also unlocks speech on iOS.
+        if (voice) speak(`Voice coach on. Chalo ${name.trim() || 'Aashiq'}!`)
+      }}
+    />
   )
 }

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
+import { fakeVoice as voice, installSpeech, removeSpeech } from '../test/fakeSpeech.ts'
 import {
   canSpeak,
   coachVoice,
@@ -9,58 +10,8 @@ import {
   useVoiceState,
 } from './speech.ts'
 
-interface FakeVoice {
-  lang: string
-  name: string
-  localService: boolean
-  default: boolean
-  voiceURI: string
-}
-
-/** A minimal Web Speech API: records what was said, with a settable voice list. */
-function installSpeech(voices: FakeVoice[]) {
-  const target = new EventTarget()
-  const said: { text: string; voice: unknown; lang: string }[] = []
-  const synth = Object.assign(target, {
-    getVoices: () => voices,
-    speak: vi.fn((u: { text: string; voice: unknown; lang: string }) => {
-      said.push({ text: u.text, voice: u.voice, lang: u.lang })
-    }),
-    cancel: vi.fn(),
-  })
-  class Utterance {
-    text: string
-    voice: unknown = null
-    lang = ''
-    constructor(text: string) {
-      this.text = text
-    }
-  }
-  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth })
-  Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-    configurable: true,
-    value: Utterance,
-  })
-  return {
-    said,
-    synth,
-    setVoices(next: FakeVoice[]) {
-      voices = next
-      target.dispatchEvent(new Event('voiceschanged'))
-    },
-  }
-}
-const voice = (lang: string, localService = true): FakeVoice => ({
-  lang,
-  name: lang,
-  localService,
-  default: false,
-  voiceURI: lang,
-})
-
 afterEach(() => {
-  Reflect.deleteProperty(window, 'speechSynthesis')
-  Reflect.deleteProperty(window, 'SpeechSynthesisUtterance')
+  removeSpeech()
   resetSpeechPrime()
 })
 
