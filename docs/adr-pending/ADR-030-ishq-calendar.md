@@ -53,10 +53,10 @@
 - **LineChart is unchanged.** It is in the initial bundle through Home's body-weight card, so upgrading it would cost initial JS. The new chart lives in the lazy Progress/ExerciseDetail chunks.
 - **Copy.** The new lines are fixed labels and states, not rotating moments, so they live in the components, as v1's labels do. No copy-bank moment was added, which keeps `copy.test.ts`'s moment count unchanged for the integrator.
 
-**Performance (production build, 360 × 740, 6× CPU, 2-year history of 12,192 sets).**
+**Performance (production build, 390 × 844, 6× CPU, 2-year history of 12,192 sets).**
 
 - **Paint first, fill in.** The screen paints with the streak and a same-size lifetime card as soon as the fast queries land. The totals, calendar and records fill in when the one full read lands, into space already kept for them. The 371-cell grid renders in a second, deferred pass (`useDeferredValue`), so the first frame is not one long task.
-- **Costs avoided.** Cell labels are built from the day key (no `Date` per cell). The ranking compares ids with `<`, not `localeCompare`, which was 17 ms per render at 6×. The calendar is memoised and rebuilt only when the day changes.
-- **Size.** Initial JS is unchanged. Everything is in the lazy Progress chunk. The figures are in the W4 report.
+- **Costs avoided.** Cell labels are built from the day key (no `Date` per cell). The ranking compares ids with `<`, not `localeCompare`, which was 17 ms per render at 6×. The calendar model is rebuilt only when the data or the day changes, and the session names it shows come with the data, so the per-minute clock never re-renders the 371 cells.
+- **Size.** Initial JS is unchanged (152.3 KB gzip). The new code is in the lazy Progress and ExerciseDetail chunks and the chunk they share.
 
 **Not done.** The calendar is not restored to the scroll position you left it at, so it reopens on the current week. A day with several sessions opens the main one; the others are in History.

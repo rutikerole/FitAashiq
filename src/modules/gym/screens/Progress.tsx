@@ -29,6 +29,7 @@ import { useNow, useStats } from '../hooks.ts'
 import styles from './Progress.module.css'
 
 const WEEK = 7 * 86_400_000
+const EMPTY_NAMES: ReadonlyMap<string, string> = new Map()
 const hafte = (n: number) => `${String(n)} ${n === 1 ? 'hafta' : 'hafte'}`
 const openSession = (id: string) => {
   navigate(`/progress/session/${id}`)
@@ -95,10 +96,6 @@ export function Progress() {
     () => [...records].sort((a, b) => b.sessions - a.sessions || byId(a, b)),
     [records],
   )
-  const names = useMemo(
-    () => new Map((stats?.done ?? []).map((s) => [s.id, DAY_NAMES[s.kind]])),
-    [stats?.done],
-  )
 
   const empty = stats !== undefined && stats.done.length === 0
   const emptyLine = useCopyLine(empty ? 'empty_history' : null)
@@ -129,8 +126,10 @@ export function Progress() {
           <div className={styles.calendarSlot}>
             {grid ? (
               <IshqCalendar
+                // A new day re-opens the calendar on today.
+                key={today}
                 model={grid}
-                names={names}
+                names={data?.names ?? EMPTY_NAMES}
                 onOpen={openSession}
                 describedBy="calendar-summary"
               />
