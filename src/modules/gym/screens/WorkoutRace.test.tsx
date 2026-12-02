@@ -376,6 +376,12 @@ test('the voice coach stops on Finish', { timeout: 30_000 }, async () => {
   await waitFor(() => {
     expect(window.location.hash).toMatch(/^#\/summary\//)
   })
+  // Let Finish's own follow-up writes and the Summary's reads land before the next test's
+  // deleteAllData closes the database under them (an unhandled DatabaseClosedError otherwise).
+  await screen.findByRole('button', { name: 'Shukriya. Ghar chalo.' }, { timeout: 5000 })
+  await waitFor(async () => {
+    expect((await db.settings.toArray())[0]?.persistAsked).toBe(true)
+  })
 })
 
 test(
