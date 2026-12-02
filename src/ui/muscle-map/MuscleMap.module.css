@@ -114,13 +114,59 @@
   }
 }
 
+/* Staged reveal (opt-in, revealDelays): a trained region fades in over its unlit self, and a
+   brief outline glow marks the moment it lights. Opacity only. */
+.lit {
+  animation: light var(--dur-spring) var(--ease-out) both;
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+}
+
+.flash {
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: pulse 700ms var(--ease-standard) both;
+}
+
+/* Soft glow (opt-in, glow): a blurred copy of the trained regions, screened over the map. The blur
+   is drawn once; only the layer's opacity animates. */
+.glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: blur(9px);
+  opacity: 0.6;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* 900 ms: the Summary's timeline (T.glowFade) ends no sooner, so the glow never jumps. */
+.rising {
+  animation: light 900ms var(--ease-standard) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :global(:root:not([data-motion='full'])) .pulse {
+  :global(:root:not([data-motion='full'])) .pulse,
+  :global(:root:not([data-motion='full'])) .lit,
+  :global(:root:not([data-motion='full'])) .flash,
+  :global(:root:not([data-motion='full'])) .rising {
     animation: none;
   }
 }
 
-:global(:root[data-motion='reduced']) .pulse {
+:global(:root[data-motion='reduced']) .pulse,
+:global(:root[data-motion='reduced']) .lit,
+:global(:root[data-motion='reduced']) .flash,
+:global(:root[data-motion='reduced']) .rising {
   animation: none;
 }
 
