@@ -70,8 +70,7 @@ async function setValue(which: 'Weight' | 'Reps', value: number) {
   )
   fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${which}: `) }))
   const pad = await screen.findByRole('dialog')
-  for (const k of String(value))
-    fireEvent.click(within(pad).getByRole('button', { name: k }))
+  for (const k of String(value)) fireEvent.click(within(pad).getByRole('button', { name: k }))
   fireEvent.click(within(pad).getByRole('button', { name: 'Done' }))
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull()
