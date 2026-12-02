@@ -8,11 +8,11 @@
     radial-gradient(60% 80% at 100% 100%, rgb(255 182 39 / 0.06), transparent 70%), var(--surface-1);
   overflow: hidden;
 }
+/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .top {
-  border-color: rgb(255 182 39 / 0.45);
-  background:
-    radial-gradient(90% 120% at 0% 0%, var(--gold-tint), transparent 60%),
-    radial-gradient(60% 80% at 100% 100%, var(--accent-tint), transparent 70%), var(--surface-1);
+  border-color: var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--highlight-top), var(--gold-halo);
 }
 .loading {
   min-height: 178px;

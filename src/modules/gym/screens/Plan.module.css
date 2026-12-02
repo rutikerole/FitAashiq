@@ -1,6 +1,8 @@
 .block {
   font-family: var(--font-display);
-  font-size: var(--fs-d1);
+  font-size: var(--fs-d2);
+  line-height: 1.1;
+  margin-top: var(--space-1);
   font-weight: var(--fw-bold);
   color: var(--text-display);
 }
@@ -46,16 +48,22 @@
   text-transform: uppercase;
   color: var(--text-on-accent);
   background: var(--accent);
-  padding: 2px var(--space-2);
+  padding: 2px var(--space-3);
   border-radius: var(--radius-pill);
+  box-shadow: 0 0 14px -2px var(--accent-glow);
 }
 .slots {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--line-hair);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+.blockCard {
+  background: var(--card-love);
+  border-color: var(--line-soft);
 }
 .slots li + li {
   border-top: 1px solid var(--line-hair);
@@ -70,8 +78,25 @@
   text-align: left;
   color: var(--text-3);
 }
+.slot {
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
 .slot:active {
   background: var(--surface-2);
+}
+.slot > svg {
+  flex: none;
+  padding: 7px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--line-hair);
+  color: var(--text-2);
+  transition: transform var(--dur-spring) var(--ease-spring-pop);
+}
+.slot:active > svg {
+  transform: rotate(180deg) scale(0.9);
 }
 .slotText {
   flex: 1;

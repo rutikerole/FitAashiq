@@ -78,10 +78,20 @@
 .rows {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--line-hair);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+/* Exercise detail's form cues and mistakes sit on the same card as everything else. */
+.cueCard {
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + var(--space-5));
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+  box-shadow: var(--shadow-card);
+  line-height: 1.45;
 }
 .rows li + li {
   border-top: 1px solid var(--line-hair);

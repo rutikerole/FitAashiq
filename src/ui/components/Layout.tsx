@@ -86,7 +86,9 @@ export function LoveLine({ text }: { text: string | null }) {
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className={styles.empty}>
-      <Icon name="heart" size={32} />
+      <span className={styles.emptyMark} aria-hidden="true">
+        <Icon name="heart" size={30} />
+      </span>
       <h3>{title}</h3>
       {children}
     </div>

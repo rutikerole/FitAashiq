@@ -12,10 +12,9 @@
   gap: var(--space-1);
   padding: var(--space-5);
   border-radius: var(--radius-lg);
-  border: 1px solid rgb(255 182 39 / 0.3);
-  background:
-    radial-gradient(80% 120% at 100% 0%, var(--gold-tint), transparent 60%),
-    radial-gradient(70% 100% at 0% 100%, var(--accent-tint), transparent 65%), var(--surface-1);
+  border: 1px solid var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--highlight-top), var(--gold-halo);
   overflow: hidden;
 }
 .count {
@@ -25,6 +24,15 @@
   letter-spacing: -0.035em;
   line-height: 0.9;
   color: var(--gold);
+}
+/* Gold only once something is earned: before the first badge the card is the everyday pink. */
+.hero[data-earned='false'] {
+  border-color: var(--line-soft);
+  background: var(--card-love);
+  box-shadow: var(--shadow-card);
+}
+.hero[data-earned='false'] .count {
+  color: var(--text-display);
 }
 .of {
   font-size: var(--fs-d2);
@@ -85,10 +93,12 @@
   background: var(--surface-1);
   animation: in var(--dur-moderate) var(--ease-out) both;
 }
+/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .won {
-  border-color: rgb(255 182 39 / 0.25);
+  border-color: var(--gold-line);
   background:
-    radial-gradient(90% 60% at 50% 0%, rgb(255 182 39 / 0.1), transparent 70%), var(--surface-1);
+    radial-gradient(90% 60% at 50% 0%, rgb(255 182 39 / 0.14), transparent 70%), var(--surface-1);
+  box-shadow: var(--highlight-top), var(--gold-halo);
 }
 .name {
   margin-top: var(--space-2);

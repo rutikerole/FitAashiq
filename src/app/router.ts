@@ -1,16 +1,56 @@
 // A ~60-line hash router (ADR-013): works offline, in a TWA, and with zero server config.
 import { useSyncExternalStore } from 'react'
+import { navKind, transitionScreen } from '../platform/viewTransition.ts'
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener('hashchange', onChange)
-  return () => {
-    window.removeEventListener('hashchange', onChange)
-  }
-}
 const read = () => window.location.hash.replace(/^#/, '') || '/'
 
+// One hashchange listener for every subscriber. While a screen transition captures the outgoing
+// screen, the path the app renders is held at the old one for that frame (ADR-031).
+const listeners = new Set<() => void>()
+let held: string | null = null
+let shown: string | null = null
+/** Screens the person came through, to tell "back" from "forward" (look only). */
+let trail: string[] = []
+
+function notify() {
+  for (const l of listeners) l()
+}
+
+function onHash() {
+  const to = read()
+  const from = shown
+  if (from === null || from === to || held !== null) {
+    held = null
+    notify()
+    return
+  }
+  const kind = navKind(from, to, trail.at(-1))
+  if (kind === 'pop') trail.pop()
+  else if (kind === 'push') trail = [...trail.slice(-19), from]
+  else trail = []
+  held = from
+  transitionScreen(kind, () => {
+    held = null
+    notify()
+  })
+}
+
+const subscribe = (onChange: () => void) => {
+  if (listeners.size === 0) window.addEventListener('hashchange', onHash)
+  listeners.add(onChange)
+  return () => {
+    listeners.delete(onChange)
+    if (listeners.size === 0) window.removeEventListener('hashchange', onHash)
+  }
+}
+
+const snapshot = () => {
+  shown = held ?? read()
+  return shown
+}
+
 export function usePath(): string {
-  return useSyncExternalStore(subscribe, read, () => '/')
+  return useSyncExternalStore(subscribe, snapshot, () => '/')
 }
 
 export function navigate(path: string, { replace = false } = {}) {

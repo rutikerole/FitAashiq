@@ -8,15 +8,31 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--surface-1);
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgb(255 61 110 / 0.08), transparent 70%), var(--surface-1);
   color: var(--text-1);
-  box-shadow: inset 0 1px 0 var(--line-soft);
+  /* The hairline top edge, and the same surface below the sheet, so the spring's overshoot never
+     shows a gap under it. */
+  box-shadow:
+    inset 0 1px 0 var(--line-soft),
+    0 48px 0 var(--surface-1),
+    0 -24px 60px -30px rgb(255 61 110 / 0.35);
   overflow: hidden;
 }
 .dialog[open] {
   display: flex;
   flex-direction: column;
-  animation: rise var(--dur-moderate) var(--ease-emphasized);
+  animation: rise var(--dur-spring) var(--ease-spring-soft);
+}
+/* The grip: a sheet reads as something that came up, and can go back down. */
+.dialog[open]::before {
+  content: '';
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: var(--space-2) auto 0;
+  border-radius: 2px;
+  background: var(--surface-4);
 }
 .dialog::backdrop {
   background: var(--scrim);
@@ -46,8 +62,11 @@
 }
 @keyframes rise {
   from {
-    transform: translateY(calc(40px * var(--motion-distance)));
+    transform: translateY(calc(min(36%, 220px) * var(--motion-distance)));
     opacity: 0;
+  }
+  40% {
+    opacity: 1;
   }
 }
 @keyframes fade {

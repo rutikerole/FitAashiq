@@ -62,7 +62,7 @@ export function PlanScreen() {
           </Button>
         }
       />
-      <Card>
+      <Card className={styles.blockCard}>
         <Kicker>{SPLIT_LABEL[plan.split]}</Kicker>
         <p className={styles.block}>
           {pos.deload

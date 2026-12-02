@@ -90,6 +90,21 @@
   --line-input: var(--gray-500);
   --highlight-top: inset 0 1px 0 rgb(255 255 255 / 0.06);
 
+  /* One card language for every screen (ADR-031). Everyday cards are calm black glass with a
+     pink breath in one corner; gold is only for what was earned (records, badges, the ceremony,
+     a gold streak), and every earned thing uses the same gold edge, wash and halo. */
+  --card-calm: var(--surface-1);
+  --card-love:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 61 110 / 0.17), transparent 62%),
+    radial-gradient(80% 70% at 100% 100%, rgb(255 182 39 / 0.06), transparent 70%), var(--surface-1);
+  --card-gold:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 182 39 / 0.17), transparent 62%),
+    radial-gradient(80% 70% at 100% 100%, rgb(255 61 110 / 0.08), transparent 70%), var(--surface-1);
+  --gold-line: rgb(255 182 39 / 0.45);
+  --gold-halo: 0 0 0 1px rgb(255 182 39 / 0.06), 0 14px 44px -22px var(--gold-glow);
+  --shadow-card: var(--highlight-top), 0 18px 36px -30px rgb(0 0 0 / 0.9);
+  --glow-cta: 0 10px 28px -12px var(--accent-glow);
+
   /* Type: display has character, UI text uses the system face (Roboto on Android, 0 KB) */
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;

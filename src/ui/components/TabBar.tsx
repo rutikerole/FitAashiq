@@ -10,15 +10,22 @@ const TABS: { path: string; label: string; icon: IconName }[] = [
 
 /** `current`: the tab of the screen actually shown (router's `screenOf`), or null for none. */
 export function TabBar({ current }: { current: string | null }) {
-  const active = (p: string) => p === current
+  const at = TABS.findIndex((t) => t.path === current)
   return (
     <nav className={styles.bar} aria-label="Main">
+      {/* The lit tab's pill: one shape that slides between tabs (transform only). */}
+      <span
+        className={styles.pill}
+        aria-hidden="true"
+        data-on={at >= 0}
+        style={{ transform: `translateX(${String(Math.max(at, 0) * 100)}%)` }}
+      />
       {TABS.map((t) => (
         <a
           key={t.path}
           href={`#${t.path}`}
           className={styles.tab}
-          aria-current={active(t.path) ? 'page' : undefined}
+          aria-current={t.path === current ? 'page' : undefined}
         >
           <Icon name={t.icon} size={22} />
           {t.label}

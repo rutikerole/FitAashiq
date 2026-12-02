@@ -54,10 +54,10 @@ test('containers with text are never faded with opacity (finished cards, disable
 test('state is never shown by hue alone, and every visible label is readable', () => {
   const block = (src: string, selector: string) =>
     new RegExp(`${selector.replace(/[.:[\]'=()]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? ''
-  // Current tab: an accent underline (3:1 against the black bar), not just a colour change.
-  expect(block(tabBarCss, ".tab[aria-current='page']")).toMatch(
-    /box-shadow: inset 0 -2px 0 var\(--accent\)/,
-  )
+  // Current tab: an accent bar (3:1 against the black bar) on the sliding pill, not just a
+  // colour change (ADR-031 moved it from the tab's underline onto the pill).
+  expect(block(tabBarCss, '.pill::after')).toMatch(/background: var\(--accent\)/)
+  expect(block(tabBarCss, '.pill::after')).toMatch(/height: [3-9]px/)
   expect(ratio('accent', 'bg')).toBeGreaterThanOrEqual(3)
   // Selected segment: inverted pill, far above 3:1 against the track.
   expect(block(controlsCss, ".segment[aria-checked='true']")).toMatch(/background: var\(--text-1\)/)

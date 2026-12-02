@@ -153,13 +153,11 @@
 }
 
 /* ---------- records ---------- */
+/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .prs {
-  border-color: rgb(255 182 39 / 0.55);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(255 182 39 / 0.16), transparent 60%), var(--surface-1);
-  box-shadow:
-    var(--highlight-top),
-    0 0 40px rgb(255 182 39 / 0.08);
+  border-color: var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--highlight-top), var(--gold-halo);
 }
 .prList {
   display: flex;

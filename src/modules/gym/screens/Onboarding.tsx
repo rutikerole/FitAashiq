@@ -125,6 +125,8 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   const toast = useToast()
   const [d, setD] = useState<Draft>(() => draftFrom(app.profile, app.settings.units))
   const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
+  // Which way the last step change went: the next question slides in from that side (look only).
+  const [dir, setDir] = useState<1 | -1>(1)
   // Each step replaces the screen under the finger (single-choice steps advance by themselves):
   // the next question must not be answered by the second touch of this one's tap.
   // Not on mount: the first step replaces nothing (arming then ate the first tap on Welcome).
@@ -153,6 +155,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
     const next = STEPS[index + delta]
     if (next) {
       haptic('tap')
+      setDir(delta)
       setStep(next)
       window.scrollTo(0, 0)
     }
@@ -268,7 +271,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
         </span>
       </div>
 
-      <div className={styles.body} key={step}>
+      <div className={styles.body} key={step} data-dir={dir === 1 ? 'next' : 'back'}>
         <StepBody
           step={step}
           d={d}
@@ -325,12 +328,23 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   )
 }
 
+/** One heartbeat on a monitor, flat either side. */
+const PULSE = 'M0 30H118l8-9 8 18 10-34 11 42 8-17h11l6-5 6 5H320'
+
 function Welcome({ onStart }: { onStart: () => void }) {
   const line = useCopyLine('onboarding_welcome')
   return (
     <main className={styles.welcome} aria-label="Welcome">
+      {/* Pink and gold light drifting behind the mark (transform and opacity only). */}
+      <div className={styles.aurora} aria-hidden="true">
+        <span className={styles.auroraPink} />
+        <span className={styles.auroraGold} />
+        <span className={styles.auroraRose} />
+      </div>
       <div className={styles.mark} aria-hidden="true">
-        <svg viewBox="0 0 512 512" width="96" height="96">
+        <span className={styles.markRing} />
+        <span className={styles.markRing} />
+        <svg className={styles.markHeart} viewBox="0 0 512 512" width="104" height="104">
           <path
             fill="var(--accent)"
             d="M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z"
@@ -350,6 +364,18 @@ function Welcome({ onStart }: { onStart: () => void }) {
       <p className={styles.tagline}>Dedication ka doosra naam.</p>
       <div className={styles.welcomeLine}>
         <LoveLine text={line} />
+      </div>
+      {/* A heartbeat trace: a dim line, and a bright window sweeping along it (two opposite
+          translations, so only transforms move). Shown where the screen has room. */}
+      <div className={styles.pulse} aria-hidden="true">
+        <svg viewBox="0 0 320 48" preserveAspectRatio="none" className={styles.pulseDim}>
+          <path d={PULSE} />
+        </svg>
+        <span className={styles.pulseWindow}>
+          <svg viewBox="0 0 320 48" preserveAspectRatio="none" className={styles.pulseLit}>
+            <path d={PULSE} />
+          </svg>
+        </span>
       </div>
       <ul className={styles.promises}>
         <li>

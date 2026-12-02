@@ -15,7 +15,7 @@
   height: 100%;
   min-height: var(--tap-hero);
   padding: var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--line-hair);
   background: var(--surface-1);
   box-shadow: var(--highlight-top);
@@ -25,14 +25,13 @@
 .tile:active {
   background: var(--surface-2);
 }
+/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .tile[data-first] {
   gap: var(--space-2);
   padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  border-color: rgb(255 182 39 / 0.35);
-  background:
-    radial-gradient(90% 120% at 0% 0%, rgb(255 182 39 / 0.16), transparent 65%),
-    radial-gradient(70% 90% at 100% 100%, rgb(255 61 110 / 0.12), transparent 70%), var(--surface-1);
+  border-color: var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--highlight-top), var(--gold-halo);
 }
 .head {
   display: flex;

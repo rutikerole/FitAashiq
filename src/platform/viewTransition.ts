@@ -1,0 +1,102 @@
+// Screen transitions (ADR-031): the View Transitions API as progressive enhancement around the
+// hash router. Where it is missing, under reduced motion, or in a hidden tab, the screen changes
+// at once, exactly as before. The look lives in base.css (::view-transition-*, by <html data-nav>).
+
+export type NavKind = 'push' | 'pop' | 'tab-fwd' | 'tab-back'
+
+const TABS = ['/', '/plan', '/progress', '/more']
+
+const bare = (path: string) => path.split('?')[0] ?? path
+
+/** Tab roots are 0; every other screen is as deep as its path ('/plan/why' is 2). */
+function depth(path: string): number {
+  const p = bare(path)
+  return TABS.includes(p) ? 0 : p.split('/').length - 1
+}
+
+/**
+ * How a move from one path to another should look. `back` is the screen before `from` (the one
+ * a back button returns to): arriving there reads as going back, whatever the depths say.
+ */
+export function navKind(from: string, to: string, back?: string): NavKind {
+  const a = TABS.indexOf(bare(from))
+  const b = TABS.indexOf(bare(to))
+  if (a >= 0 && b >= 0) return b > a ? 'tab-fwd' : 'tab-back'
+  if (back !== undefined && bare(to) === bare(back)) return 'pop'
+  return depth(to) < depth(from) ? 'pop' : 'push'
+}
+
+interface ViewTransitionLike {
+  ready: Promise<unknown>
+  finished: Promise<unknown>
+  updateCallbackDone: Promise<unknown>
+}
+type StartViewTransition = (this: Document, update: () => Promise<void>) => ViewTransitionLike
+
+/**
+ * `prefersReducedMotion` (motion.ts), restated: importing that module here would pull it, and the
+ * hook beside it, out of its lazy chunk into the initial bundle (~0.4 KB). motion.test.ts holds
+ * the two to the same answers.
+ */
+export function reducedMotion(doc: Document = document): boolean {
+  const mode = doc.documentElement.dataset.motion
+  if (mode === 'reduced') return true
+  if (mode === 'full') return false
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+/** The longest a screen change waits for the browser to call back before it happens anyway. */
+export const TRANSITION_FALLBACK_MS = 300
+
+/**
+ * Runs `update` (which changes the screen) inside a view transition when one can run, else at
+ * once. Returns whether a transition was started. The update runs exactly once either way.
+ */
+export function transitionScreen(kind: NavKind, update: () => void, doc: Document = document) {
+  const vt = doc as Document & { startViewTransition?: StartViewTransition }
+  if (
+    typeof vt.startViewTransition !== 'function' ||
+    doc.visibilityState === 'hidden' ||
+    reducedMotion(doc)
+  ) {
+    update()
+    return false
+  }
+  let done = false
+  const run = () => {
+    if (done) return
+    done = true
+    update()
+  }
+  // The browser has frozen the old screen. React renders a store change in a microtask, so by the
+  // next task the new screen is in the DOM, and the browser captures it then. (flushSync would
+  // pull react-dom's 0.4 KB top-level module into the initial bundle for the same result.)
+  const swap = () =>
+    new Promise<void>((resolve) => {
+      run()
+      setTimeout(resolve, 0)
+    })
+  const root = doc.documentElement
+  root.dataset.nav = kind
+  try {
+    const t = vt.startViewTransition(swap)
+    const clear = () => {
+      if (root.dataset.nav === kind) delete root.dataset.nav
+    }
+    // A transition cut short (another navigation, a hidden tab) rejects `ready`: that is not an
+    // error, and must never reach the app's unhandled-rejection toast.
+    t.ready.catch(() => undefined)
+    t.updateCallbackDone.catch(() => undefined)
+    t.finished.then(clear, clear)
+  } catch {
+    delete root.dataset.nav
+    run()
+    return false
+  }
+  // Belt and braces: the screen never waits on the browser for longer than this.
+  setTimeout(run, TRANSITION_FALLBACK_MS)
+  return true
+}

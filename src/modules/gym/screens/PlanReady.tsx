@@ -11,6 +11,9 @@ import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
 import { SAFETY } from '../safety.ts'
 import styles from './PlanReady.module.css'
 
+/** Angles of the sparks the seal throws out (degrees). */
+const SPARKS = [0, 40, 80, 120, 160, 200, 240, 280, 320]
+
 /** The plan reveal after onboarding: skippable theatre, then straight to training. */
 export function PlanReady() {
   const { plan, profile } = useApp()
@@ -19,6 +22,28 @@ export function PlanReady() {
   const totalSets = plan.days.reduce((n, d) => n + d.slots.reduce((m, s) => m + s.sets, 0), 0)
   return (
     <main className={styles.page} aria-label="Your plan is ready">
+      {/* The reward: a seal pressed on the plan, a bloom of light, rings and sparks (decor). */}
+      <div className={styles.seal} aria-hidden="true">
+        <span className={styles.bloom} />
+        <span className={styles.ring} />
+        <span className={styles.ring} />
+        {SPARKS.map((a) => (
+          <span key={a} className={styles.spark} style={{ rotate: `${String(a)}deg` }} />
+        ))}
+        <svg className={styles.heart} viewBox="0 0 512 512" width="76" height="76">
+          <path
+            fill="var(--accent)"
+            d="M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z"
+          />
+          <g fill="var(--bg)">
+            <rect x="150" y="231" width="212" height="22" rx="6" />
+            <rect x="164" y="190" width="30" height="104" rx="8" />
+            <rect x="134" y="208" width="22" height="68" rx="7" />
+            <rect x="318" y="190" width="30" height="104" rx="8" />
+            <rect x="356" y="208" width="22" height="68" rx="7" />
+          </g>
+        </svg>
+      </div>
       <Kicker>Rishta pakka</Kicker>
       <h1 className={styles.title}>
         {SPLIT_LABEL[plan.split]}
@@ -36,7 +61,7 @@ export function PlanReady() {
             <li
               key={d.id}
               className={styles.day}
-              style={{ animationDelay: `${String(900 + i * 60)}ms` }}
+              style={{ animationDelay: `${String(1000 + i * 90)}ms` }}
             >
               <MuscleMap heat={heat} size="sm" label={`Muscles in ${DAY_NAMES[d.kind]}`} />
               <div>
