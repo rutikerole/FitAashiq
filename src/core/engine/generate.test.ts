@@ -200,6 +200,22 @@ const arbProfile = fc
     }),
   )
 
+test('a home superset never pairs two exercises that both need the dumbbells (found by fast-check)', () => {
+  // seed -378473242, path 256:1:0:1:1:8:8:9:9: a bodyweight slot was paired, then given a
+  // dumbbell exercise for variety, leaving Single-Leg DB RDL + Suitcase Carry as a home pair.
+  const p = makeProfile({
+    age: 18,
+    experience: 'beginner',
+    goal: 'muscle',
+    daysPerWeek: 6,
+    sessionMinutes: 45,
+    equipment: 'home',
+    extras: ['pullup_bar'],
+    injuries: ['lower_back', 'ankle'],
+  })
+  assertInvariants(gen(p), p)
+})
+
 describe('generatePlan — properties over random people', () => {
   test('invariants hold for any age, kit, injuries and health flags', { timeout: 120_000 }, () => {
     fc.assert(

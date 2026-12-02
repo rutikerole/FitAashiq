@@ -379,17 +379,24 @@ export function generatePlan(profile: Profile, opts: GenerateOptions): Plan {
     // exercise type, same one-side-at-a-time flag), so the plan fits what was budgeted.
     const sameTime = (e: ExerciseDef) =>
       exerciseType(e, s.role) === s.type && e.unilateral === s.uni
+    // A home superset was paired because this side needs no weights (ADR-025: one set of
+    // dumbbells can't serve both). The pick must keep it that way, or the pair it was budgeted
+    // in becomes one nobody can do at home (found by the property test, v2).
+    const keepsPair = (e: ExerciseDef) =>
+      !(ctx.base === 'home' && pairOf.has(s) && !s.loaded && needsWeights(e))
     const pick =
       s.options.find(
         (e) =>
           !usedToday.has(e.id) &&
           !week.has(e.id) &&
           sameTime(e) &&
+          keepsPair(e) &&
           score(e, s.role, ctx) >= best - 1 &&
           e.level <= (s.options[0]?.level ?? 3) &&
           maxStress(e) <= maxStress(s.options[0]),
       ) ??
-      s.options.find((e) => !usedToday.has(e.id) && sameTime(e)) ??
+      s.options.find((e) => !usedToday.has(e.id) && sameTime(e) && keepsPair(e)) ??
+      s.options.find((e) => !usedToday.has(e.id) && keepsPair(e)) ??
       s.options.find((e) => !usedToday.has(e.id)) ??
       s.options[0]
     if (!pick) throw new Error(`Slot without options: ${s.region}`)
