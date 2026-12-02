@@ -70,8 +70,10 @@ async function tapToSkip(root: HTMLElement | null) {
   })
 }
 
+/** The value shown under a stat's label (matched on the label's whole text, unit included). */
 const statValue = (label: string) => {
-  const dt = screen.getByText(label, { selector: 'dt' })
+  const dt = [...document.querySelectorAll('dt')].find((d) => d.textContent === label)
+  if (!dt) throw new Error(`no stat labelled ${label}`)
   return dt.parentElement?.querySelector('dd') ?? null
 }
 
@@ -207,12 +209,37 @@ describe('the end credits (fresh summary)', () => {
         ],
       ])
       await tapToSkip(await open(`#/summary/${only ?? ''}`))
-      expect(screen.queryByText('Volume', { selector: 'dt' })).toBeNull()
+      expect(screen.queryByText(/^Volume/, { selector: 'dt' })).toBeNull()
       await waitFor(() => {
         expect(statValue('Reps')?.textContent).toBe('38')
       })
       expect(screen.getByText('Aaj tumne 6.3 over ka spell daala')).toBeTruthy()
       expect(screen.getByText('har rep ek gend · 1 over = 6 gendein')).toBeTruthy()
+    },
+  )
+
+  test('a weighted session labels the volume with its unit', { timeout: 30_000 }, async () => {
+    const [only] = await seed([[[BENCH, 60, 8]]])
+    await tapToSkip(await open(`#/summary/${only ?? ''}`))
+    expect(statValue('Volume · kg')?.textContent).toBe('480')
+  })
+
+  test(
+    'a session with no working sets: an honest dash, no fun line, and the credits still end',
+    { timeout: 30_000 },
+    async () => {
+      const [only] = await seed([[]])
+      const root = await open(`#/summary/${only ?? ''}`)
+      expect(statValue('Sets')?.firstElementChild?.textContent).toBe('0')
+      expect(statValue('Volume')?.firstElementChild?.textContent).toBe('—')
+      expect(screen.queryByText(/^Aaj tumne/)).toBeNull()
+      await waitFor(
+        () => {
+          expect(root?.dataset.reveal).toBe('done')
+        },
+        { timeout: 6000 },
+      )
+      expect(screen.getByRole('button', { name: 'Shukriya. Ghar chalo.' })).toBeTruthy()
     },
   )
 })
