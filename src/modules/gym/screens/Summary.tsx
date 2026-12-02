@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentType, type CSSProperties } f
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
-import { useCopyLine, useCopyPicker } from '../../../app/useCopy.ts'
+import { useCopyLines, useCopyPicker } from '../../../app/useCopy.ts'
 import { exercise, hasExercise } from '../../../core/engine/candidates.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { funEquivalent } from '../../../core/fun/equivalents.ts'
@@ -73,7 +73,8 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
     stats !== undefined &&
     stats.streak.thisWeek.kept &&
     stats.streak.thisWeek.done === stats.streak.thisWeek.goal
-  const line = useCopyLine(
+  // The screen greets by name; the story card, which leaves the device, never does (ADR-029).
+  const lines = useCopyLines(
     review ? null : weekJustKept ? 'streak_kept' : 'workout_done',
     { streak: stats?.streak.current },
     String(weekJustKept),
@@ -100,7 +101,8 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
       key={`${data.session.id}|${String(review)}`}
       data={data}
       review={review}
-      line={line}
+      line={lines?.text ?? null}
+      cardLine={lines?.nameless ?? null}
       weekJustKept={weekJustKept}
     />
   )
@@ -154,11 +156,14 @@ function Credits({
   data,
   review,
   line,
+  cardLine,
   weekJustKept,
 }: {
   data: SummaryData
   review: boolean
   line: string | null
+  /** `line` with no name in it, for the story card. */
+  cardLine: string | null
   weekJustKept: boolean
 }) {
   const { plan, settings } = useApp()
@@ -292,7 +297,8 @@ function Credits({
     try {
       const [mod, love] = await Promise.all([
         import('../../../ui/share/StorySheet.tsx'),
-        line ?? pickLine('workout_done'),
+        // Never the nickname on a card meant for a public story.
+        cardLine ?? pickLine('workout_done', { name: '' }),
       ])
       setStory({
         Sheet: mod.StorySheet,

@@ -1058,16 +1058,29 @@ export async function nextCopy(
   d: AppDB = defaultDb,
   rand = Math.random(),
 ): Promise<string | null> {
+  return (await nextCopyLine(moment, ctx, d, rand))?.text ?? null
+}
+
+/**
+ * nextCopy, plus the same line with no name in it ("Aashiq" for {name}), for words that leave
+ * the device: the story card must never carry the nickname (ADR-029).
+ */
+export async function nextCopyLine(
+  moment: Moment,
+  ctx: CopyContext,
+  d: AppDB = defaultDb,
+  rand = Math.random(),
+): Promise<{ text: string; nameless: string } | null> {
   // The copy bank (some 360 lines) loads on first use, keeping ~10 KB out of the initial download
   // (it is precached for offline use like every other chunk).
-  const [{ pickLine }, state] = await Promise.all([
+  const [{ pickLine, render }, state] = await Promise.all([
     import('../core/copy/pick.ts'),
     d.copyState.get(moment),
   ])
   const pick = pickLine(moment, ctx, state?.recent ?? [], rand)
   if (!pick) return null
   await d.copyState.put({ moment, recent: pick.recent })
-  return pick.text
+  return { text: pick.text, nameless: render(pick.line.t, { ...ctx, name: '' }) }
 }
 
 /** The only reliable erase on the web: delete the whole database, then start fresh. */

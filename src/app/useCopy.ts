@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Moment } from '../core/copy/types.ts'
-import { nextCopy } from '../db/repo.ts'
+import { nextCopy, nextCopyLine } from '../db/repo.ts'
 import { contextFrom } from '../core/engine/context.ts'
 import type { Profile } from '../core/types.ts'
 import { useApp } from './context.ts'
@@ -36,6 +36,8 @@ export interface CopyExtras {
   exercise?: string
   /** The moment itself calls for gentle lines (a deload, back from being ill). */
   gentle?: boolean
+  /** In place of the nickname: '' for words that leave the device ("Aashiq" is used). */
+  name?: string
 }
 
 /** One rotating copy-bank line for this moment, picked once per mount (or when the key changes). */
@@ -44,14 +46,23 @@ export function useCopyLine(
   extras: CopyExtras = {},
   key = '',
 ): string | null {
+  return useCopyLines(moment, extras, key)?.text ?? null
+}
+
+/** useCopyLine, plus the same line with no name in it (for the story card: nextCopyLine). */
+export function useCopyLines(
+  moment: Moment | null,
+  extras: CopyExtras = {},
+  key = '',
+): { text: string; nameless: string } | null {
   const { settings, profile } = useApp()
-  const [line, setLine] = useState<string | null>(null)
+  const [line, setLine] = useState<{ text: string; nameless: string } | null>(null)
   const { days, streak, exercise, gentle } = extras
   useEffect(() => {
     if (!moment) return
     let alive = true
     const care = gentle === true || gentleFor(profile)
-    void nextCopy(moment, {
+    void nextCopyLine(moment, {
       // Savage stays the person's choice (health rules aside), except in a moment that itself
       // calls for care.
       savage: gentle !== true && savageAllowed(settings.savage, profile),
