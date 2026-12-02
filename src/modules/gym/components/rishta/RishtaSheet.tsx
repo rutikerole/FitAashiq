@@ -3,9 +3,10 @@ import type { Badge } from '../../../../core/engine/yaadein.ts'
 import { Sheet } from '../../../../ui/components/Sheet.tsx'
 import { Icon } from '../../../../ui/components/Icon.tsx'
 import { LiquidHeart } from './LiquidHeart.tsx'
+import { CountUp } from '../progress/CountUp.tsx'
 import styles from './RishtaSheet.module.css'
 
-const n = (v: number) => v.toLocaleString('en-IN')
+const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 const date = (t: number) =>
   new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -49,7 +50,10 @@ export function RishtaSheet({
 
       <div className={styles.total}>
         <p>
-          <span className={`${styles.points} num`}>{n(r.points)}</span> pyaar
+          <span className={`${styles.points} num`}>
+            <CountUp id="rishta-points" value={r.points} format={n} />
+          </span>{' '}
+          pyaar
         </p>
         <p className={styles.toNext}>
           {r.next ? (

@@ -93,10 +93,12 @@
   background:
     radial-gradient(70% 120% at 0% 40%, rgb(255 61 110 / 0.2), transparent 70%), var(--surface-1);
 }
+/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .streak[data-tier='gold'] {
-  border-color: rgb(255 182 39 / 0.45);
+  border-color: var(--gold-line);
   background:
     radial-gradient(70% 120% at 0% 40%, rgb(255 182 39 / 0.22), transparent 70%), var(--surface-1);
+  box-shadow: var(--highlight-top), var(--gold-halo);
 }
 .streak[data-tier='ember'] {
   background: var(--surface-1);
@@ -209,7 +211,7 @@
   white-space: nowrap;
 }
 .streak[data-tier='gold'] .best {
-  border-color: rgb(255 182 39 / 0.45);
+  border-color: var(--gold-line);
   color: var(--gold-soft);
 }
 

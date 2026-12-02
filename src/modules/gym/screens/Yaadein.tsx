@@ -4,7 +4,10 @@ import { Header, Screen } from '../../../ui/components/Layout.tsx'
 import { Emblem } from '../components/rishta/Emblem.tsx'
 import { useHistory } from '../components/rishta/useHistory.ts'
 import { useStats } from '../hooks.ts'
+import { CountUp } from '../components/progress/CountUp.tsx'
 import styles from './Yaadein.module.css'
+
+const whole = (v: number) => String(Math.round(v))
 
 const date = (t: number) =>
   new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -44,10 +47,10 @@ export function Yaadein() {
   return (
     <Screen label="Yaadein">
       <Header title="Yaadein" onBack={back} />
-      <section className={styles.hero} aria-label="Badges earned">
+      <section className={styles.hero} aria-label="Badges earned" data-earned={got.length > 0}>
         <p className={styles.count}>
           <span className="num" aria-hidden="true">
-            {got.length}
+            <CountUp id="yaadein-won" value={got.length} format={whole} speak={false} />
           </span>
           <span className={styles.of} aria-hidden="true">
             /{all.length}

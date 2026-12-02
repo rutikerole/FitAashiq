@@ -15,6 +15,7 @@ export function CountUp({
   value,
   format,
   className,
+  speak = true,
 }: {
   /** Which counter this is, for "what did it show last time". */
   id: string
@@ -22,6 +23,8 @@ export function CountUp({
   /** Keep it stable (module scope): a new function restarts the count. */
   format: (n: number) => string
   className?: string
+  /** False when the caller already gives screen readers the value in its own words. */
+  speak?: boolean
 }) {
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -57,7 +60,7 @@ export function CountUp({
   return (
     <>
       <span ref={ref} className={className} aria-hidden="true" />
-      <span className="visually-hidden">{format(value)}</span>
+      {speak ? <span className="visually-hidden">{format(value)}</span> : null}
     </>
   )
 }
