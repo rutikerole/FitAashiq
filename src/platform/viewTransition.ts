@@ -48,6 +48,9 @@ export function reducedMotion(doc: Document = document): boolean {
   )
 }
 
+/** Counts transitions started, so only the newest one clears `data-nav` (pass 77). */
+let latest = 0
+
 /** The longest a screen change waits for the browser to call back before it happens anyway. */
 export const TRANSITION_FALLBACK_MS = 300
 
@@ -81,10 +84,13 @@ export function transitionScreen(kind: NavKind, update: () => void, doc: Documen
     })
   const root = doc.documentElement
   root.dataset.nav = kind
+  const mine = ++latest
   try {
     const t = vt.startViewTransition(swap)
+    // Only the newest transition clears the marker: an earlier one finishing (skipped by this
+    // one) must not strip the kind this one is animating with, even when both are the same kind.
     const clear = () => {
-      if (root.dataset.nav === kind) delete root.dataset.nav
+      if (latest === mine) delete root.dataset.nav
     }
     // A transition cut short (another navigation, a hidden tab) rejects `ready`: that is not an
     // error, and must never reach the app's unhandled-rejection toast.

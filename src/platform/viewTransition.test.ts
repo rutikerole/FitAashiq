@@ -133,3 +133,24 @@ test('reducedMotion gives the same answers as motion.ts prefersReducedMotion', (
       vi.unstubAllGlobals()
     }
 })
+
+test('an earlier transition finishing never strips the marker a newer one of the same kind set (pass 77)', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const finishes: (() => void)[] = []
+  ;(document as unknown as Doc).startViewTransition = (cb: () => Promise<void>) => {
+    void cb()
+    return {
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      finished: new Promise<void>((r) => finishes.push(r)),
+    }
+  }
+  transitionScreen('push', () => undefined)
+  transitionScreen('push', () => undefined) // skips the first, same kind
+  finishes[0]?.() // the first one's finished settles while the second still runs
+  await new Promise((r) => setTimeout(r, 0))
+  expect(document.documentElement.dataset.nav).toBe('push')
+  finishes[1]?.()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(document.documentElement.dataset.nav).toBeUndefined()
+})
