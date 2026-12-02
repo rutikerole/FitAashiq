@@ -149,8 +149,9 @@
   pointer-events: none;
 }
 
+/* 900 ms: the Summary's timeline (T.glowFade) ends no sooner, so the glow never jumps. */
 .rising {
-  animation: light 1400ms var(--ease-standard) both;
+  animation: light 900ms var(--ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

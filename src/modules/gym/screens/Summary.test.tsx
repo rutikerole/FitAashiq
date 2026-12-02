@@ -242,6 +242,31 @@ describe('the end credits (fresh summary)', () => {
       expect(screen.getByRole('button', { name: 'Shukriya. Ghar chalo.' })).toBeTruthy()
     },
   )
+
+  test(
+    'moving to another session’s summary starts its own credits, with its own numbers',
+    { timeout: 30_000 },
+    async () => {
+      const [first, second] = await seed([
+        [[BENCH, 60, 8]],
+        [
+          [BENCH, 50, 10],
+          [BENCH, 50, 10],
+          [BENCH, 50, 10],
+        ],
+      ])
+      const root = await open(`#/summary/${first ?? ''}`)
+      await tapToSkip(root)
+      expect(statValue('Sets')?.textContent).toBe('1')
+      window.location.hash = `#/summary/${second ?? ''}`
+      // The same Summary is reused for the new route: the credits restart for the new session,
+      // never showing the old one's numbers in between.
+      await waitFor(() => {
+        expect(document.querySelector('[data-reveal]')?.getAttribute('data-reveal')).toBe('playing')
+      })
+      expect(statValue('Sets')?.firstElementChild?.textContent).toBe('3')
+    },
+  )
 })
 
 describe('reduced motion and history', () => {

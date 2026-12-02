@@ -9,6 +9,8 @@
   gap: var(--space-5);
   margin-inline: calc(-1 * var(--gutter));
   padding-inline: var(--gutter);
+  /* Safari < 16 has no clip: hidden still stops the wobble (it may trim the glow's top edge). */
+  overflow-x: hidden;
   overflow-x: clip;
 }
 
@@ -81,7 +83,8 @@
   position: relative;
   margin: var(--space-1) 0 0;
   font-family: var(--font-display);
-  /* Sized by the tile, so "1,23,456" still fits a 360 px phone. */
+  /* Sized by the tile, so "1,23,456" still fits a 360 px phone (vw where cqi is unknown). */
+  font-size: clamp(1.125rem, 6vw, 1.75rem);
   font-size: clamp(1.125rem, 25cqi, 1.75rem);
   line-height: 1.05;
   font-weight: var(--fw-black);

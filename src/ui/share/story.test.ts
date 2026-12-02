@@ -81,6 +81,15 @@ describe('text helpers', () => {
     expect(measure(cut, display(20), 0)).toBeLessThanOrEqual(120)
   })
 
+  test('ellipsize cuts at a word break, dropping trailing punctuation, when one fits', () => {
+    // 11 px per character at 20 px: 200 px holds "Kal phir milenge…" (17), not more.
+    expect(ellipsize(measure, 'Kal phir milenge, same jagah', display(20), 200)).toBe(
+      'Kal phir milenge…',
+    )
+    // One long word: cut inside it.
+    expect(ellipsize(measure, 'Supercalifragilistic', display(20), 100)).toBe('Supercal…')
+  })
+
   test('wrap fills lines greedily and ellipsizes the last allowed line', () => {
     expect(wrap(measure, 'one two three', display(10), 1000, 2)).toEqual(['one two three'])
     expect(wrap(measure, 'one two three four', display(10), 60, 2)).toEqual([
@@ -193,16 +202,64 @@ describe('layoutStory', () => {
     expect(card.figure.w).toBe(Math.round(card.figure.h * FIGURE_ASPECT))
   })
 
-  test('everything stays inside the card and clear of Instagram’s top and bottom bars', () => {
-    for (const t of texts(card.ops)) {
-      expect(t.y, t.text).toBeGreaterThan(SAFE_TOP)
-      expect(t.y, t.text).toBeLessThanOrEqual(SAFE_BOTTOM)
-      const w = measure(t.text, t.font, t.spacing)
-      const left = t.align === 'left' ? t.x : t.align === 'right' ? t.x - w : t.x - w / 2
-      expect(left, t.text).toBeGreaterThanOrEqual(80)
-      expect(left + w, t.text).toBeLessThanOrEqual(STORY_W - 80)
-    }
-    expect(card.figure.y + card.figure.h).toBeLessThan(SAFE_BOTTOM)
+  const longLove =
+    'Mohabbat nibhayi. Ab protein aur neend. Kal phir milenge, same jagah, same waqt, same josh.'
+  const busy: Record<string, StoryInput> = {
+    base,
+    'four records, a two-line fun line with its note, a long love line': {
+      ...base,
+      prs: ['A', 'B', 'C', 'D'].map((n) => ({ name: `Lift ${n}`, value: '100 kg' })),
+      equivalent: {
+        emoji: '🛺',
+        text: 'Aaj tumne 35 auto-rickshaw utha liye aur phir bhi muskura rahe ho',
+        note: 'approx · 1 Bajaj RE auto-rickshaw ≈ 362 kg',
+      },
+      love: longLove,
+    },
+    'three records and a two-line love line': {
+      ...base,
+      prs: ['A', 'B', 'C'].map((n) => ({ name: `Lift ${n}`, value: '100 kg' })),
+      love: longLove,
+    },
+    'twelve records, a long title, every block present': {
+      ...base,
+      title: 'Full body C (extra long day)',
+      prs: Array.from({ length: 12 }, (_, i) => ({ name: `Lift ${String(i)}`, value: '1 kg' })),
+      equivalent: { emoji: '🐘', text: 'Aaj tumne 12 haathi utha liye, wah', note: 'approx · x' },
+      love: longLove,
+    },
+  }
+
+  test.each(Object.entries(busy))(
+    'stays inside the card and clear of Instagram’s bars: %s',
+    (_, input) => {
+      const laid = layoutStory(input, measure)
+      for (const t of texts(laid.ops)) {
+        expect(t.y, t.text).toBeGreaterThan(SAFE_TOP)
+        expect(t.y, t.text).toBeLessThanOrEqual(SAFE_BOTTOM)
+        const w = measure(t.text, t.font, t.spacing)
+        const left = t.align === 'left' ? t.x : t.align === 'right' ? t.x - w : t.x - w / 2
+        expect(left, t.text).toBeGreaterThanOrEqual(80)
+        expect(left + w, t.text).toBeLessThanOrEqual(STORY_W - 80)
+      }
+      expect(laid.figure.h).toBeGreaterThanOrEqual(FIG_MIN)
+      expect(laid.figure.y + laid.figure.h).toBeLessThan(SAFE_BOTTOM)
+    },
+  )
+
+  test('a busy card gives up detail in order: love on one line, fewer records, the note', () => {
+    expect(card.trimmed).toBe(0)
+    const four = layoutStory(
+      busy['four records, a two-line fun line with its note, a long love line'] ?? base,
+      measure,
+    )
+    expect(four.trimmed).toBeGreaterThanOrEqual(1)
+    expect(texts(four.ops).filter((t) => t.font.family === 'love')).toHaveLength(1)
+    // Whatever was dropped from the list is still counted.
+    const listed = textOf(four.ops).filter((t) => t.startsWith('Lift ')).length
+    expect(textOf(four.ops)).toContain(
+      `+${String(4 - listed)} aur ${4 - listed === 1 ? 'record' : 'records'}`,
+    )
   })
 
   test('shows three records and counts the rest', () => {
@@ -256,7 +313,7 @@ describe('layoutStory', () => {
       },
       measure,
     )
-    const title = texts(long.ops).find((t) => t.text === 'Full body C (extra long day)')
+    const title = texts(long.ops).find((t) => t.text.startsWith('Full body C'))
     expect(title?.font.size).toBeLessThan(168)
     expect(textOf(long.ops).some((t) => t.startsWith('Single-arm') && t.endsWith('…'))).toBe(true)
     const love = texts(long.ops).filter((t) => t.font.family === 'love')

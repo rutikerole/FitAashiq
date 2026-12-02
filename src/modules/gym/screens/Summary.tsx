@@ -13,6 +13,7 @@ import type { RegionId } from '../../../core/types.ts'
 import { formatWeight, toDisplayWeight, type Units } from '../../../core/units.ts'
 import { db, type SessionRow, type SetRow } from '../../../db/db.ts'
 import { priorWorkSets } from '../../../db/repo.ts'
+import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { useReducedMotion } from '../../../platform/motion.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -91,11 +92,13 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
         />
       </Screen>
     )
-  // Keyed: a route change can reuse this Summary for another session or mode, and the reveal's
-  // timeline and state belong to one showing of one session.
+  // A route change can reuse this Summary for another session, and the live query keeps the old
+  // session's result until the new one arrives: wait for it rather than show stale credits.
+  if (data.session.id !== id) return null
+  // Keyed: the reveal's timeline and state belong to one showing of one session.
   return (
     <Credits
-      key={`${id}|${String(review)}`}
+      key={`${data.session.id}|${String(review)}`}
       data={data}
       review={review}
       line={line}
@@ -139,6 +142,9 @@ const at = (ms: number | undefined): CSSProperties =>
   ({ '--d': `${String(ms ?? 0)}ms` }) as CSSProperties
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
+
+/** Long enough for a slow tap's finger to lift; a deliberate second tap comes later. */
+const SKIP_TAP_GUARD_MS = 600
 
 /**
  * The summary as the end credits of the date (ADR-029). Everything is in the page from the first
@@ -214,6 +220,12 @@ function Credits({
       buzz()
       setPlaying(false)
     }
+    // A touch's click is aimed when the finger lifts, after this pointerdown has already shown
+    // the buttons: without the guard, a tap meant to skip could press one it never saw.
+    const skipByTap = () => {
+      armGhostGuard(SKIP_TAP_GUARD_MS)
+      skip()
+    }
     const onFocus = (e: FocusEvent) => {
       // A control reached by keyboard while still hidden: show everything. (The screen's own
       // heading is focused on arrival; that is not a reason to skip.)
@@ -236,13 +248,13 @@ function Credits({
         }, Number(stage.dataset.roll)),
       )
     const opts = { capture: true, passive: true } as const
-    window.addEventListener('pointerdown', skip, opts)
+    window.addEventListener('pointerdown', skipByTap, opts)
     window.addEventListener('keydown', skip, opts)
     window.addEventListener('wheel', skip, opts)
     el?.addEventListener('focusin', onFocus)
     return () => {
       for (const t of timers) clearTimeout(t)
-      window.removeEventListener('pointerdown', skip, opts)
+      window.removeEventListener('pointerdown', skipByTap, opts)
       window.removeEventListener('keydown', skip, opts)
       window.removeEventListener('wheel', skip, opts)
       el?.removeEventListener('focusin', onFocus)

@@ -45,7 +45,7 @@ export const FUN_OBJECTS: readonly FunObject[] = [
   {
     id: 'lpg',
     name: 'bhare gas cylinder',
-    label: 'bhara LPG cylinder (14.2 kg gas)',
+    label: 'bhara LPG cylinder',
     emoji: '🔥',
     kg: 29.5,
   },

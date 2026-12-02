@@ -45,3 +45,30 @@ test('the end credits play, a tap skips them, and the story card downloads as a 
   await expect(page.getByText('PNG download ho gaya.')).toBeVisible()
   expectClean(g)
 })
+
+test.describe('on a tall screen, where the buttons are in view while still hidden', () => {
+  test.use({ viewport: { width: 390, height: 1400 } })
+
+  test('a touch meant to skip the credits never presses a button it could not see', async ({
+    page,
+  }) => {
+    const g = guard(page)
+    await onboard(page)
+    await quickWorkout(page, 1)
+    const credits = page.locator('[data-reveal]')
+    const home = page.getByRole('button', { name: 'Shukriya. Ghar chalo.' })
+    const box = await home.boundingBox()
+    if (!box) throw new Error('no Ghar chalo button')
+    expect(box.y + box.height).toBeLessThan(1400) // on screen, though not yet revealed
+    await expect(credits).toHaveAttribute('data-reveal', 'playing')
+    // A real touch (touchstart → touchend → click) right where the hidden button is.
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(credits).toHaveAttribute('data-reveal', 'done')
+    await page.waitForTimeout(800)
+    expect(page.url()).toContain('#/summary/') // the skip did not take the person home
+    // Now visible, the same button works on the next tap.
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.getByRole('heading', { name: 'Namaste, Rutu' })).toBeVisible()
+    expectClean(g)
+  })
+})

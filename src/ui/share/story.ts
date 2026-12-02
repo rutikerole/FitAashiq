@@ -143,7 +143,7 @@ export function fitSize(
   return { ...font, size: Math.max(min, size) }
 }
 
-/** `text` cut with an ellipsis to fit `max` px. */
+/** `text` cut with an ellipsis to fit `max` px: at a word break when one fits, else mid-word. */
 export function ellipsize(
   measure: Measure,
   text: string,
@@ -152,8 +152,17 @@ export function ellipsize(
   spacing = 0,
 ): string {
   if (measure(text, font, spacing) <= max) return text
+  const fits = (s: string) => measure(`${s}…`, font, spacing) <= max
+  const words = text.split(' ')
+  for (let n = words.length - 1; n > 0; n--) {
+    const head = words
+      .slice(0, n)
+      .join(' ')
+      .replace(/[\s,.;:·-]+$/, '')
+    if (head && fits(head)) return `${head}…`
+  }
   let cut = text
-  while (cut.length > 1 && measure(`${cut.trimEnd()}…`, font, spacing) > max) cut = cut.slice(0, -1)
+  while (cut.length > 1 && !fits(cut.trimEnd())) cut = cut.slice(0, -1)
   return `${cut.trimEnd()}…`
 }
 
@@ -345,6 +354,8 @@ export interface StoryLayout {
   ops: StoryOp[]
   /** Where the figure went, for tests: top-left and size. */
   figure: { x: number; y: number; w: number; h: number }
+  /** How much detail a busy card gave up to fit (0 = none; see layoutStory). */
+  trimmed: number
 }
 
 export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
@@ -379,9 +390,18 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
   text(input.kicker.toUpperCase(), X, y, F.kicker, INK.ishqSoft, 'left', 9)
   const titleFont = fitSize(measure, input.title, F.title, CONTENT_W + 6, 96, -4)
   y += Math.round(titleFont.size * 0.9)
-  text(input.title, X - 6, y, titleFont, INK.display, 'left', -4, {
-    shadow: { color: 'rgba(255, 61, 110, 0.45)', blur: 60 },
-  })
+  text(
+    ellipsize(measure, input.title, titleFont, CONTENT_W + 6, -4),
+    X - 6,
+    y,
+    titleFont,
+    INK.display,
+    'left',
+    -4,
+    {
+      shadow: { color: 'rgba(255, 61, 110, 0.45)', blur: 60 },
+    },
+  )
   y += 70
   text(input.date, X, y, F.date, INK.text2)
 
@@ -389,20 +409,41 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
   // figure gets the height that's left.
   const eq = input.equivalent
   const eqLines = eq ? wrapBalanced(measure, eq.text, F.equivalent, CONTENT_W - 104, 2) : []
-  const eqHeight = eq ? 16 + eqLines.length * EQ_LINE + (eq.note ? 44 : 0) + 24 : 0
-  const shown = input.prs.slice(0, PRS_SHOWN)
-  const more = input.prs.length - shown.length
-  const prHeight =
-    shown.length > 0 ? STAMP_H + 30 + shown.length * PR_ROW + (more > 0 ? 48 : 0) + 16 : 0
-  const loveFont = input.love ? fitLove(measure, input.love) : null
-  const loveLines =
-    input.love && loveFont ? wrapBalanced(measure, `“${input.love}”`, loveFont, CONTENT_W, 2) : []
-  const loveLineH = loveFont ? Math.round(loveFont.size * 1.08) : 0
-  const loveHeight = loveLines.length * loveLineH
-
   const bodyTop = y + 60
   const gaps = 36 + 30
-  const room = SAFE_BOTTOM - bodyTop - eqHeight - prHeight - loveHeight - gaps
+  const love = input.love ? `“${input.love}”` : null
+  // A busy card gives up detail, least important first, rather than shrink the figure below its
+  // minimum or spill into Instagram's reply bar: the love line goes to one line (1), fewer
+  // records are listed, the rest counted in "+N aur" (2), the fun line's note goes (3), then
+  // one record is listed (4).
+  const fit = (level: number) => {
+    const showNote = eq !== null && eq.note !== null && level < 3
+    const eqHeight = eq ? 16 + eqLines.length * EQ_LINE + (showNote ? 44 : 0) + 24 : 0
+    const shown = input.prs.slice(0, level >= 4 ? 1 : level >= 2 ? 2 : PRS_SHOWN)
+    const more = input.prs.length - shown.length
+    const prHeight =
+      shown.length > 0 ? STAMP_H + 30 + shown.length * PR_ROW + (more > 0 ? 48 : 0) + 16 : 0
+    const loveFont =
+      love && input.love
+        ? level >= 1
+          ? fitSize(measure, love, F.love, CONTENT_W, LOVE_MIN)
+          : fitLove(measure, input.love)
+        : null
+    const loveLines =
+      love && loveFont
+        ? level >= 1
+          ? [ellipsize(measure, love, loveFont, CONTENT_W)]
+          : wrapBalanced(measure, love, loveFont, CONTENT_W, 2)
+        : []
+    const loveLineH = loveFont ? Math.round(loveFont.size * 1.08) : 0
+    const loveHeight = loveLines.length * loveLineH
+    const room = SAFE_BOTTOM - bodyTop - eqHeight - prHeight - loveHeight - gaps
+    return { level, showNote, shown, more, loveFont, loveLines, loveLineH, loveHeight, room }
+  }
+  let fitted = fit(0)
+  for (let level = 1; fitted.room < FIG_MIN && level <= 4; level++) fitted = fit(level)
+  const { showNote, shown, more, loveFont, loveLines, loveLineH, loveHeight, room } = fitted
+
   const figH = Math.round(Math.max(FIG_MIN, Math.min(FIG_MAX, room)))
   const figW = Math.round(figH * FIGURE_ASPECT)
   const figX = X - 4
@@ -449,7 +490,7 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
       text(line, X + 104, y + 46 + i * EQ_LINE, F.equivalent, INK.display)
     })
     y += eqLines.length * EQ_LINE
-    if (eq.note) {
+    if (eq.note && showNote) {
       text(ellipsize(measure, eq.note, F.note, CONTENT_W - 104), X + 104, y + 30, F.note, INK.text3)
       y += 44
     }
@@ -535,6 +576,7 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
     height: STORY_H,
     ops,
     figure: { x: figX, y: bodyTop, w: figW, h: figH },
+    trimmed: fitted.level,
   }
 }
 

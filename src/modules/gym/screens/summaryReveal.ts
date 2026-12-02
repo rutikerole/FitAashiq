@@ -29,6 +29,8 @@ export const T = {
   cta: 220,
   /** The last entrance finishes, then the screen is interactive everywhere. */
   settle: 400,
+  /** The map glow's fade-in (MuscleMap.module.css .rising): the reveal never ends before it. */
+  glowFade: 900,
 } as const
 
 export interface RevealPlan {
@@ -74,7 +76,7 @@ export function revealPlan(order: readonly RegionId[], prs: number): RevealPlan 
     impact: stamps.length > 0 ? firstStamp + T.stampImpact : null,
     love,
     cta,
-    end: cta + T.settle,
+    end: Math.max(cta + T.settle, (n > 0 ? T.regions : T.map) + T.glowFade + 50),
   }
 }
 

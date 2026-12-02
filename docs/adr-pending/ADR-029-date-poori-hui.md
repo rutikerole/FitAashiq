@@ -19,19 +19,20 @@
 - **Skip.**
   - Any `pointerdown`, `keydown` or `wheel` ends the reveal and shows the final state.
   - So does keyboard focus reaching a button or link. Focus arriving on the heading does not: App focuses every new screen's `h1`. This is tested with a mutation that fails without the filter.
-  - While the reveal plays, the buttons have `pointer-events: none`. A tap meant to skip can therefore never press an invisible "Ghar chalo"; the tap shows them, and the next tap works.
+  - While the reveal plays, the buttons have `pointer-events: none`, and a skip by tap also arms the app's ghost-tap guard (ADR-025) for 600 ms. On a touchscreen the click is aimed when the finger lifts, which is after the `pointerdown` has already shown the buttons, so `pointer-events` alone does not stop a skip tap pressing a button it never saw. A fresh review found this. An e2e test on a tall screen, where the hidden buttons are in view, fails without the guard. The tap shows the buttons, and the next tap works.
   - Skipping lands every stamp at once, so it buzzes then if it hasn't yet.
 - **Credits roll.** On a phone the records, love line and buttons are below the fold (about 1,000 px of content on an 844 px screen). While the person is hands-off, each stage that lands below the fold is scrolled into view (`scrollIntoView` smooth, `block: 'end'`), and the sequence ends with the buttons on screen. Any touch, key or wheel ends the reveal and with it the roll, so it never fights the person. There is none under reduced motion, and none after a skip.
-- **No sideways wobble.** The credits column is full-bleed with `overflow-x: clip`. The glows and the stamps' ink rings are clipped only at the screen edge and never widen the layout viewport. Pass 1 caught this: the hero glow had made `innerHeight` 989 on an 844 px phone.
+- **No sideways wobble.** The credits column is full-bleed with `overflow-x: clip`, with `hidden` as the fallback for Safari < 16. The glows and the stamps' ink rings are clipped only at the screen edge and never widen the layout viewport. Pass 1 caught this: the hero glow had made `innerHeight` 989 on an 844 px phone.
 - **Reduced motion** (OS or in-app setting): `useReducedMotion()` means the reveal never starts. The CSS also drops the animations under both reduced-motion selectors as a backstop. Haptics stay (RESEARCH §5, "Keep: … haptics"), so records still buzz once on arrival (tested).
 - **History reviews** (`/progress/session/:id`) are an everyday screen: no reveal and no haptic, but the share button is there.
 - **Bodyweight sessions** show Reps (or Hold) as the third stat instead of an empty "Volume —". Volume is shown whenever there is any kg.
-- **Volume unit.** It moved into the stat label ("VOLUME · KG"). The number is sized by its tile (`cqi`), so "1,23,456" fits a 360 px phone.
+- **Volume unit.** It moved into the stat label ("VOLUME · KG"). The number is sized by its tile (`cqi`, with a `vw` fallback), so "1,23,456" fits a 360 px phone.
+- **Stale data.** The router can reuse the Summary for another session, and the live query keeps the old result until the new one arrives. The screen waits for the new data, and the credits are keyed by the loaded session, so they restart with the right numbers (tested with a mutation).
 
 ### 2. MuscleMap: opt-in props only
 
 - **`revealDelays?: Partial<Record<RegionId, number>>`.** Each listed trained region fades in over an unlit (`heat-0`) copy of itself at its delay, with a brief outline flash (stroke opacity pulse).
-- **`glow?: boolean`.** A second, `aria-hidden` SVG holds only the clearly trained regions (step ≥ 2). It is blurred by CSS once and screened over the map. Only that layer's opacity animates: it rises over the reveal. RESEARCH §5 bans animating blur; it is never animated here.
+- **`glow?: boolean`.** A second, `aria-hidden` SVG holds only the clearly trained regions (step ≥ 2). It is blurred by CSS once and screened over the map. Only that layer's opacity animates: it rises over 900 ms, and the timeline never ends before that, so nothing jumps when the reveal props go (tested). RESEARCH §5 bans animating blur; it is never animated here.
 - **Compatibility.** Without the new props the DOM is byte-for-byte the old one. A test checks that there are no styles, no extra SVG and no flash paths. Home, Workout and Progress are unchanged.
 - **Reduced motion.** `.lit`, `.flash` and `.rising` join `.pulse` in both reduced-motion rule sets.
 
@@ -85,9 +86,9 @@
   - a tilted, double-ruled gold "NAYA RECORD" stamp with worn-ink specks, and up to three records (+N more);
   - the love line in Instrument Serif. It goes on one line if it fits at 56 px or more, else on two balanced lines.
 
-  Everything sits in Instagram's safe area (y 150–1770, tested).
+  Everything sits in Instagram's safe area (y 150–1770). A busy card gives up detail, least important first, rather than shrink the figure below 420 px or spill into the reply bar: the love line goes to one line, then fewer records are listed (the rest counted in "+N aur"), then the fun line's note goes, then a single record is listed. Cuts land on word breaks. The safe-area test runs on the busiest inputs, including 12 records.
 
-- **Fonts.** `document.fonts.load()` is awaited for both self-hosted faces (`font-src 'self'`, precached) before drawing. If a face can't load, the card still renders in the fallback face rather than failing.
+- **Fonts.** `document.fonts.load()` is awaited for both self-hosted faces (`font-src 'self'`, precached) before drawing. If a face can't load, the card still renders in the fallback face rather than failing: `Promise.allSettled` is used, and this is tested.
 - **Preview first.** "Story share karo" opens a sheet showing the exact image (the canvas itself), then "Share karo" or "PNG download karo".
   - _Why two taps._ The person sees what they're about to post, since it shows their training. And `navigator.share` needs transient user activation, which a long render after the first tap could outlive, especially on Safari. The share is called straight from a fresh tap on a file that already exists.
   - _Share and download._ With Web Share Level 2 (`navigator.canShare({ files })`) the PNG file itself is shared, with nothing else attached, because some targets drop files when text rides along. Otherwise, or when the share fails for any reason but the person cancelling, the PNG is downloaded and a toast says so. Cancelling the share sheet is not an error. All branches are tested (`deliver.test.ts`, `StorySheet.test.tsx`).
@@ -97,7 +98,7 @@
 
 ### 5. Numbers
 
-- **Initial JS:** 155,937 → 156,171 B gzip (+234 B; the limit was +512). This is the MuscleMap props.
+- **Initial JS:** 155,937 → about 156,170 B gzip (about +235 B; the limit was +512). This is the MuscleMap props.
 - **Summary chunk:** 1.9 → 6.0 KB gzip.
 - **StorySheet chunk:** 5.2 KB gzip, lazy.
 - **Initial CSS:** 7.5 → 7.1 KB. Rollup now puts Button, Layout and Sheet CSS (and the small Icon, haptics and motion modules) in shared chunks because a second lazy chunk uses them. It is the same code in a few more small, precached files.
@@ -111,6 +112,14 @@
 - **Approximate weights.** They are approximations by design. Three come from third-party listings rather than makers: Thar, the pressure cooker and the JCB.
 - **Web Share with files** works on Android Chrome and iOS Safari 15+. Firefox and some desktops get the download path.
 - **The credits roll** moves the page by itself for about 1.5 s. It stops at the first touch, key or wheel and never runs under reduced motion. If testers find it unwelcome, deleting the `data-roll` attributes removes it.
+- **Review.** A fresh reviewer read the whole diff cold. It found 2 medium and 5 low issues, all now fixed with tests:
+  - the touch ghost click;
+  - one failing font killing the card;
+  - busy cards spilling out of the safe area;
+  - stale data on a reused Summary;
+  - a glow jump at the end of short reveals;
+  - a kg figure in an imperial note;
+  - old Safari fallbacks.
 - **Shared-file hand-off for the integrator.** New files only, outside the owned list:
   - `scripts/storyPalette.test.ts`: a Node test that reads `tokens.css`, the same way as `contrast.test.ts`.
   - `e2e/share.spec.ts`.

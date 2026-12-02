@@ -6,18 +6,24 @@ import { STORY_H, STORY_W, fontString, layoutStory, type StoryInput } from './st
 /**
  * Canvas text doesn't wait for web fonts: load both faces first, or the card would be drawn in a
  * fallback face. If a face can't load (it is precached, so this is rare) the card still renders,
- * in the fallback serif/sans.
+ * in the fallback serif/sans: `load()` rejects then, and that must not cost the person the card.
+ * Returns how many faces failed to load.
  */
 export async function loadStoryFonts(
   fonts: FontFaceSet | undefined = (document as { fonts?: FontFaceSet }).fonts,
-) {
-  if (!fonts) return
-  await Promise.all([
+): Promise<number> {
+  if (!fonts) return 0
+  const loads = await Promise.allSettled([
     fonts.load(fontString({ family: 'display', weight: 800, size: 100 })),
     fonts.load(fontString({ family: 'display', weight: 500, size: 40 })),
     fonts.load(fontString({ family: 'love', weight: 400, size: 70 })),
   ])
-  await fonts.ready
+  try {
+    await fonts.ready
+  } catch {
+    // `ready` only waits for pending loads; a face that failed is already counted below.
+  }
+  return loads.filter((l) => l.status === 'rejected').length
 }
 
 /** Draws the card into `canvas` (resized to 1080 × 1920). */

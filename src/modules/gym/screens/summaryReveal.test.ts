@@ -53,6 +53,17 @@ describe('revealPlan', () => {
     expect(p.end).toBeLessThan(3500)
   })
 
+  test('never ends before the map glow has faded in (no jump when the reveal props go)', () => {
+    for (const [order, prs] of [
+      [['quads'], 0],
+      [[], 0],
+      [['quads', 'glute_max'], 1],
+    ] as const) {
+      const p = revealPlan(order, prs)
+      expect(p.end).toBeGreaterThanOrEqual((order.length > 0 ? T.regions : T.map) + T.glowFade)
+    }
+  })
+
   test('nothing trained: an empty map still leads to the love line', () => {
     const p = revealPlan([], 1)
     expect(p.regions).toEqual({})
