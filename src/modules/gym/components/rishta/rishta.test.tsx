@@ -104,6 +104,26 @@ describe('the Rishta meter on Home', () => {
   })
 })
 
+describe('the history read', () => {
+  test('going back to Home reuses it; a new workout reads it again', async () => {
+    const [first] = await seed([3])
+    seen(7, first)
+    const one = render(<App />)
+    expect((await meter()).textContent).toContain('Pehli Date')
+    one.unmount()
+    const read = vi.spyOn(db.sets, 'toArray')
+    const two = render(<App />)
+    expect((await meter()).textContent).toContain('Pehli Date')
+    expect(read).not.toHaveBeenCalled() // nothing changed: two years of sets aren't read again
+    two.unmount()
+    await seed([1]) // another finished workout (a new plan and session)
+    render(<App />)
+    await waitFor(() => {
+      expect(read).toHaveBeenCalled()
+    })
+  })
+})
+
 describe('the level-up ceremony', () => {
   test('a new level is celebrated once per device, with the PR haptic', async () => {
     const vibrate = vi.fn(() => true)

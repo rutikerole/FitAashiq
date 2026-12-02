@@ -31,7 +31,7 @@ export function RishtaMeter({
     ? `${(r.toNext ?? 0).toLocaleString('en-IN')} pyaar to ${r.next.name}`
     : 'Saat janam ka saath'
   return (
-    <section className={`${styles.card} ${top ? styles.top : ''}`} aria-labelledby="rishta-title">
+    <section className={`${styles.card} ${top ? styles.top : ''}`} aria-label="Rishta">
       <button ref={buttonRef} type="button" className={styles.meter} onClick={onOpen}>
         <LiquidHeart fill={r.progress} level={r.level} gold={top} size={84} />
         <span className={styles.text}>
@@ -44,9 +44,7 @@ export function RishtaMeter({
               level {r.level} of {levels}
             </span>
           </span>
-          <span id="rishta-title" className={styles.name}>
-            {r.name}
-          </span>
+          <span className={styles.name}>{r.name}</span>
           <span className={styles.pips} aria-hidden="true">
             {Array.from({ length: levels }, (_, i) => (
               <span

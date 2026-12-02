@@ -45,8 +45,15 @@ export function Yaadein() {
       <Header title="Yaadein" onBack={back} />
       <section className={styles.hero} aria-label="Badges earned">
         <p className={styles.count}>
-          <span className="num">{got.length}</span>
-          <span className={styles.of}>/{all.length}</span>
+          <span className="num" aria-hidden="true">
+            {got.length}
+          </span>
+          <span className={styles.of} aria-hidden="true">
+            /{all.length}
+          </span>
+          <span className="visually-hidden">
+            {got.length} of {all.length}
+          </span>
         </p>
         <p className={styles.countLabel}>yaadein ab tak</p>
         <p className={styles.line}>{line}</p>
