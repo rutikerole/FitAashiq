@@ -91,30 +91,33 @@
 }
 .ray {
   position: absolute;
-  left: -3px;
-  top: -3px;
-  width: 6px;
-  height: 6px;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--accent-soft);
   opacity: 0;
-  animation: spark 700ms var(--ease-out) 60ms both;
+  animation: spark 820ms var(--ease-out) 60ms both;
 }
 .ray:nth-child(odd) {
-  width: 4px;
-  height: 4px;
-  left: -2px;
-  top: -2px;
+  width: 5px;
+  height: 5px;
+  left: -2.5px;
+  top: -2.5px;
   background: var(--text-display);
 }
 @keyframes spark {
   0% {
     opacity: 1;
-    transform: rotate(var(--deg)) translateX(30px) scale(1);
+    transform: rotate(var(--deg)) translateX(36px) scale(1);
+  }
+  55% {
+    opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(var(--deg)) translateX(96px) scale(0.4);
+    transform: rotate(var(--deg)) translateX(120px) scale(0.5);
   }
 }
 @keyframes chipPop {

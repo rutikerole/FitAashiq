@@ -33,12 +33,18 @@ export function speak(text: string): boolean {
 let primed = false
 /**
  * iOS speaks only after a first utterance started inside a tap. Called from a tap (Set done)
- * while the coach is on, once per page: an empty, silent line.
+ * while the coach is on, once per page: an empty, silent line, on the coach's own on-device
+ * voice (never the default, which may be a cloud voice).
  */
 export function primeSpeech() {
-  if (primed || !canSpeak()) return
+  if (primed) return
+  const voice = coachVoice()
+  if (!voice) return
   primed = true
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(''))
+  const line = new SpeechSynthesisUtterance('')
+  line.voice = voice
+  line.lang = voice.lang
+  window.speechSynthesis.speak(line)
 }
 
 /** Test hook: a fresh page. */

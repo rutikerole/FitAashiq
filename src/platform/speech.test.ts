@@ -52,9 +52,15 @@ test('the voice state follows voices as they load', () => {
   expect(result.current).toBe('ready')
 })
 
-test('priming (for iOS) says one silent, empty line once per page', () => {
+test('priming (for iOS) says one silent, empty line once per page, on the coach’s voice', () => {
   const s = installSpeech([voice('en-IN')])
   primeSpeech()
   primeSpeech()
-  expect(s.said).toEqual([{ text: '', voice: null, lang: '' }])
+  expect(s.said).toEqual([{ text: '', voice: voice('en-IN'), lang: 'en-IN' }])
+})
+
+test('with only cloud voices nothing is primed either', () => {
+  const s = installSpeech([voice('en-IN', false)])
+  primeSpeech()
+  expect(s.said).toEqual([])
 })
