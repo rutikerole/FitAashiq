@@ -1199,7 +1199,11 @@ export const COPY: readonly CopyLine[] = [
     t: 'Number chhota, haazri poori. Woh zyada zaroori hai.',
   },
   { id: 'ghost-under-04', m: 'ghost_under', t: 'Body ki bhi sunni padti hai. Achha kiya.' },
-  { id: 'ghost-under-05', m: 'ghost_under', t: 'Har din record ka nahi hota. Aana hi jeet hai.' },
+  {
+    id: 'ghost-under-05',
+    m: 'ghost_under',
+    t: 'Har din purane tu se aage nikalne ka nahi hota. Aana hi jeet hai.',
+  },
   {
     id: 'ghost-under-06',
     m: 'ghost_under',

@@ -126,6 +126,15 @@ export async function exportChecked(d: AppDB = defaultDb, now = Date.now()) {
 }
 
 /** Replaces ALL data with the backup, in one transaction: it either fully applies or not at all. */
+/** When the first finished workout started: what tells one history from another. */
+async function firstWorkoutAt(d: AppDB): Promise<number | null> {
+  const first = await d.sessions
+    .orderBy('startedAt')
+    .filter((s) => s.status === 'done')
+    .first()
+  return first?.startedAt ?? null
+}
+
 export async function importBackup(
   text: string,
   d: AppDB = defaultDb,
@@ -136,6 +145,7 @@ export async function importBackup(
   const { data } = parsed.backup
   // Already loaded by parseBackup; fetched before the transaction (no foreign awaits inside it).
   const { TS_MIN, TS_MAX } = await import('./importSchema.ts')
+  const firstBefore = await firstWorkoutAt(d)
   const tables = [
     d.profile,
     d.settings,
@@ -166,6 +176,9 @@ export async function importBackup(
     await d.bodyweights.bulkPut(data.bodyweights)
     await d.weekFlags.bulkPut(data.weekFlags)
   })
-  forgetLocalState() // the old history's letter and ceremony state go with it
+  // Another history's letter and ceremony state go with it. Restoring your own backup keeps
+  // them: the ceremony already seen and the letter put away must not come back (pass 79). A
+  // history is known by its first finished workout, as the ceremony itself tells them apart.
+  if ((await firstWorkoutAt(d)) !== firstBefore) forgetLocalState()
   return { ok: true, sessions: data.sessions.length, sets: data.sets.length }
 }

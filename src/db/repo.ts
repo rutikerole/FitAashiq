@@ -1087,6 +1087,6 @@ export async function nextCopyLine(
 /** The only reliable erase on the web: delete the whole database, then start fresh. */
 export async function deleteAllData(d: AppDB = defaultDb) {
   await d.delete()
-  await d.open()
   forgetLocalState() // a letter or a ceremony must not outlive the history it described
+  await d.open()
 }

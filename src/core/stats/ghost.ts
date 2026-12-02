@@ -73,7 +73,7 @@ export type Hint =
   /** Behind or far off: just show the ghost, no judgement. */
   | { kind: 'ghost' }
 
-/** The furthest a "N aur = naya record" nudge reaches: a little more, never a grind. */
+/** The furthest a "N aur = purane tu se aage" nudge reaches: a little more, never a grind. */
 export const NUDGE_MAX = { reps: 2, sec: 5 } as const
 
 export function liveHint(
