@@ -337,7 +337,7 @@ const PR_ROW = 74
 const STAMP_H = 68
 /** The figure grows into whatever height the other blocks leave, within these bounds. */
 export const FIG_MIN = 420
-export const FIG_MAX = 640
+export const FIG_MAX = 720
 
 export interface StoryLayout {
   width: number

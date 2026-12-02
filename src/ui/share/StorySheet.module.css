@@ -8,7 +8,7 @@
 /* The preview keeps the card's 9:16 shape and fits the sheet on a short phone. */
 .frame {
   position: relative;
-  height: min(52dvh, 460px);
+  height: min(46dvh, 440px);
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -32,7 +32,7 @@
 
 .status {
   color: var(--text-3);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-label);
   text-align: center;
   min-height: 1.5em;
 }

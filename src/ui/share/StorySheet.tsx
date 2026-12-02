@@ -98,7 +98,7 @@ export function StorySheet({ input, at, description, onClose, env }: StorySheetP
             ? 'Card ban raha hai…'
             : state.kind === 'failed'
               ? `Card nahi ban paaya (${state.why}). Band karke dobara try karo.`
-              : '1080 × 1920 PNG. Phone pe hi bana, kahin upload nahi hua.'}
+              : '1080 × 1920 PNG · phone pe hi bana, kahin upload nahi'}
         </p>
         <div className={styles.actions}>
           {shareable || file === null ? (

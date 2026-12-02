@@ -91,7 +91,17 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
         />
       </Screen>
     )
-  return <Credits data={data} review={review} line={line} weekJustKept={weekJustKept} />
+  // Keyed: a route change can reuse this Summary for another session or mode, and the reveal's
+  // timeline and state belong to one showing of one session.
+  return (
+    <Credits
+      key={`${id}|${String(review)}`}
+      data={data}
+      review={review}
+      line={line}
+      weekJustKept={weekJustKept}
+    />
+  )
 }
 
 interface Stat {
