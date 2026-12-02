@@ -13,7 +13,6 @@ import type { RegionId } from '../../../core/types.ts'
 import { formatWeight, toDisplayWeight, type Units } from '../../../core/units.ts'
 import { db, type SessionRow, type SetRow } from '../../../db/db.ts'
 import { priorWorkSets } from '../../../db/repo.ts'
-import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { haptic } from '../../../platform/haptics.ts'
 import { useReducedMotion } from '../../../platform/motion.ts'
 import { Button } from '../../../ui/components/Button.tsx'
@@ -221,9 +220,20 @@ function Credits({
       setPlaying(false)
     }
     // A touch's click is aimed when the finger lifts, after this pointerdown has already shown
-    // the buttons: without the guard, a tap meant to skip could press one it never saw.
+    // the buttons: without this, a tap meant to skip could press one it never saw. The tap's own
+    // click is swallowed (keyboard clicks, detail 0, never are). Local rather than the app-wide
+    // ghost guard, whose import would reshuffle the shared chunks of the first download.
     const skipByTap = () => {
-      armGhostGuard(SKIP_TAP_GUARD_MS)
+      const swallow = (e: MouseEvent) => {
+        if (e.detail === 0) return
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        window.removeEventListener('click', swallow, true)
+      }
+      window.addEventListener('click', swallow, true)
+      setTimeout(() => {
+        window.removeEventListener('click', swallow, true)
+      }, SKIP_TAP_GUARD_MS)
       skip()
     }
     const onFocus = (e: FocusEvent) => {
