@@ -1,0 +1,1292 @@
+[
+  {
+    "id": "atta",
+    "src": "cofid:11-895",
+    "desc": "Flour, chapati, brown",
+    "energyFrom": "KCALS",
+    "water": 11.2,
+    "reference": "LGC, Nutrient survey of flours and grains, 2005",
+    "note": "CoFID chapati flour (LGC 2005) is closer to Indian chakki atta than US hard whole wheat (R1 §1.4). Flour density 0.55 g/ml: USDA SR 168893 whole-wheat flour, 1 cup = 120 g (120 ÷ 236.6 = 0.51) rounded up for the finer, packed atta; to be kitchen-weighed."
+  },
+  {
+    "id": "maida",
+    "src": "sr:169761",
+    "desc": "Wheat flour, white, all-purpose, unenriched",
+    "energyFrom": "1008",
+    "water": 11.92
+  },
+  {
+    "id": "chawal",
+    "src": "sr:169756",
+    "desc": "Rice, white, long-grain, regular, raw, unenriched",
+    "energyFrom": "1008",
+    "water": 11.62,
+    "note": "No basmati row exists in SR, Foundation or FNDDS; long-grain unenriched white rice stands for all white rice."
+  },
+  {
+    "id": "brown-rice",
+    "src": "sr:169703",
+    "desc": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+    "energyFrom": "1008",
+    "water": 11.8
+  },
+  {
+    "id": "poha",
+    "src": "sr:169758",
+    "desc": "Rice, white, long-grain, parboiled, unenriched, dry",
+    "energyFrom": "1008",
+    "water": 9.86,
+    "proxy": "No poha row in USDA or CoFID (SR \"poha\" is a groundcherry). Poha is parboiled, flattened rice, so parboiled unenriched rice stands in for its macros; its iron is not comparable.",
+    "note": "Density 0.42 g/ml: our estimate for loose medium poha; to be kitchen-weighed."
+  },
+  {
+    "id": "murmura",
+    "src": "sr:169756",
+    "desc": "Rice, white, long-grain, regular, raw, unenriched",
+    "energyFrom": "1008",
+    "water": 11.62,
+    "proxy": "No unfortified puffed-rice row (the US ready-to-eat ones are fortified). Puffing only removes water, so raw white rice stands in for its macros per gram.",
+    "note": "Density 0.07 g/ml: our estimate (a katori of murmura weighs about 14 g); to be kitchen-weighed."
+  },
+  {
+    "id": "suji",
+    "src": "sr:168933",
+    "desc": "Semolina, unenriched",
+    "energyFrom": "1008",
+    "water": 12.67,
+    "note": "Density 0.7 g/ml: our estimate for dry semolina; SR gives no cup weight."
+  },
+  {
+    "id": "besan",
+    "src": "sr:174288",
+    "desc": "Chickpea flour (besan)",
+    "energyFrom": "1008",
+    "water": 10.28
+  },
+  {
+    "id": "rice-flour",
+    "src": "sr:169714",
+    "desc": "Rice flour, white, unenriched",
+    "energyFrom": "1008",
+    "water": 11.89
+  },
+  {
+    "id": "makki-atta",
+    "src": "sr:169697",
+    "desc": "Cornmeal, whole-grain, yellow",
+    "energyFrom": "1008",
+    "water": 10.26
+  },
+  {
+    "id": "bajra",
+    "src": "sr:169702",
+    "desc": "Millet, raw",
+    "energyFrom": "1008",
+    "water": 8.67,
+    "note": "USDA \"Millet\" is proso/pearl-type millet; used for bajra and bajra atta."
+  },
+  {
+    "id": "ragi",
+    "src": "sr:169702",
+    "desc": "Millet, raw",
+    "energyFrom": "1008",
+    "water": 8.67,
+    "proxy": "No ragi row in USDA or CoFID. Millet (USDA) stands in; ragi has less protein and fat and more fibre, so treat its numbers as rough."
+  },
+  {
+    "id": "jowar",
+    "src": "sr:168943",
+    "desc": "Sorghum flour, whole-grain",
+    "energyFrom": "1008",
+    "water": 10.26
+  },
+  {
+    "id": "kuttu",
+    "src": "sr:170687",
+    "desc": "Buckwheat flour, whole-groat",
+    "energyFrom": "1008",
+    "water": 11.15
+  },
+  {
+    "id": "rajgira",
+    "src": "sr:170682",
+    "desc": "Amaranth grain, uncooked",
+    "energyFrom": "1008",
+    "water": 11.29
+  },
+  {
+    "id": "samak",
+    "src": "sr:169702",
+    "desc": "Millet, raw",
+    "energyFrom": "1008",
+    "water": 8.67,
+    "proxy": "No barnyard-millet row in USDA or CoFID; USDA millet stands in."
+  },
+  {
+    "id": "sabudana",
+    "src": "sr:169717",
+    "desc": "Tapioca, pearl, dry",
+    "energyFrom": "1008",
+    "water": 10.99,
+    "note": "Tapioca is a root starch, so a strict Jain kitchen avoids it."
+  },
+  {
+    "id": "oats",
+    "src": "sr:173904",
+    "desc": "Cereals, oats, regular and quick, not fortified, dry",
+    "energyFrom": "1008",
+    "water": 10.84
+  },
+  { "id": "daliya", "src": "sr:170688", "desc": "Bulgur, dry", "energyFrom": "1008", "water": 9 },
+  {
+    "id": "sevai",
+    "src": "sr:168927",
+    "desc": "Pasta, dry, unenriched",
+    "energyFrom": "1008",
+    "water": 9.9,
+    "note": "Wheat vermicelli = dry unenriched pasta; density 0.35 g/ml is our estimate for broken sevai."
+  },
+  {
+    "id": "bread",
+    "src": "sr:174924",
+    "desc": "Bread, white, commercially prepared (includes soft bread crumbs)",
+    "energyFrom": "1008",
+    "water": 36.42,
+    "note": "US white bread has no unenriched pair; only its macros are used. A pav of ≈40 g is our estimate."
+  },
+  {
+    "id": "brown-bread",
+    "src": "sr:172688",
+    "desc": "Bread, whole-wheat, commercially prepared",
+    "energyFrom": "1008",
+    "water": 39.01
+  },
+  {
+    "id": "instant-noodles",
+    "src": "sr:171177",
+    "desc": "Soup, ramen noodle, any flavor, dry",
+    "energyFrom": "1008",
+    "water": 6.52,
+    "note": "Generic fried instant noodles with seasoning; no brand. 70 g is a common single pack. The seasoning usually carries onion and garlic, so it is not tagged Jain."
+  },
+  {
+    "id": "cornflakes",
+    "src": "sr:168929",
+    "desc": "Cornmeal, degermed, unenriched, yellow",
+    "energyFrom": "1008",
+    "water": 11.18,
+    "proxy": "US corn flakes rows are all fortified; degermed unenriched cornmeal stands in for the macros (flakes add a little sugar)."
+  },
+  {
+    "id": "biscuit-marie",
+    "src": "sr:171867",
+    "desc": "Cookies, Marie biscuit",
+    "energyFrom": "1008",
+    "water": 9.79
+  },
+  {
+    "id": "popcorn",
+    "src": "sr:167959",
+    "desc": "Snacks, popcorn, air-popped",
+    "energyFrom": "1008",
+    "water": 3.32
+  },
+  {
+    "id": "toor-dal",
+    "src": "cofid:13-104",
+    "desc": "Beans, pigeon peas, dahl, dried, raw",
+    "energyFrom": "KCALS",
+    "water": 10,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:174284",
+    "note": "CoFID split dal (the dehulled form Indians cook), not USDA whole pigeon peas (R1 §1.4). CoFID gives no fibre for it; the fibre of USDA split red lentils (another dehulled dal, AOAC) is imputed. Density 0.8 g/ml from USDA lentils, 1 cup = 192 g."
+  },
+  {
+    "id": "moong-dal",
+    "src": "cofid:13-098",
+    "desc": "Beans, mung, dahl, dried, raw",
+    "energyFrom": "KCALS",
+    "water": 11,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:174284",
+    "note": "CoFID split mung dahl; fibre imputed as for toor dal."
+  },
+  {
+    "id": "moong-whole",
+    "src": "sr:174256",
+    "desc": "Mung beans, mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 9.05
+  },
+  {
+    "id": "moong-sprouts",
+    "src": "sr:169957",
+    "desc": "Mung beans, mature seeds, sprouted, raw",
+    "energyFrom": "1008",
+    "water": 90.4
+  },
+  {
+    "id": "masoor-dal",
+    "src": "sr:174284",
+    "desc": "Lentils, pink or red, raw",
+    "energyFrom": "1008",
+    "water": 7.82
+  },
+  {
+    "id": "masoor-whole",
+    "src": "sr:172420",
+    "desc": "Lentils, raw",
+    "energyFrom": "1008",
+    "water": 8.26
+  },
+  {
+    "id": "urad-dal",
+    "src": "cofid:13-060",
+    "desc": "Black gram, duhli urad dahl, split, dried, raw",
+    "energyFrom": "KCALS",
+    "water": 11.5,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:174284",
+    "note": "CoFID dehulled split urad; fibre imputed as for toor dal."
+  },
+  {
+    "id": "urad-whole",
+    "src": "sr:174259",
+    "desc": "Mungo beans, mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 10.8
+  },
+  {
+    "id": "chana-dal",
+    "src": "cofid:13-076",
+    "desc": "Beans, chick peas, Kabuli, split, dried, raw",
+    "energyFrom": "KCALS",
+    "water": 12.2,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:174284",
+    "note": "No desi (bengal gram) split row in USDA or CoFID; CoFID split chickpea is the closest analysed split form. Fibre imputed as for toor dal."
+  },
+  {
+    "id": "kabuli-chana",
+    "src": "sr:173756",
+    "desc": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 7.68
+  },
+  {
+    "id": "kala-chana",
+    "src": "sr:173756",
+    "desc": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 7.68,
+    "proxy": "USDA has one chickpea row (it names bengal gram too); desi chana has more fibre than kabuli."
+  },
+  {
+    "id": "rajma",
+    "src": "sr:173744",
+    "desc": "Beans, kidney, red, mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 11.75
+  },
+  {
+    "id": "lobia",
+    "src": "sr:173758",
+    "desc": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 11.95
+  },
+  {
+    "id": "moth",
+    "src": "sr:172425",
+    "desc": "Mothbeans, mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 9.68,
+    "fibreFrom": "sr:173758",
+    "note": "SR has no fibre for moth beans; the fibre of cowpeas (lobia), a close Vigna relative, is imputed."
+  },
+  {
+    "id": "soybean",
+    "src": "sr:174270",
+    "desc": "Soybeans, mature seeds, raw",
+    "energyFrom": "1008",
+    "water": 8.54
+  },
+  {
+    "id": "soya-chunks",
+    "src": "fn:2707451",
+    "desc": "Textured vegetable protein, dry",
+    "energyFrom": "1008",
+    "water": 6.24,
+    "note": "FNDDS textured vegetable protein (built from defatted soy flour) is the one generic row; a brand label is better (R1 §1.4). Density 0.2 g/ml is our estimate for dry chunks."
+  },
+  {
+    "id": "tofu",
+    "src": "sr:172475",
+    "desc": "Tofu, raw, firm, prepared with calcium sulfate",
+    "energyFrom": "1008",
+    "water": 69.83
+  },
+  {
+    "id": "peanuts",
+    "src": "sr:172430",
+    "desc": "Peanuts, all types, raw",
+    "energyFrom": "1008",
+    "water": 6.5
+  },
+  {
+    "id": "peanut-butter",
+    "src": "sr:172470",
+    "desc": "Peanut butter, smooth style, without salt",
+    "energyFrom": "1008",
+    "water": 1.23
+  },
+  {
+    "id": "milk-whole",
+    "src": "sr:172217",
+    "desc": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+    "energyFrom": "1008",
+    "water": 88.13
+  },
+  {
+    "id": "milk-skim",
+    "src": "sr:173432",
+    "desc": "Milk, nonfat, fluid, without added vitamin A and vitamin D (fat free or skim)",
+    "energyFrom": "1008",
+    "water": 90.84
+  },
+  {
+    "id": "milk-buffalo",
+    "src": "sr:171280",
+    "desc": "Milk, indian buffalo, fluid",
+    "energyFrom": "1008",
+    "water": 83.39
+  },
+  {
+    "id": "milk-powder",
+    "src": "sr:170877",
+    "desc": "Milk, dry, nonfat, regular, without added vitamin A and vitamin D",
+    "energyFrom": "1008",
+    "water": 3.16
+  },
+  {
+    "id": "dahi",
+    "src": "sr:171284",
+    "desc": "Yogurt, plain, whole milk",
+    "energyFrom": "1008",
+    "water": 87.9
+  },
+  {
+    "id": "dahi-lowfat",
+    "src": "sr:170886",
+    "desc": "Yogurt, plain, low fat",
+    "energyFrom": "1008",
+    "water": 85.07
+  },
+  {
+    "id": "greek-yogurt",
+    "src": "ff:330137",
+    "desc": "Yogurt, Greek, plain, nonfat",
+    "energyFrom": "1008",
+    "water": 85
+  },
+  {
+    "id": "paneer",
+    "src": "cofid:12-495",
+    "desc": "Cheese, Paneer",
+    "energyFrom": "KCALS",
+    "water": 46.8,
+    "reference": "LGC, Nutrient analysis of cheese, 1999",
+    "note": "CoFID (LGC analysis 1999): P 26 g, C 0.9 g. Not FNDDS paneer, which is a US recipe calculation that keeps the lactose (R1 §1.4)."
+  },
+  {
+    "id": "ghee",
+    "src": "cofid:17-640",
+    "desc": "Ghee, butter",
+    "energyFrom": "KCALS",
+    "water": 0.4,
+    "reference": "University of Leeds, Nutritional analysis of commonly consumed South Asian foods in the UK, 2007",
+    "note": "CoFID (Leeds 2007 analysis of South Asian foods). tsp/tbsp weights from FNDDS ghee, 1 tbsp = 14 g (R1 §5.7)."
+  },
+  {
+    "id": "butter",
+    "src": "sr:173410",
+    "desc": "Butter, salted",
+    "energyFrom": "1008",
+    "water": 16.17
+  },
+  {
+    "id": "cream",
+    "src": "sr:170857",
+    "desc": "Cream, fluid, light (coffee cream or table cream)",
+    "energyFrom": "1008",
+    "water": 73.75,
+    "note": "Light cream (≈19% fat) is close to Indian packaged fresh cream (≈25%) and home malai."
+  },
+  {
+    "id": "cheese",
+    "src": "sr:171290",
+    "desc": "Cheese, pasteurized process, American, without added vitamin D",
+    "energyFrom": "1008",
+    "water": 39.61
+  },
+  {
+    "id": "condensed-milk",
+    "src": "sr:171275",
+    "desc": "Milk, canned, condensed, sweetened",
+    "energyFrom": "1008",
+    "water": 27.16
+  },
+  {
+    "id": "whey-powder",
+    "src": "sr:173180",
+    "desc": "Beverages, Protein powder whey based",
+    "energyFrom": "1008",
+    "water": 3.44,
+    "proxy": "A generic whey row, no brand. Labels vary: a 30 g scoop typically carries 20–27 g protein. \"Packet se\" with your own label is better."
+  },
+  {
+    "id": "egg",
+    "src": "ff:748967",
+    "desc": "Eggs, Grade A, Large, egg whole",
+    "energyFrom": "1008",
+    "water": 75.8,
+    "note": "Foundation Foods analysis (USDA, Atwater general energy). 50 g = one large egg without shell (USDA SR 171287 portion \"large\")."
+  },
+  {
+    "id": "egg-white",
+    "src": "ff:747997",
+    "desc": "Eggs, Grade A, Large, egg white",
+    "energyFrom": "1008",
+    "water": 86.3,
+    "note": "One large egg white ≈ 33 g (USDA SR 172183 portion \"large\")."
+  },
+  {
+    "id": "egg-yolk",
+    "src": "ff:748236",
+    "desc": "Eggs, Grade A, Large, egg yolk",
+    "energyFrom": "1008",
+    "water": 52.1
+  },
+  {
+    "id": "chicken-breast",
+    "src": "sr:171077",
+    "desc": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+    "energyFrom": "1008",
+    "water": 73.9
+  },
+  {
+    "id": "chicken",
+    "src": "sr:171052",
+    "desc": "Chicken, broilers or fryers, meat only, raw",
+    "energyFrom": "1008",
+    "water": 75.46,
+    "note": "Meat only, skinless, mixed parts: what is eaten from a curry cut. Weights are without bone."
+  },
+  {
+    "id": "mutton",
+    "src": "sr:175303",
+    "desc": "Game meat, goat, raw",
+    "energyFrom": "1008",
+    "water": 75.84,
+    "note": "In India \"mutton\" is usually goat; USDA goat is lean, so fatty cuts will be higher."
+  },
+  {
+    "id": "fish-rohu",
+    "src": "sr:171952",
+    "desc": "Fish, carp, raw",
+    "energyFrom": "1008",
+    "water": 76.31,
+    "note": "Rohu and katla are carps; USDA carp is the analysed carp row. (CoFID rohu/katla cite NIN and are excluded.) A curry piece of ≈75 g edible is our estimate."
+  },
+  {
+    "id": "fish-pomfret",
+    "src": "sr:173682",
+    "desc": "Fish, pompano, florida, raw",
+    "energyFrom": "1008",
+    "water": 71.12,
+    "proxy": "No pomfret row (CoFID pomfret cites NIN and is excluded). Pompano, a similar flat oily fish, stands in."
+  },
+  {
+    "id": "fish-surmai",
+    "src": "sr:175122",
+    "desc": "Fish, mackerel, king, raw",
+    "energyFrom": "1008",
+    "water": 75.85
+  },
+  {
+    "id": "fish-bangda",
+    "src": "sr:173672",
+    "desc": "Fish, mackerel, Pacific and jack, mixed species, raw",
+    "energyFrom": "1008",
+    "water": 70.15
+  },
+  {
+    "id": "fish-basa",
+    "src": "sr:175165",
+    "desc": "Fish, catfish, channel, farmed, raw",
+    "energyFrom": "1008",
+    "water": 79.06,
+    "proxy": "Basa is a Pangasius catfish; USDA farmed channel catfish stands in."
+  },
+  {
+    "id": "fish-tilapia",
+    "src": "sr:175176",
+    "desc": "Fish, tilapia, raw",
+    "energyFrom": "1008",
+    "water": 78.08
+  },
+  {
+    "id": "prawns",
+    "src": "sr:175179",
+    "desc": "Crustaceans, shrimp, raw",
+    "energyFrom": "1008",
+    "water": 78.45
+  },
+  {
+    "id": "tuna",
+    "src": "sr:171986",
+    "desc": "Fish, tuna, light, canned in water, without salt, drained solids",
+    "energyFrom": "1008",
+    "water": 75.21
+  },
+  {
+    "id": "onion",
+    "src": "sr:170000",
+    "desc": "Onions, raw",
+    "energyFrom": "1008",
+    "water": 89.11
+  },
+  {
+    "id": "tomato",
+    "src": "sr:170457",
+    "desc": "Tomatoes, red, ripe, raw, year round average",
+    "energyFrom": "1008",
+    "water": 94.52
+  },
+  {
+    "id": "potato",
+    "src": "sr:170026",
+    "desc": "Potatoes, flesh and skin, raw",
+    "energyFrom": "1008",
+    "water": 79.25,
+    "note": "A medium Indian aloo ≈ 150 g (our estimate; the USDA \"medium\" is a 213 g US potato)."
+  },
+  {
+    "id": "sweet-potato",
+    "src": "sr:168482",
+    "desc": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)",
+    "energyFrom": "1008",
+    "water": 77.28
+  },
+  { "id": "arbi", "src": "sr:169308", "desc": "Taro, raw", "energyFrom": "1008", "water": 70.64 },
+  {
+    "id": "kaccha-kela",
+    "src": "sr:168215",
+    "desc": "Plantains, green, raw",
+    "energyFrom": "1008",
+    "water": 61.1
+  },
+  {
+    "id": "peas",
+    "src": "sr:170419",
+    "desc": "Peas, green, raw",
+    "energyFrom": "1008",
+    "water": 78.86
+  },
+  {
+    "id": "cauliflower",
+    "src": "sr:169986",
+    "desc": "Cauliflower, raw",
+    "energyFrom": "1008",
+    "water": 92.07
+  },
+  {
+    "id": "cabbage",
+    "src": "sr:169975",
+    "desc": "Cabbage, raw",
+    "energyFrom": "1008",
+    "water": 92.18
+  },
+  {
+    "id": "spinach",
+    "src": "sr:168462",
+    "desc": "Spinach, raw",
+    "energyFrom": "1008",
+    "water": 91.4
+  },
+  {
+    "id": "methi",
+    "src": "cofid:13-243",
+    "desc": "Fenugreek leaves, raw",
+    "energyFrom": "KCALS",
+    "water": 87.6,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:168462",
+    "note": "CoFID has no fibre for it; spinach fibre (a similar leaf) is imputed. Density 0.15 g/ml: our estimate for loosely packed leaves."
+  },
+  {
+    "id": "sarson",
+    "src": "sr:169256",
+    "desc": "Mustard greens, raw",
+    "energyFrom": "1008",
+    "water": 90.7
+  },
+  {
+    "id": "chaulai",
+    "src": "sr:168385",
+    "desc": "Amaranth leaves, raw",
+    "energyFrom": "1008",
+    "water": 91.69,
+    "fibreFrom": "sr:168462",
+    "note": "SR has no fibre for amaranth leaves; spinach fibre is imputed."
+  },
+  { "id": "okra", "src": "sr:169260", "desc": "Okra, raw", "energyFrom": "1008", "water": 89.58 },
+  {
+    "id": "brinjal",
+    "src": "sr:169228",
+    "desc": "Eggplant, raw",
+    "energyFrom": "1008",
+    "water": 92.3,
+    "note": "Some Jain households also avoid brinjal (many seeds); the brief defines Jain by roots, onion and garlic only."
+  },
+  {
+    "id": "lauki",
+    "src": "sr:169232",
+    "desc": "Gourd, white-flowered (calabash), raw",
+    "energyFrom": "1008",
+    "water": 95.54
+  },
+  {
+    "id": "turai",
+    "src": "sr:168414",
+    "desc": "Gourd, dishcloth (towelgourd), raw",
+    "energyFrom": "1008",
+    "water": 93.85
+  },
+  {
+    "id": "karela",
+    "src": "sr:168393",
+    "desc": "Balsam-pear (bitter gourd), pods, raw",
+    "energyFrom": "1008",
+    "water": 94.03
+  },
+  {
+    "id": "tinda",
+    "src": "cofid:13-256",
+    "desc": "Gourd, tinda, raw",
+    "energyFrom": "KCALS",
+    "water": 93.5,
+    "reference": "Vegetables, Herbs and Spices Supplement, 1991",
+    "fibreFrom": "sr:169232",
+    "note": "CoFID tinda; fibre imputed from USDA bottle gourd. Density 0.55 g/ml: our estimate for chopped gourd."
+  },
+  {
+    "id": "pumpkin",
+    "src": "sr:168448",
+    "desc": "Pumpkin, raw",
+    "energyFrom": "1008",
+    "water": 91.6
+  },
+  {
+    "id": "carrot",
+    "src": "sr:170393",
+    "desc": "Carrots, raw",
+    "energyFrom": "1008",
+    "water": 88.29
+  },
+  {
+    "id": "beetroot",
+    "src": "sr:169145",
+    "desc": "Beets, raw",
+    "energyFrom": "1008",
+    "water": 87.58
+  },
+  {
+    "id": "mooli",
+    "src": "sr:168451",
+    "desc": "Radishes, oriental, raw",
+    "energyFrom": "1008",
+    "water": 94.62
+  },
+  {
+    "id": "capsicum",
+    "src": "sr:170427",
+    "desc": "Peppers, sweet, green, raw",
+    "energyFrom": "1008",
+    "water": 93.89
+  },
+  {
+    "id": "beans",
+    "src": "sr:169961",
+    "desc": "Beans, snap, green, raw",
+    "energyFrom": "1008",
+    "water": 90.32
+  },
+  {
+    "id": "cucumber",
+    "src": "sr:168409",
+    "desc": "Cucumber, with peel, raw",
+    "energyFrom": "1008",
+    "water": 95.23
+  },
+  {
+    "id": "mushroom",
+    "src": "sr:169251",
+    "desc": "Mushrooms, white, raw",
+    "energyFrom": "1008",
+    "water": 92.45
+  },
+  {
+    "id": "corn",
+    "src": "sr:169998",
+    "desc": "Corn, sweet, yellow, raw",
+    "energyFrom": "1008",
+    "water": 76.05
+  },
+  {
+    "id": "drumstick",
+    "src": "sr:170483",
+    "desc": "Drumstick pods, raw",
+    "energyFrom": "1008",
+    "water": 88.2
+  },
+  {
+    "id": "jackfruit",
+    "src": "sr:174687",
+    "desc": "Jackfruit, raw",
+    "energyFrom": "1008",
+    "water": 73.46
+  },
+  {
+    "id": "colocasia-leaves",
+    "src": "sr:168487",
+    "desc": "Taro leaves, raw",
+    "energyFrom": "1008",
+    "water": 85.66
+  },
+  {
+    "id": "lettuce",
+    "src": "sr:169248",
+    "desc": "Lettuce, iceberg (includes crisphead types), raw",
+    "energyFrom": "1008",
+    "water": 95.64
+  },
+  {
+    "id": "green-chilli",
+    "src": "sr:170497",
+    "desc": "Peppers, hot chili, green, raw",
+    "energyFrom": "1008",
+    "water": 87.74
+  },
+  {
+    "id": "ginger",
+    "src": "sr:169231",
+    "desc": "Ginger root, raw",
+    "energyFrom": "1008",
+    "water": 78.89
+  },
+  {
+    "id": "garlic",
+    "src": "sr:169230",
+    "desc": "Garlic, raw",
+    "energyFrom": "1008",
+    "water": 58.58
+  },
+  {
+    "id": "coriander-leaves",
+    "src": "sr:169997",
+    "desc": "Coriander (cilantro) leaves, raw",
+    "energyFrom": "1008",
+    "water": 92.21
+  },
+  {
+    "id": "mint",
+    "src": "sr:173474",
+    "desc": "Peppermint, fresh",
+    "energyFrom": "1008",
+    "water": 78.65
+  },
+  {
+    "id": "lemon",
+    "src": "sr:167747",
+    "desc": "Lemon juice, raw",
+    "energyFrom": "1008",
+    "water": 92.31
+  },
+  {
+    "id": "tamarind",
+    "src": "sr:167763",
+    "desc": "Tamarinds, raw",
+    "energyFrom": "1008",
+    "water": 31.4
+  },
+  {
+    "id": "coconut",
+    "src": "sr:170169",
+    "desc": "Nuts, coconut meat, raw",
+    "energyFrom": "1008",
+    "water": 46.99
+  },
+  {
+    "id": "coconut-dry",
+    "src": "sr:170170",
+    "desc": "Nuts, coconut meat, dried (desiccated), not sweetened",
+    "energyFrom": "1008",
+    "water": 3,
+    "note": "Density 0.35 g/ml: our estimate for loose desiccated coconut (USDA gives only an ounce)."
+  },
+  {
+    "id": "coconut-milk",
+    "src": "sr:170172",
+    "desc": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+    "energyFrom": "1008",
+    "water": 67.62
+  },
+  {
+    "id": "banana",
+    "src": "sr:173944",
+    "desc": "Bananas, raw",
+    "energyFrom": "1008",
+    "water": 74.91
+  },
+  {
+    "id": "apple",
+    "src": "sr:171688",
+    "desc": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+    "energyFrom": "1008",
+    "water": 85.56
+  },
+  {
+    "id": "mango",
+    "src": "sr:169910",
+    "desc": "Mangos, raw",
+    "energyFrom": "1008",
+    "water": 83.46
+  },
+  {
+    "id": "papaya",
+    "src": "sr:169926",
+    "desc": "Papayas, raw",
+    "energyFrom": "1008",
+    "water": 88.06
+  },
+  {
+    "id": "guava",
+    "src": "sr:173044",
+    "desc": "Guavas, common, raw",
+    "energyFrom": "1008",
+    "water": 80.8
+  },
+  {
+    "id": "orange",
+    "src": "sr:169097",
+    "desc": "Oranges, raw, all commercial varieties",
+    "energyFrom": "1008",
+    "water": 86.75,
+    "note": "Mosambi is searched here too: its macros are close to orange."
+  },
+  {
+    "id": "grapes",
+    "src": "sr:174683",
+    "desc": "Grapes, red or green (European type, such as Thompson seedless), raw",
+    "energyFrom": "1008",
+    "water": 80.54
+  },
+  {
+    "id": "watermelon",
+    "src": "sr:167765",
+    "desc": "Watermelon, raw",
+    "energyFrom": "1008",
+    "water": 91.45
+  },
+  {
+    "id": "pomegranate",
+    "src": "sr:169134",
+    "desc": "Pomegranates, raw",
+    "energyFrom": "1008",
+    "water": 77.93
+  },
+  {
+    "id": "chikoo",
+    "src": "sr:167759",
+    "desc": "Sapodilla, raw",
+    "energyFrom": "1008",
+    "water": 78
+  },
+  {
+    "id": "pineapple",
+    "src": "sr:169124",
+    "desc": "Pineapple, raw, all varieties",
+    "energyFrom": "1008",
+    "water": 86
+  },
+  {
+    "id": "muskmelon",
+    "src": "sr:169092",
+    "desc": "Melons, cantaloupe, raw",
+    "energyFrom": "1008",
+    "water": 90.15
+  },
+  { "id": "pear", "src": "sr:169118", "desc": "Pears, raw", "energyFrom": "1008", "water": 83.96 },
+  {
+    "id": "litchi",
+    "src": "sr:169086",
+    "desc": "Litchis, raw",
+    "energyFrom": "1008",
+    "water": 81.76
+  },
+  {
+    "id": "jamun",
+    "src": "sr:168150",
+    "desc": "Java-plum, (jambolan), raw",
+    "energyFrom": "1008",
+    "water": 83.13,
+    "fibreFrom": "sr:169949",
+    "note": "SR has no fibre for jamun; plum fibre is imputed."
+  },
+  {
+    "id": "sitaphal",
+    "src": "sr:168175",
+    "desc": "Sugar-apples, (sweetsop), raw",
+    "energyFrom": "1008",
+    "water": 73.23
+  },
+  {
+    "id": "kiwi",
+    "src": "sr:168153",
+    "desc": "Kiwifruit, green, raw",
+    "energyFrom": "1008",
+    "water": 83.07
+  },
+  {
+    "id": "strawberry",
+    "src": "sr:167762",
+    "desc": "Strawberries, raw",
+    "energyFrom": "1008",
+    "water": 90.95
+  },
+  { "id": "plum", "src": "sr:169949", "desc": "Plums, raw", "energyFrom": "1008", "water": 87.23 },
+  {
+    "id": "peach",
+    "src": "sr:169928",
+    "desc": "Peaches, yellow, raw",
+    "energyFrom": "1008",
+    "water": 88.87
+  },
+  {
+    "id": "orange-juice",
+    "src": "sr:169098",
+    "desc": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+    "energyFrom": "1008",
+    "water": 88.3,
+    "note": "Fresh-squeezed, no added sugar; mosambi juice is searched here too."
+  },
+  {
+    "id": "coconut-water",
+    "src": "sr:170174",
+    "desc": "Nuts, coconut water (liquid from coconuts)",
+    "energyFrom": "1008",
+    "water": 94.99
+  },
+  {
+    "id": "dates",
+    "src": "sr:171726",
+    "desc": "Dates, deglet noor",
+    "energyFrom": "1008",
+    "water": 20.53
+  },
+  {
+    "id": "raisins",
+    "src": "sr:168165",
+    "desc": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",
+    "energyFrom": "1008",
+    "water": 15.46
+  },
+  {
+    "id": "anjeer",
+    "src": "sr:174665",
+    "desc": "Figs, dried, uncooked",
+    "energyFrom": "1008",
+    "water": 30.05
+  },
+  {
+    "id": "almonds",
+    "src": "sr:170567",
+    "desc": "Nuts, almonds",
+    "energyFrom": "1008",
+    "water": 4.41,
+    "note": "One almond ≈ 1.2 g (USDA: 1 oz = 23 whole kernels)."
+  },
+  {
+    "id": "cashews",
+    "src": "sr:170162",
+    "desc": "Nuts, cashew nuts, raw",
+    "energyFrom": "1008",
+    "water": 5.2,
+    "note": "One cashew ≈ 1.6 g (USDA: 1 oz = 18 kernels)."
+  },
+  {
+    "id": "walnuts",
+    "src": "sr:170187",
+    "desc": "Nuts, walnuts, english",
+    "energyFrom": "1008",
+    "water": 4.07
+  },
+  {
+    "id": "pistachios",
+    "src": "sr:170184",
+    "desc": "Nuts, pistachio nuts, raw",
+    "energyFrom": "1008",
+    "water": 4.37
+  },
+  {
+    "id": "makhana",
+    "src": "sr:170149",
+    "desc": "Seeds, lotus seeds, dried",
+    "energyFrom": "1008",
+    "water": 14.16,
+    "fibreFrom": "sr:173756",
+    "proxy": "No makhana (Euryale ferox) row in USDA or CoFID. Dried lotus seed, a water-lily relative sold under the same name, stands in; its protein may read high, so a packet label is better.",
+    "note": "Fibre: SR has none for lotus seed; chickpea fibre is imputed as a conservative seed value. Density 0.07 g/ml: a katori of puffed makhana ≈ 14 g (our estimate)."
+  },
+  {
+    "id": "sesame",
+    "src": "sr:170150",
+    "desc": "Seeds, sesame seeds, whole, dried",
+    "energyFrom": "1008",
+    "water": 4.69
+  },
+  {
+    "id": "flaxseed",
+    "src": "sr:169414",
+    "desc": "Seeds, flaxseed",
+    "energyFrom": "1008",
+    "water": 6.96
+  },
+  {
+    "id": "chia",
+    "src": "sr:170554",
+    "desc": "Seeds, chia seeds, dried",
+    "energyFrom": "1008",
+    "water": 5.8,
+    "note": "Sabja (basil seed) is searched here too; it is used the same way."
+  },
+  {
+    "id": "pumpkin-seeds",
+    "src": "sr:170556",
+    "desc": "Seeds, pumpkin and squash seed kernels, dried",
+    "energyFrom": "1008",
+    "water": 5.23
+  },
+  {
+    "id": "sunflower-seeds",
+    "src": "sr:170562",
+    "desc": "Seeds, sunflower seed kernels, dried",
+    "energyFrom": "1008",
+    "water": 4.73
+  },
+  {
+    "id": "mustard-oil",
+    "src": "sr:172337",
+    "desc": "Oil, mustard",
+    "energyFrom": "1008",
+    "water": 0
+  },
+  {
+    "id": "groundnut-oil",
+    "src": "sr:171410",
+    "desc": "Oil, peanut, salad or cooking",
+    "energyFrom": "1008",
+    "water": 0
+  },
+  {
+    "id": "oil",
+    "src": "sr:171025",
+    "desc": "Oil, sunflower, linoleic, (approx. 65%)",
+    "energyFrom": "1008",
+    "water": 0,
+    "note": "Every refined vegetable oil is ≈884 kcal and 100 g fat per 100 g; sunflower stands for all of them."
+  },
+  {
+    "id": "coconut-oil",
+    "src": "sr:171412",
+    "desc": "Oil, coconut",
+    "energyFrom": "1008",
+    "water": 0.03
+  },
+  {
+    "id": "sesame-oil",
+    "src": "sr:171016",
+    "desc": "Oil, sesame, salad or cooking",
+    "energyFrom": "1008",
+    "water": 0
+  },
+  {
+    "id": "olive-oil",
+    "src": "sr:171413",
+    "desc": "Oil, olive, salad or cooking",
+    "energyFrom": "1008",
+    "water": 0
+  },
+  {
+    "id": "vanaspati",
+    "src": "cofid:12-502",
+    "desc": "Ghee made from vegetable oil",
+    "energyFrom": "KCALS",
+    "water": 0,
+    "reference": "DH, Nutrient analysis of a range of processed foods with particular reference to trans fatty acids, 2011"
+  },
+  {
+    "id": "sugar",
+    "src": "sr:169655",
+    "desc": "Sugars, granulated",
+    "energyFrom": "1008",
+    "water": 0.02
+  },
+  {
+    "id": "jaggery",
+    "src": "sr:168833",
+    "desc": "Sugars, brown",
+    "energyFrom": "1008",
+    "water": 1.34,
+    "proxy": "No jaggery row in USDA or CoFID; brown sugar stands in for its energy and carbohydrate."
+  },
+  { "id": "honey", "src": "sr:169640", "desc": "Honey", "energyFrom": "1008", "water": 17.1 },
+  {
+    "id": "tea",
+    "src": "sr:173227",
+    "desc": "Beverages, tea, black, brewed, prepared with tap water",
+    "energyFrom": "1008",
+    "water": 99.7
+  },
+  {
+    "id": "coffee-powder",
+    "src": "sr:171893",
+    "desc": "Beverages, coffee, instant, regular, powder",
+    "energyFrom": "1008",
+    "water": 3.1
+  },
+  {
+    "id": "dark-chocolate",
+    "src": "sr:170273",
+    "desc": "Chocolate, dark, 70-85% cacao solids",
+    "energyFrom": "1008",
+    "water": 1.37,
+    "note": "Treated as dairy-containing (many bars carry milk); a vegan bar can be logged from its label."
+  },
+  {
+    "id": "ketchup",
+    "src": "sr:168556",
+    "desc": "Catsup",
+    "energyFrom": "1008",
+    "water": 68.51,
+    "note": "Commercial ketchup usually carries onion and garlic powder."
+  },
+  {
+    "id": "salt",
+    "src": "sr:173468",
+    "desc": "Salt, table",
+    "energyFrom": "1008",
+    "water": 0.2,
+    "note": "No calories or macros; it only adds weight to a recipe. Vrat cooking uses sendha namak."
+  },
+  {
+    "id": "ice-cream",
+    "src": "sr:167575",
+    "desc": "Ice creams, vanilla",
+    "energyFrom": "1008",
+    "water": 61,
+    "note": "Some ice creams use egg; this row is counted as eggless."
+  },
+  {
+    "id": "potato-chips",
+    "src": "sr:169677",
+    "desc": "Snacks, potato chips, plain, salted",
+    "energyFrom": "1008",
+    "water": 1.86
+  },
+  {
+    "id": "bhujia",
+    "src": "cofid:17-764",
+    "desc": "Bombay mix",
+    "energyFrom": "KCALS",
+    "water": 3.5,
+    "reference": "LGC, Survey on the Nutritional Composition of savoury snack and nuts, 1993; and industry data, 2013. Fatty Acid Supplement, 1998 (14-807)",
+    "note": "CoFID Bombay mix (UK analysis of the besan-sev-peanut namkeen). Brand mixes vary."
+  },
+  {
+    "id": "papad",
+    "src": "cofid:11-998",
+    "desc": "Papadums, takeaway",
+    "energyFrom": "KCALS",
+    "water": 3.9,
+    "reference": "Aspland and James, Nutrient analysis of ethnic and takeaway foods, 1997; fatty acids as Fatty Acids Supplement 17-447. Riboflavin from Cereals and Cereal Products Supplement, 1988",
+    "proxy": "The only analysed papad row is a fried takeaway papadum, so a roasted papad will be lower in fat."
+  },
+  {
+    "id": "haldi",
+    "src": "sr:172231",
+    "desc": "Spices, turmeric, ground",
+    "energyFrom": "1008",
+    "water": 12.85,
+    "note": "Dried, ground turmeric; many vrat traditions leave it out."
+  },
+  {
+    "id": "jeera",
+    "src": "sr:170923",
+    "desc": "Spices, cumin seed",
+    "energyFrom": "1008",
+    "water": 8.06
+  },
+  {
+    "id": "dhaniya-powder",
+    "src": "sr:170922",
+    "desc": "Spices, coriander seed",
+    "energyFrom": "1008",
+    "water": 8.86
+  },
+  {
+    "id": "mirch-powder",
+    "src": "sr:171329",
+    "desc": "Spices, paprika",
+    "energyFrom": "1008",
+    "water": 11.24,
+    "note": "Ground mild red chilli: paprika is the same Capsicum as Kashmiri mirch. USDA \"chili powder\" is a US blend with garlic, so it is not used."
+  },
+  {
+    "id": "kali-mirch",
+    "src": "sr:170931",
+    "desc": "Spices, pepper, black",
+    "energyFrom": "1008",
+    "water": 12.46
+  },
+  {
+    "id": "rai",
+    "src": "sr:170929",
+    "desc": "Spices, mustard seed, ground",
+    "energyFrom": "1008",
+    "water": 5.27
+  },
+  {
+    "id": "elaichi",
+    "src": "sr:170919",
+    "desc": "Spices, cardamom",
+    "energyFrom": "1008",
+    "water": 8.28
+  },
+  {
+    "id": "saunf",
+    "src": "sr:171323",
+    "desc": "Spices, fennel seed",
+    "energyFrom": "1008",
+    "water": 8.81
+  },
+  {
+    "id": "garam-masala",
+    "src": "sr:170924",
+    "desc": "Spices, curry powder",
+    "energyFrom": "1008",
+    "water": 8.8,
+    "proxy": "No garam masala row; USDA curry powder (a similar mixed ground spice) stands in. A home garam masala has no onion or garlic; check a packet blend."
+  }
+]
