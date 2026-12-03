@@ -69,6 +69,7 @@ export function RishtaHome({
           open={sheetOpen}
           rishta={history.rishta}
           badges={history.badges}
+          since={history.since}
           onClose={() => {
             setSheetOpen(false)
           }}
