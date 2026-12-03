@@ -144,6 +144,27 @@ describe('Onboarding', () => {
     expect(mark()?.dataset.beat).toBe(second) // Back drains the heart, without a beat
   })
 
+  test('the heart mark fills by area, like the Rishta heart: step 1 of 11 is a visible pool', async () => {
+    const user = userEvent.setup()
+    const { container } = renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    // How far up its box the liquid stands, read from what is drawn.
+    const standing = () => {
+      const el = container.querySelector<HTMLElement>('[data-fill] [style*="scaleY"]')
+      return Number(/scaleY\(([\d.]+)\)/.exec(el?.style.transform ?? '')?.[1])
+    }
+    // 1/11 of the area: the narrow tip fills about a quarter of the way up, not 1/11 of it.
+    const level = standing()
+    expect(level).toBeGreaterThan(0.22)
+    expect(level).toBeLessThan(0.26)
+    // Step 2 of 11 rises from there, still short of full.
+    await user.click(screen.getByRole('button', { name: 'Aage chalo' }))
+    await screen.findByRole('heading', { name: 'Umar kitni hai?' })
+    const next = standing()
+    expect(next).toBeGreaterThan(level)
+    expect(next).toBeLessThan(1)
+  })
+
   test('the health step speaks Hinglish, and every screening item is word for word', async () => {
     const user = userEvent.setup()
     renderOnboarding()

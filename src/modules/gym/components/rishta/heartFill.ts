@@ -17,11 +17,20 @@ export function shownFill(progress: number): number {
   return MIN_FILL + (1 - MIN_FILL) * p
 }
 
+/**
+ * A waterline table's y for a share of the area: `table` holds the y at 0, 10 %, … 100 % of a
+ * heart's area filled from the tip, measured from that heart's own outline. Shared by every heart
+ * that fills by area (this one, and onboarding's mark).
+ */
+export function lineAt(table: readonly number[], area: number): number {
+  const a = Math.min(1, Math.max(0, area)) * (table.length - 1)
+  const i = Math.min(table.length - 2, Math.floor(a))
+  const lo = table[i] ?? 0
+  const hi = table[i + 1] ?? lo
+  return lo + (hi - lo) * (a - i)
+}
+
 /** The waterline's y for a share of the area (interpolated from LINE). */
 export function waterline(area: number): number {
-  const a = Math.min(1, Math.max(0, area)) * 10
-  const i = Math.min(9, Math.floor(a))
-  const lo = LINE[i] ?? 92
-  const hi = LINE[i + 1] ?? 4
-  return lo + (hi - lo) * (a - i)
+  return lineAt(LINE, area)
 }

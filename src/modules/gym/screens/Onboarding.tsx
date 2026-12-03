@@ -39,6 +39,7 @@ import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { LoveLine } from '../../../ui/components/Layout.tsx'
 import { SAFETY } from '../safety.ts'
 import { cleanNickname, fitNicknameEdit } from '../../../core/text.ts'
+import { lineAt } from '../components/rishta/heartFill.ts'
 import styles from './Onboarding.module.css'
 
 /** Original screening questions (RESEARCH §A.11; PAR-Q+ cannot be used in an app). */
@@ -349,12 +350,32 @@ function MarkBars() {
 }
 
 /**
+ * The mark's waterline (y in its 64 px box) at 0, 10 %, … 100 % of its heart's area filled from
+ * the tip, measured from the clip path in Onboarding.module.css (`.heartLiquid`), the same way
+ * as the Rishta heart's table (heartFill.ts). The liquid's box runs from y 9 to y 55.
+ */
+const MARK_LINE = [55, 43, 38, 34.2, 30.8, 27.7, 24.6, 21.6, 18.5, 15.2, 10] as const
+const MARK_BOTTOM = 55
+const MARK_SPAN = 46
+
+/**
+ * How far up its box the liquid stands for a share of the heart's area. The heart fills by area,
+ * like the Rishta heart (ADR-027): the tip is narrow, so a linear height made step 1 of 11 look
+ * empty. Full lifts it clear of the lobes.
+ */
+function liquidScale(area: number): number {
+  if (area >= 1) return 1
+  return (MARK_BOTTOM - lineAt(MARK_LINE, area)) / MARK_SPAN
+}
+
+/**
  * The welcome's heart mark, pinned under the progress bar: it fills from the tip with every
  * answer (step / 11) and beats once, lub-dub, on every step forward. Decorative: the progress
  * bar says the same in words.
  */
 function HeartMark({ fill, beats }: { fill: number; beats: number }) {
   const f = Math.min(1, Math.max(0, fill))
+  const level = liquidScale(f)
   return (
     <div
       className={styles.heartMark}
@@ -368,7 +389,7 @@ function HeartMark({ fill, beats }: { fill: number; beats: number }) {
           <path d={MARK_HEART} />
         </svg>
         <span className={styles.heartLiquid}>
-          <span style={{ transform: `scaleY(${String(f)})` }} />
+          <span style={{ transform: `scaleY(${String(level)})` }} />
         </span>
         <svg className={styles.heartBars} viewBox="0 0 512 512" width="64" height="64">
           <MarkBars />

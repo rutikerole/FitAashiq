@@ -129,7 +129,8 @@
   stroke-width: 14;
   stroke-linejoin: round;
 }
-/* The liquid: the heart's own outline (icon.svg at 64 px) as a clip, filled from the tip. */
+/* The liquid: the heart's own outline (icon.svg at 64 px) as a clip, filled from the tip by area
+   (Onboarding.tsx, MARK_LINE). */
 .heartLiquid {
   position: absolute;
   inset: 0;
