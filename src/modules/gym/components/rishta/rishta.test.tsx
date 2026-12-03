@@ -79,7 +79,10 @@ describe('the Rishta meter on Home', () => {
     render(<App />)
     const m = await meter()
     expect(m.textContent).toContain('Crush')
-    expect(m.textContent).toContain('10 pyaar to Pehli Date')
+    // Drawn as "10 pyaar → Pehli Date"; read out as "10 pyaar to Pehli Date".
+    expect(m.textContent).toContain('10 pyaar →')
+    expect(m.textContent).toContain('Pehli Date')
+    expect(screen.getByRole('button', { name: /10 pyaar to Pehli Date/ })).toBe(m)
     expect(m.textContent).toContain('level 1 of 7')
     const y = screen.getByRole('link', { name: /Yaadein/ })
     expect(y.getAttribute('href')).toBe('#/yaadein')
@@ -117,7 +120,16 @@ describe('the Rishta meter on Home', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Rishta ka hisaab' })
     const row = within(sheet).getByRole('row', { name: /Hafte ka vaada poora/ })
     expect(row.textContent).toContain('1 × 25')
-    expect(row.textContent).toContain("1 week was kept on an earlier plan's lower goal.")
+    // One Hinglish line; "Kaise?" opens the engine's exact words, count included (ADR-027).
+    expect(row.textContent).toContain('Har hafta jab vaada poora hua.')
+    const how = within(row).getByText('Kaise?').closest('details')
+    expect(how?.open).toBe(false)
+    expect(how?.textContent).toContain(
+      "A past week is judged by its own plan's goal when that was lower",
+    )
+    expect(how?.textContent).toContain("1 week was kept on an earlier plan's lower goal.")
+    fireEvent.click(within(row).getByText('Kaise?'))
+    expect(how?.open).toBe(true)
   })
 })
 
@@ -322,7 +334,10 @@ describe('muscle chitthi', () => {
       { name: /Chitthi aayi hai/ },
       { timeout: 5000 },
     )
-    expect(envelope.textContent).toMatch(/Tumhari Chest|Tumhare Kandhe|Tumhare Triceps/)
+    expect(envelope.textContent).toMatch(
+      /(Tumhari Chest|Tumhare Kandhe|Tumhare Triceps) ne chitthi likhi hai/,
+    )
+    expect(envelope.textContent).toContain('Kholo')
     fireEvent.click(envelope)
     const letter = await screen.findByRole('article', { name: /Chitthi from/ })
     expect(letter.textContent).toContain('Dear Rutu,')
@@ -451,6 +466,29 @@ describe('Yaadein', () => {
     expect(wapsi?.textContent).not.toMatch(/\d\/\d/)
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(window.location.hash).toBe('#/')
+  })
+
+  test('each kind of memory wears its own gold edge', async () => {
+    await seed([])
+    window.location.hash = '#/yaadein'
+    render(<App />)
+    const left = await screen.findByRole('region', { name: 'Abhi baaki' }, { timeout: 5000 })
+    const edge = (name: string) =>
+      within(left)
+        .getByRole('heading', { name })
+        .closest('li')
+        ?.querySelector('[data-edge]')
+        ?.getAttribute('data-edge')
+    expect(edge('Pehla Pyaar')).toBe('count')
+    expect(edge('Hazaar Sets')).toBe('volume')
+    expect(edge('Pehla Record')).toBe('record')
+    expect(edge('Teen Mahine Ka Saath')).toBe('calendar')
+    expect(edge('Subah Ka Tara')).toBe('time')
+    expect(edge('Wapsi')).toBe('journey')
+    const kinds = new Set(
+      [...left.querySelectorAll('[data-edge]')].map((e) => e.getAttribute('data-edge')),
+    )
+    expect(kinds.size).toBe(6)
   })
 
   test('a brand-new user sees every badge still to come', async () => {

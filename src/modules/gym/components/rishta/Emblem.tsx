@@ -2,26 +2,93 @@ import type { ReactNode } from 'react'
 import type { BadgeId } from '../../../../core/engine/yaadein.ts'
 import styles from './Emblem.module.css'
 
-// Every emblem is drawn here, in code (V2 brief: no downloaded art). A medal (rosette, ring and
-// disc, ribbons once earned) around a glyph drawn on a 24-unit grid.
+// Every emblem is drawn here, in code (V2 brief: no downloaded art). A medal (an edge, ring and
+// disc, ribbons once earned) around a glyph drawn on a 24-unit grid. The edge says the kind of
+// memory: a scalloped rosette for showing up, a plate for what was lifted, a star burst for
+// records, a calendar tile for kept weeks, a sun's rays for the hour, a shield for the journey.
 
 const HEART = 'M12 20 4.6 12.8a4.4 4.4 0 0 1 6.3-6.2l1.1 1.1 1.1-1.1a4.4 4.4 0 0 1 6.3 6.2Z'
 const small = (x: number, y: number, s: number) =>
   `M${String(x)} ${String(y + 3 * s)}l${String(-3.2 * s)}-${String(3.1 * s)}a${String(1.9 * s)} ${String(1.9 * s)} 0 0 1 ${String(2.7 * s)}-${String(2.7 * s)}l${String(0.5 * s)} ${String(0.5 * s)} ${String(0.5 * s)}-${String(0.5 * s)}a${String(1.9 * s)} ${String(1.9 * s)} 0 0 1 ${String(2.7 * s)} ${String(2.7 * s)}Z`
 
-/** A wavy rosette edge around the medal. */
-const ROSETTE = (() => {
-  const n = 16
-  const pt = (r: number, a: number) =>
-    `${(32 + r * Math.cos(a)).toFixed(2)} ${(30 + r * Math.sin(a)).toFixed(2)}`
-  let d = `M${pt(26.5, 0)}`
-  for (let i = 0; i < n; i++) {
-    const a1 = ((i + 0.5) / n) * 2 * Math.PI
-    const a2 = ((i + 1) / n) * 2 * Math.PI
-    d += `Q${pt(31, a1)} ${pt(26.5, a2)}`
-  }
-  return `${d}Z`
-})()
+/** A point on the medal, `r` from its centre (32, 30), at angle `a` (0 = up, clockwise). */
+const pt = (r: number, a: number) =>
+  `${(32 + r * Math.sin(a)).toFixed(2)} ${(30 - r * Math.cos(a)).toFixed(2)}`
+const TAU = 2 * Math.PI
+
+/** Alternating radii around the medal: a star, a sun, an octagon. */
+const ring = (radii: readonly number[], n: number, turn = 0) =>
+  `M${Array.from({ length: n }, (_, i) => pt(radii[i % radii.length] ?? 28, ((i + turn) / n) * TAU)).join('L')}Z`
+
+type EdgeKind = 'count' | 'volume' | 'record' | 'calendar' | 'time' | 'journey'
+
+const EDGES: Record<EdgeKind, string> = {
+  // Showing up: the classic wavy rosette.
+  count: (() => {
+    const n = 16
+    let d = `M${pt(26.5, 0)}`
+    for (let i = 0; i < n; i++)
+      d += `Q${pt(31, ((i + 0.5) / n) * TAU)} ${pt(26.5, ((i + 1) / n) * TAU)}`
+    return `${d}Z`
+  })(),
+  // Kilos, sets and reps: a weight plate's rim with eight grip notches.
+  volume: (() => {
+    const n = 8
+    let d = ''
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU
+      const w = TAU / n
+      d += `${i === 0 ? 'M' : 'L'}${pt(30, a + w * 0.12)}A30 30 0 0 1 ${pt(30, a + w * 0.78)}`
+      d += `L${pt(26.2, a + w * 0.84)}A26.2 26.2 0 0 1 ${pt(26.2, a + w * 1.06)}`
+    }
+    return `${d}Z`
+  })(),
+  // Records: an eight-point star burst.
+  record: ring([32.5, 26.5], 16),
+  // Kept weeks: a calendar tile with its two binding rings.
+  calendar:
+    'M18 5h2V2.5a2.5 2.5 0 0 1 5 0V5h14V2.5a2.5 2.5 0 0 1 5 0V5h2a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12H18A12 12 0 0 1 6 43V17A12 12 0 0 1 18 5Z',
+  // The hour: a sun's fine rays.
+  time: ring([30.5, 27.2], 48),
+  // The journey (back again, legs, every muscle, rest, home): a rounded shield.
+  journey: (() => {
+    const n = 8
+    let d = ''
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) / n) * TAU
+      const c = pt(29.5, a)
+      d += `${i === 0 ? 'M' : 'L'}${pt(28.2, a - 0.12)}Q${c} ${pt(28.2, a + 0.12)}`
+    }
+    return `${d}Z`
+  })(),
+}
+
+/** Which edge each badge wears. */
+const EDGE_OF: Record<BadgeId, EdgeKind> = {
+  'pehla-pyaar': 'count',
+  'das-mulaqatein': 'count',
+  'half-century': 'count',
+  century: 'count',
+  'sau-sets': 'volume',
+  'hazaar-sets': 'volume',
+  'das-hazaar-reps': 'volume',
+  'das-tonne': 'volume',
+  'sau-tonne': 'volume',
+  'pehla-record': 'record',
+  'records-ki-baarish': 'record',
+  'vaada-nibhaya': 'calendar',
+  'mahina-saath': 'calendar',
+  'teen-mahine': 'calendar',
+  'saal-bhar': 'calendar',
+  'saat-din': 'calendar',
+  wapsi: 'journey',
+  'subah-ka-tara': 'time',
+  'raat-ka-raja': 'time',
+  'leg-day': 'journey',
+  'sir-se-pair': 'journey',
+  'deload-gyaani': 'journey',
+  'ghar-ka-pyaar': 'journey',
+}
 
 const text = (t: string, size: number, y = 15.5) => (
   <text x="12" y={y} textAnchor="middle" fontSize={size} className={styles.num}>
@@ -213,7 +280,7 @@ export function Emblem({
           <path className={styles.ribbonB} d="M39 44l7 19-5.6-3-3.8 4.6L31 47Z" />
         </g>
       ) : null}
-      <path className={styles.rosette} d={ROSETTE} />
+      <path className={styles.rosette} d={EDGES[EDGE_OF[id]]} data-edge={EDGE_OF[id]} />
       <circle className={styles.ring} cx="32" cy="30" r="23.5" />
       <circle className={styles.disc} cx="32" cy="30" r="21" />
       <ellipse
