@@ -72,6 +72,16 @@ export interface StoryInput {
 }
 
 export type Matrix = readonly [number, number, number, number, number, number]
+/**
+ * A colour, or a linear gradient (the shaadi card's gold foil). A gradient's line is in the
+ * op's own drawing space: card pixels for text and boxes, the path's units for a path.
+ */
+export type Paint =
+  | string
+  | {
+      linear: readonly [x0: number, y0: number, x1: number, y1: number]
+      stops: readonly (readonly [offset: number, color: string])[]
+    }
 export interface Rotation {
   deg: number
   cx: number
@@ -87,7 +97,7 @@ export type StoryOp =
       x: number
       y: number
       font: FontSpec
-      color: string
+      color: Paint
       align: 'left' | 'center' | 'right'
       spacing: number
       /** Outer glow (canvas shadow), for the hero lines. */
@@ -98,8 +108,8 @@ export type StoryOp =
       op: 'path'
       d: string
       m: Matrix
-      fill: string | null
-      stroke?: { color: string; width: number }
+      fill: Paint | null
+      stroke?: { color: Paint; width: number }
       shadow?: { color: string; blur: number }
       /** Tag for tests and debugging: which region (or 'body', 'mark'). */
       tag: string
@@ -111,8 +121,8 @@ export type StoryOp =
       w: number
       h: number
       r: number
-      fill: string | null
-      stroke?: { color: string; width: number }
+      fill: Paint | null
+      stroke?: { color: Paint; width: number }
       rotate?: Rotation
       tag: string
     }
@@ -237,7 +247,7 @@ const MARK_BARS: readonly (readonly [number, number, number, number, number])[] 
   [356, 208, 22, 68, 7],
 ]
 
-function mark(x: number, y: number, size: number): StoryOp[] {
+export function mark(x: number, y: number, size: number): StoryOp[] {
   const s = size / 512
   return [
     {
@@ -349,7 +359,7 @@ function figure(
 
 // ---------- the card ----------
 
-const F = {
+export const F = {
   brand: { family: 'display', weight: 800, size: 46 },
   byline: { family: 'display', weight: 500, size: 30 },
   kicker: { family: 'display', weight: 700, size: 34 },
@@ -377,10 +387,14 @@ const STAMP_H = 68
 export const FIG_MIN = 420
 export const FIG_MAX = 720
 
-export interface StoryLayout {
+/** What draw.ts paints: any card's size and ops. */
+export interface CardLayout {
   width: number
   height: number
   ops: StoryOp[]
+}
+
+export interface StoryLayout extends CardLayout {
   /** Where the figure went, for tests: top-left and size. */
   figure: { x: number; y: number; w: number; h: number }
   /** How much detail a busy card gave up to fit (0 = none; see layoutStory). */

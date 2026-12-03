@@ -30,6 +30,10 @@
   opacity: 1;
 }
 
+.choice {
+  width: 100%;
+}
+
 .status {
   color: var(--text-3);
   font-size: var(--fs-label);
