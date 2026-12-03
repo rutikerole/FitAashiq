@@ -23,10 +23,16 @@ import { Card, Header, Kicker, Screen, Section } from '../../../ui/components/La
 import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { SAFETY } from '../safety.ts'
+import { LiquidHeart } from '../components/rishta/LiquidHeart.tsx'
+import { useHistory } from '../components/rishta/useHistory.ts'
+import { useNow, useStats } from '../hooks.ts'
 import styles from './More.module.css'
 import { streakGoalFor } from '../../../core/stats/streak.ts'
 
 const EXPORT_REPEAT_MS = 1500
+/** A backup older than this is worth renewing: the profile card asks for a new one. */
+const BACKUP_STALE_MS = 30 * 86_400_000
+const soon = MODULES.filter((m) => m.status === 'locked')
 
 export function More() {
   const { settings, profile, plan, active } = useApp()
@@ -36,6 +42,8 @@ export function More() {
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [confirm, setConfirm] = useState<null | 'delete' | { text: string; size: number }>(null)
   const [busy, setBusy] = useState(false)
+  // Each tap on the coming-soon line tells about the next app in turn.
+  const nextSoon = useRef(0)
   useEffect(() => {
     void isPersisted().then(setPersisted)
   }, [])
@@ -88,31 +96,11 @@ export function More() {
     <Screen label="More">
       <Header title="More" />
 
-      <Section title="AawaraAashiq apps">
-        <ul className={styles.modules}>
-          {MODULES.map((m) => (
-            <li key={m.id}>
-              <button
-                type="button"
-                className={`${styles.tile} ${m.status === 'locked' ? styles.locked : ''}`}
-                onClick={() => {
-                  if (m.status === 'active') navigate('/')
-                  else if (m.lockedMoment)
-                    void pick(m.lockedMoment).then((line) => {
-                      if (line) toast(line)
-                    })
-                }}
-              >
-                <Icon name={m.status === 'locked' ? 'lock' : m.icon} />
-                <span className={styles.tileTitle}>{m.title}</span>
-                <span className={styles.tileSub}>
-                  {m.status === 'locked' ? 'Coming soon' : m.tagline}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      <ProfileCard
+        nickname={profile?.nickname ?? ''}
+        lastBackupAt={settings.lastBackupAt ?? null}
+        onBackup={() => void doExport()}
+      />
 
       <Section title="Settings">
         <Card className={styles.settings}>
@@ -347,6 +335,22 @@ export function More() {
         </Card>
       </Section>
 
+      {/* The family's other apps: one quiet line, not a wall of locked tiles. A tap says when. */}
+      <button
+        type="button"
+        className={styles.apps}
+        onClick={() => {
+          const m = soon[nextSoon.current % soon.length]
+          nextSoon.current += 1
+          if (m?.lockedMoment)
+            void pick(m.lockedMoment).then((line) => {
+              if (line) toast(line)
+            })
+        }}
+      >
+        AawaraAashiq ke aur apps aa rahe hain: {soon.map((m) => m.title).join(' · ')}
+      </button>
+
       <Sheet
         open={confirm === 'delete'}
         onClose={() => {
@@ -477,5 +481,94 @@ function VoiceCoach({ on, name }: { on: boolean; name: string }) {
         if (voice) speak(`Voice coach on. Chalo ${name.trim() || 'Aashiq'}!`)
       }}
     />
+  )
+}
+
+/**
+ * Who this is (v2 P3): the Rishta heart, the nickname, "414 dates · Saat Janam", and whether the
+ * data is backed up. The level is read through the same history hook as Home's Rishta card
+ * (useHistory, ADR-027), cached per page, so it is never worked out a second way; the card keeps
+ * its shape while it loads.
+ */
+function ProfileCard({
+  nickname,
+  lastBackupAt,
+  onBackup,
+}: {
+  nickname: string
+  lastBackupAt: number | null
+  onBackup: () => void
+}) {
+  const stats = useStats()
+  const history = useHistory(stats?.done)
+  const now = useNow(3_600_000)
+  const r = history?.rishta
+  const dates = stats?.done.length
+  const stale = lastBackupAt === null || now - lastBackupAt > BACKUP_STALE_MS
+  return (
+    <section className={styles.profile} aria-labelledby="profile-name">
+      <div className={styles.who}>
+        <span className={styles.heart}>
+          <LiquidHeart
+            fill={r?.progress ?? 0}
+            level={r?.level ?? 1}
+            gold={r?.next === null}
+            size={48}
+          />
+        </span>
+        <div className={styles.whoText} aria-busy={r === undefined || undefined}>
+          <h2 id="profile-name" className={styles.nick}>
+            {nickname.trim() || 'Aashiq'}
+          </h2>
+          <p className={styles.level}>
+            {dates === undefined ? (
+              ' '
+            ) : (
+              <>
+                {dates === 0 ? (
+                  'Pehli date baaki'
+                ) : (
+                  <>
+                    <span className="num">{dates.toLocaleString('en-IN')}</span>{' '}
+                    {dates === 1 ? 'date' : 'dates'}
+                  </>
+                )}
+                {r ? (
+                  <>
+                    {' · '}
+                    <span className={styles.levelName}>{r.name}</span>
+                    <span className="visually-hidden">
+                      , Rishta level {r.level} of {r.reachedAt.length}
+                    </span>
+                  </>
+                ) : null}
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      <div className={styles.backup}>
+        <p className={styles.backupText}>
+          Last backup:{' '}
+          {lastBackupAt === null
+            ? 'kabhi nahi'
+            : new Date(lastBackupAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+        </p>
+        {stale ? (
+          <button type="button" className={styles.backupCta} onClick={onBackup}>
+            {lastBackupAt === null ? 'Backup lo' : 'Naya backup lo'}
+            <Icon name="next" size={16} />
+          </button>
+        ) : (
+          <span className={styles.backupOk}>
+            <Icon name="check" size={16} /> Safe
+          </span>
+        )}
+      </div>
+    </section>
   )
 }

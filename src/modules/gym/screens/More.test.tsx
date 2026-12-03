@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const downloads = vi.hoisted(() => ({ count: 0 }))
@@ -179,6 +179,66 @@ test('About links every shipped licence, each in a new tab (an installed app has
     expect(link.getAttribute('href')).toMatch(new RegExp(`licenses/${file}$`))
     expect(link.getAttribute('target')).toBe('_blank')
   }
+})
+
+test('More opens on who you are: heart, nickname, dates and Rishta level, then backup status', async () => {
+  const profile = makeProfile({ nickname: 'Rutu' })
+  const plan = await saveProfileAndPlan(profile)
+  const { startSession, finishSession } = await import('../../../db/repo.ts')
+  for (let i = 0; i < 2; i++) {
+    const s = await startSession({ plan, profile, units: 'metric' })
+    await finishSession(s.id, db, Date.now() + 1000 + i)
+  }
+  render(<App />)
+  const card = await screen.findByRole('region', { name: 'Rutu' }, { timeout: 5000 })
+  const { LEVELS } = await import('../../../core/engine/rishta.ts')
+  // The level is the Rishta engine's (the same hook as Home's card), never worked out again here.
+  await waitFor(() => {
+    expect(card.textContent).toMatch(
+      new RegExp(`2 dates · (${LEVELS.map((l) => l.name).join('|')}), Rishta level \\d of 7`),
+    )
+  })
+  // It comes first: before Settings, and the apps line is the very last thing.
+  const settings = screen.getByRole('heading', { name: 'Settings' })
+  expect(card.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(card).getByText('Last backup: kabhi nahi')).toBeTruthy()
+  fireEvent.click(within(card).getByRole('button', { name: 'Backup lo' }))
+  await waitFor(() => {
+    expect(downloads.count).toBe(1) // the same checked export as the Export button
+  })
+  await waitFor(() => {
+    expect(within(card).queryByRole('button', { name: /Backup lo/ })).toBeNull()
+  })
+  expect(within(card).getByText(/^Last backup: \d+ \w+ \d{4}$/)).toBeTruthy()
+})
+
+test('a fresh user: "Pehli date baaki"; an old backup asks for a new one', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: '' }))
+  await db.settings.update('me', { lastBackupAt: Date.now() - 40 * 86_400_000 })
+  render(<App />)
+  const card = await screen.findByRole('region', { name: 'Aashiq' }, { timeout: 5000 })
+  await waitFor(() => {
+    expect(card.textContent).toMatch(/Pehli date baaki · Crush/)
+  })
+  expect(within(card).getByRole('button', { name: 'Naya backup lo' })).toBeTruthy()
+})
+
+test('the coming-soon apps are one quiet line at the bottom; a tap says what is coming', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+  render(<App />)
+  const line = await screen.findByRole(
+    'button',
+    { name: 'AawaraAashiq ke aur apps aa rahe hain: Diet · Focus · Tasks · Goals' },
+    { timeout: 5000 },
+  )
+  const about = screen.getByRole('heading', { name: 'About' })
+  expect(about.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByText('Coming soon')).toBeNull()
+  fireEvent.click(line)
+  expect(await screen.findByRole('status', {}, { timeout: 5000 })).toBeTruthy()
+  await waitFor(() => {
+    expect(screen.getByRole('status').textContent.trim()).not.toBe('')
+  })
 })
 
 test('About names the version this is, read from package.json alone (v2 said "v1", pass 78)', async () => {

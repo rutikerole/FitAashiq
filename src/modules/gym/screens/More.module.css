@@ -1,54 +1,3 @@
-.modules {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-.modules li:first-child {
-  grid-column: 1 / -1;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  width: 100%;
-  min-height: 112px;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--card-love);
-  border: 1px solid var(--line-soft);
-  box-shadow: var(--shadow-card);
-  text-align: left;
-  color: var(--accent);
-  transition: transform var(--dur-spring) var(--ease-spring-pop);
-}
-.tile:active {
-  transform: scale(0.97);
-  transition-duration: var(--dur-instant);
-}
-.tile > svg {
-  filter: drop-shadow(0 0 10px var(--accent-glow));
-}
-.locked {
-  background: var(--surface-1);
-  border-style: dashed;
-  box-shadow: none;
-  color: var(--text-3);
-}
-.locked > svg {
-  filter: none;
-}
-.tileTitle {
-  margin-top: auto;
-  font-family: var(--font-display);
-  font-weight: var(--fw-bold);
-  font-size: var(--fs-lg);
-  color: var(--text-display);
-}
-.tileSub {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-}
 .settings {
   display: flex;
   flex-direction: column;
@@ -68,4 +17,94 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+
+/* The profile card (v2 P3): who this is, how deep the rishta, whether the data is safe. */
+.profile {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--card-love);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.heart {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+.whoText {
+  flex: 1;
+  min-width: 0;
+}
+.nick {
+  font-family: var(--font-display);
+  font-size: var(--fs-d3);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-display);
+  color: var(--text-display);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.level {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.levelName {
+  color: var(--accent-soft);
+  font-weight: var(--fw-semibold);
+}
+.backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  min-height: var(--tap);
+  border-top: 1px solid var(--line-hair);
+  background: rgb(0 0 0 / 0.2);
+}
+.backupText {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.backupCta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  color: var(--gold);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.backupOk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+/* The family's other apps, coming soon: one quiet line at the very bottom. */
+.apps {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  text-align: center;
 }
