@@ -7,6 +7,8 @@ import { digest } from '../../core/stats/digest.ts'
 import { bigNumber } from '../../core/stats/format.ts'
 import { db, DEFAULT_SETTINGS } from '../../db/db.ts'
 import { deleteAllData, finishSession, saveProfileAndPlan, startSession } from '../../db/repo.ts'
+import { ToastContext } from '../components/toastContext.ts'
+import type { ShareEnv } from './deliver.ts'
 import { layoutCard, type CardSpec } from './render.ts'
 import type { Measure } from './story.ts'
 
@@ -27,6 +29,7 @@ const DAY = 86_400_000
 const measure: Measure = (text, font, spacing) =>
   text.length * font.size * 0.55 + spacing * Math.max(0, text.length - 1)
 const env = { download: vi.fn() }
+const toast = vi.fn()
 
 /** Finished workouts `daysAgo` each, two bench sets of 60 × 8; returns the Rishta they make. */
 async function seed(daysAgo: number[]): Promise<Rishta> {
@@ -68,26 +71,29 @@ function mount(
   level: number,
   now?: number,
   opensOn: 'shaadi' | 'level' = level === 7 ? 'shaadi' : 'level',
+  shareEnv: ShareEnv = env,
 ) {
   return render(
-    <AppContext
-      value={{
-        loaded: true,
-        profile: makeProfile({ nickname: NAME }),
-        settings: DEFAULT_SETTINGS,
-        plan: undefined,
-        active: undefined,
-      }}
-    >
-      <RishtaCardSheet
-        rishta={r}
-        level={level}
-        opensOn={opensOn}
-        onClose={vi.fn()}
-        env={env}
-        now={now}
-      />
-    </AppContext>,
+    <ToastContext value={toast}>
+      <AppContext
+        value={{
+          loaded: true,
+          profile: makeProfile({ nickname: NAME }),
+          settings: DEFAULT_SETTINGS,
+          plan: undefined,
+          active: undefined,
+        }}
+      >
+        <RishtaCardSheet
+          rishta={r}
+          level={level}
+          opensOn={opensOn}
+          onClose={vi.fn()}
+          env={shareEnv}
+          now={now}
+        />
+      </AppContext>
+    </ToastContext>,
   )
 }
 
@@ -99,6 +105,7 @@ const lastText = () =>
 beforeEach(async () => {
   await deleteAllData(db)
   drawn.length = 0
+  toast.mockReset()
 })
 
 describe('the card from the ceremony', () => {
@@ -219,5 +226,33 @@ describe('the card from the ceremony', () => {
     const file = env.download.mock.calls.at(-1)?.[0] as File
     expect(file.name).toMatch(/^fitaashiq-\d{4}-\d\d-\d\d-aashiq-weds-barbell\.png$/)
     expect(file.name).not.toMatch(/zorawar/i)
+  })
+
+  test('a shared card’s toast names that card, never "Story"', async () => {
+    const shareEnv: ShareEnv = {
+      canShare: () => true,
+      share: vi.fn(() => Promise.resolve()),
+      download: vi.fn(),
+    }
+    const shareIt = async () => {
+      const button = await screen.findByRole('button', { name: 'Share karo' })
+      await waitFor(() => {
+        expect(button.getAttribute('aria-disabled')).toBe('false')
+      })
+      fireEvent.click(button)
+      await waitFor(() => {
+        expect(toast).toHaveBeenCalled()
+      })
+    }
+    const r = await seed([20, 10, 2])
+    const a = mount(r, 2, undefined, 'level', shareEnv)
+    await shareIt()
+    expect(toast).toHaveBeenLastCalledWith('Rishta card chala gaya. Ab sabko pata hai!', 'love')
+    a.unmount()
+    toast.mockReset()
+    mount(r, 7, undefined, 'shaadi', shareEnv)
+    await shareIt()
+    expect(toast).toHaveBeenLastCalledWith('Shaadi ka card bant gaya. Baraat taiyaar!', 'love')
+    expect(toast.mock.calls.flat().join(' ')).not.toMatch(/Story/)
   })
 })

@@ -20,6 +20,8 @@ export interface CardSheetProps {
   fileName: string
   /** What the card shows, read out for the preview image. */
   description: string
+  /** The toast once the card is shared, named for the card ("Story chali gayi…"). */
+  sentLine: string
   onClose: () => void
   /** Shown above the preview (a choice between two cards). */
   children?: ReactNode
@@ -40,6 +42,7 @@ export function CardSheet({
   paint,
   fileName,
   description,
+  sentLine,
   onClose,
   children,
   env,
@@ -82,7 +85,7 @@ export function CardSheet({
     try {
       const result = await deliver(file, how, share)
       if (result.kind === 'shared') {
-        toast('Story chali gayi. Pyaar phailao!', 'love')
+        toast(sentLine, 'love')
         onClose()
       } else if (result.kind === 'downloaded') {
         toast(

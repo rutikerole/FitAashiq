@@ -124,6 +124,11 @@ export function RishtaCardSheet({
       paint={paint}
       fileName={storyFileName(at, shaadi ? 'aashiq weds barbell' : `rishta ${levelInput.name}`)}
       description={description}
+      sentLine={
+        shaadi
+          ? 'Shaadi ka card bant gaya. Baraat taiyaar!'
+          : 'Rishta card chala gaya. Ab sabko pata hai!'
+      }
       onClose={onClose}
       env={env}
     >

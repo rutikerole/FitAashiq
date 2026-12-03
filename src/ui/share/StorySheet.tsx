@@ -28,6 +28,7 @@ export function StorySheet({ input, at, description, onClose, env }: StorySheetP
       paint={paint}
       fileName={storyFileName(at, input.title)}
       description={description}
+      sentLine="Story chali gayi. Pyaar phailao!"
       onClose={onClose}
       env={env}
     />
