@@ -107,6 +107,14 @@ export const REST_SETTLE_MS = 2000
  * left untouched this long. A tapping rhythm (−15, −15, −15…) outlasts any double-tap guard.
  */
 export const REST_HOLD_MS = 2000
+/**
+ * A layout the person did not cause (the logger folding or opening by itself) ignores taps for
+ * longer than a double tap: a finger already on its way to −15 or the row must not land on the
+ * steppers, the keypad or "Set done" that just took their place (device pass 83).
+ */
+export const AUTO_SHIFT_MS = 900
+/** A dock change within this long of the person's own touch on the dock is theirs, not automatic. */
+const CAUSED_MS = 300
 
 const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'easy', label: 'Aasaan' },
@@ -478,11 +486,11 @@ export function Workout({ session }: { session: SessionRow }) {
   // control is still on the page, the user moved away on purpose and focus stays where it is.
   const lastFocused = useRef<{ el: Element; inDock: boolean } | null>(null)
   const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
-  const cool = () => {
+  const cool = (forMs?: number) => {
     setCooling(true)
     guard.arm(() => {
       setCooling(false)
-    })
+    }, forMs)
   }
 
   // The calm rest (ADR-028): once a rest has settled, the logger folds into one "Agla" row and the
@@ -532,6 +540,9 @@ export function Workout({ session }: { session: SessionRow }) {
   // for a moment (the same guard as after "Set done"), and so are ± steps, which otherwise stay
   // live: a tap meant for +15 must not land as a step on the logger that just opened.
   const shiftedAt = useRef(-Infinity)
+  const shiftFor = useRef(DOUBLE_TAP_MS)
+  // The person's last touch or key anywhere on the dock: a change right after it is theirs.
+  const dockTouchedAt = useRef(-Infinity)
   const wasFolded = useRef(folded)
   // When the logger opens from the row, focus goes to the logger itself (not to "Set done").
   const focusLogger = useRef(false)
@@ -539,8 +550,10 @@ export function Workout({ session }: { session: SessionRow }) {
     if (wasFolded.current === folded) return
     wasFolded.current = folded
     shiftedAt.current = performance.now()
+    const automatic = shiftedAt.current - dockTouchedAt.current > CAUSED_MS
+    shiftFor.current = automatic ? AUTO_SHIFT_MS : DOUBLE_TAP_MS
     if (!folded) focusLogger.current = true
-    cool()
+    cool(shiftFor.current)
     // cool() and the guard are stable for this screen's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folded])
@@ -1074,6 +1087,12 @@ export function Workout({ session }: { session: SessionRow }) {
         ref={dock}
         id="set-panel"
         tabIndex={-1}
+        onPointerDownCapture={() => {
+          dockTouchedAt.current = performance.now()
+        }}
+        onKeyDownCapture={() => {
+          dockTouchedAt.current = performance.now()
+        }}
         className={`${styles.dock} ${resting ? styles.dockResting : ''}`}
       >
         {nayaTu ? <NayaTu key={nayaTu.key} gain={nayaTu.gain} above={nayaTu.above} /> : null}
@@ -1144,7 +1163,7 @@ export function Workout({ session }: { session: SessionRow }) {
             // keypad (an overlay) is what a ghost tap must not do. Only the moment the dock
             // changes shape (the logger folding or opening) ignores steps too.
             onChange={(v) => {
-              if (performance.now() - shiftedAt.current < DOUBLE_TAP_MS) return
+              if (performance.now() - shiftedAt.current < shiftFor.current) return
               keepOpen()
               setDraft((d) => ({ ...d, [current.slotId]: v }))
             }}

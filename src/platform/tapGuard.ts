@@ -4,8 +4,11 @@
  * component code.
  */
 export interface TapGuard {
-  /** Starts (or restarts) the window; `onEnd` runs once, when the latest window has passed. */
-  arm: (onEnd: () => void) => void
+  /**
+   * Starts (or restarts) the window; `onEnd` runs once, when the latest window has passed.
+   * `forMs` lengthens this window only (a layout that moved on its own, ADR-028).
+   */
+  arm: (onEnd: () => void, forMs?: number) => void
   /** True while taps should be ignored. */
   active: () => boolean
 }
@@ -14,8 +17,8 @@ export function createTapGuard(ms: number, now: () => number = () => performance
   let until = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   return {
-    arm(onEnd) {
-      until = now() + ms
+    arm(onEnd, forMs = ms) {
+      until = now() + forMs
       clearTimeout(timer)
       // Timers may fire a hair before the clock says the window is over: check, and wait out
       // the remainder instead of giving up (a dropped end would leave the button stuck).
@@ -27,7 +30,7 @@ export function createTapGuard(ms: number, now: () => number = () => performance
           onEnd()
         }
       }
-      timer = setTimeout(check, ms)
+      timer = setTimeout(check, forMs)
     },
     active: () => now() < until,
   }

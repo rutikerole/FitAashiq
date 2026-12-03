@@ -230,3 +230,32 @@ test('Skip right after a −15 ends the rest at once', { timeout: 30_000 }, asyn
   await screen.findByRole('button', { name: /Set done/ }, { timeout: 500 })
   expect(screen.queryByRole('timer')).toBeNull()
 })
+
+test(
+  'an idle person’s tap just after the logger opens by itself at 10 s changes nothing (the longer guard)',
+  { timeout: 30_000 },
+  async () => {
+    // Untouched until the automatic open; then a single tap where −15, +15 or the row was.
+    for (const spot of ['m15', 'p15', 'row'] as const) {
+      await deleteAllData(db)
+      await resting(12_500)
+      const view = render(<App />)
+      await findRow()
+      await waitFor(
+        () => {
+          expect(isFolded()).toBe(false)
+        },
+        { timeout: 6000 },
+      )
+      const before = reps()
+      const sets = await db.sets.count()
+      await wait(450) // the thumb arrives after the double-tap window (350 ms) has passed
+      tapSpot(spot)
+      await wait(200)
+      expect(reps()).toBe(before)
+      expect(screen.queryByRole('dialog')).toBeNull() // no keypad
+      expect(await db.sets.count()).toBe(sets) // nothing logged
+      view.unmount()
+    }
+  },
+)
