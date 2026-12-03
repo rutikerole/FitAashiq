@@ -199,6 +199,59 @@ describe('the card from the ceremony', () => {
     })
   })
 
+  test('"Shaadi card banao" opens a sheet named "Shaadi card" from its first frame (pass 87)', async () => {
+    // The history is read after the first render (about 1.8 s on a slow phone). Until then the
+    // sheet carries the name of the card its button asked for, title and image alike.
+    for (const [level, days] of [
+      [7, [20, 10, 2]],
+      [3, [400, 2]],
+    ] as const) {
+      const r = await seed([...days])
+      drawn.length = 0
+      const view = mount(r, level, undefined, 'shaadi')
+      expect(drawn).toHaveLength(0) // still reading: nothing drawn yet
+      expect(screen.getByRole('heading', { name: 'Shaadi card' })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Rishta card' })).toBeNull()
+      expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+        'Shaadi card: Aashiq weds Barbell. Ban raha hai.',
+      )
+      expect(screen.getByText('Card ban raha hai…')).toBeTruthy()
+      await waitFor(() => {
+        expect(drawn).toHaveLength(1)
+      })
+      expect(screen.getByRole('heading', { name: 'Shaadi card' })).toBeTruthy()
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(
+        /^Shaadi card: Aashiq weds Barbell\. \d+ dates ke baad\./,
+      )
+      view.unmount()
+      await deleteAllData(db)
+    }
+  })
+
+  test('"Rishta card banao" opens a sheet named "Rishta card" from its first frame', async () => {
+    const r = await seed([400, 2])
+    mount(r, 3, undefined, 'level')
+    expect(screen.getByRole('heading', { name: 'Rishta card' })).toBeTruthy()
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Rishta card: level 3 of 7/)
+    await waitFor(() => {
+      expect(drawn).toHaveLength(1)
+    })
+    expect(screen.getByRole('heading', { name: 'Rishta card' })).toBeTruthy()
+  })
+
+  test('a shaadi card asked for but not offered after all (history unreadable): the level card, named so', async () => {
+    const r = await seed([20, 10, 2])
+    const spy = vi.spyOn(db.sets, 'toArray').mockRejectedValueOnce(new Error('read failed'))
+    mount(r, 7, undefined, 'shaadi')
+    expect(screen.getByRole('heading', { name: 'Shaadi card' })).toBeTruthy()
+    await waitFor(() => {
+      expect(drawn).toHaveLength(1)
+    })
+    expect(drawn[0]?.kind).toBe('rishta')
+    expect(screen.getByRole('heading', { name: 'Rishta card' })).toBeTruthy()
+    spy.mockRestore()
+  })
+
   test('a day short of the year: no shaadi card yet', async () => {
     const r = await seed([10])
     const first = (await db.sessions.toArray())[0]?.startedAt ?? 0

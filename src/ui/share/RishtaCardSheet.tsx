@@ -112,11 +112,15 @@ export function RishtaCardSheet({
     return (c: HTMLCanvasElement) => renderCard(c, { kind: 'rishta', input: levelInput })
   }, [history, card, shaadiInput, levelInput])
 
-  const shaadi = card === 'shaadi' && shaadiInput !== null
-  const description =
-    shaadiInput && shaadi
+  // While the history is read (about 1.8 s on a slow phone) the sheet already wears the name of
+  // the card its button asked for: a screen reader hears "Shaadi card", never "Rishta card" first
+  // (device pass 87). Once read, the card actually offered decides.
+  const shaadi = history === null ? opensOn === 'shaadi' : card === 'shaadi' && shaadiInput !== null
+  const description = !shaadi
+    ? `Rishta card: level ${String(levelInput.level)} of ${String(levelInput.of)}, ${levelInput.name}. ${String(levelInput.dates)} ${levelInput.dates === 1 ? 'date' : 'dates'}, ${String(levelInput.pyaar)} pyaar.`
+    : shaadiInput
       ? `Shaadi card: ${SHAADI_WORDS.bride} ${SHAADI_WORDS.weds} ${SHAADI_WORDS.groom}. ${shaadiInput.dates} ${shaadiInput.datesWord} ke baad. Baraat: ${shaadiInput.baraat}.`
-      : `Rishta card: level ${String(levelInput.level)} of ${String(levelInput.of)}, ${levelInput.name}. ${String(levelInput.dates)} ${levelInput.dates === 1 ? 'date' : 'dates'}, ${String(levelInput.pyaar)} pyaar.`
+      : `Shaadi card: ${SHAADI_WORDS.bride} ${SHAADI_WORDS.weds} ${SHAADI_WORDS.groom}. Ban raha hai.`
 
   return (
     <CardSheet
