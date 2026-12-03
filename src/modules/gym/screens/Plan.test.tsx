@@ -54,6 +54,67 @@ test('a plan swap never offers what another slot of the same day already has', a
   expect(dialog.textContent).not.toContain(exercise(first.exerciseId).name)
 })
 
+test('plan days are cards: only the next day is open; a header opens and closes its day', async () => {
+  const profile = makeProfile({ nickname: 'Rutu', daysPerWeek: 3 })
+  const plan = await saveProfileAndPlan(profile)
+  const { startSession: start, finishSession } = await import('../../../db/repo.ts')
+  const done = await start({ plan, profile, units: 'metric' })
+  await finishSession(done.id, db, Date.now() + 1000) // next up: day 2
+  const { DAY_NAMES } = await import('../../../core/engine/split.ts')
+  await db.settings.update('me', { motion: 'reduced' }) // the list goes at once, no fade
+  try {
+    window.location.hash = '#/plan'
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Tumhara plan' }, { timeout: 5000 })
+    await screen.findByRole('button', { expanded: true }, { timeout: 5000 }) // once stats know the next day
+    const headers = screen.getAllByRole('button', { expanded: false })
+    const open = screen.getAllByRole('button', { expanded: true })
+    expect(open).toHaveLength(1)
+    const day2 = plan.days[1]
+    if (!day2) throw new Error('need two days')
+    // The open day is the next one, says so, and shows its count and time.
+    expect(
+      screen.getByRole('button', {
+        expanded: true,
+        name: new RegExp(
+          `^${DAY_NAMES[day2.kind]}, ?${String(day2.slots.length)} ex · ~\\d+ min, ?Next$`,
+        ),
+      }),
+    ).toBe(open[0])
+    const list = (b: HTMLElement) =>
+      document.getElementById(b.getAttribute('aria-controls') ?? '') as HTMLElement
+    expect(list(open[0] as HTMLElement).hidden).toBe(false)
+    const first = headers[0] as HTMLElement
+    expect(list(first).hidden).toBe(true)
+    // Its swap buttons exist (hidden), so swapping works whichever day is open.
+    expect(list(first).querySelectorAll('button')).toHaveLength(plan.days[0]?.slots.length ?? -1)
+    fireEvent.click(first)
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    expect(list(first).hidden).toBe(false)
+    fireEvent.click(first)
+    expect(list(first).hidden).toBe(true)
+  } finally {
+    delete document.documentElement.dataset.motion
+  }
+})
+
+test('closing a day fades its list out first (transform and opacity), then hides it', async () => {
+  await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', daysPerWeek: 3 }))
+  window.location.hash = '#/plan'
+  render(<App />)
+  const [open] = await screen.findAllByRole('button', { expanded: true }, { timeout: 5000 })
+  if (!open) throw new Error('no open day')
+  const list = document.getElementById(open.getAttribute('aria-controls') ?? '') as HTMLElement
+  expect(list.dataset.state).toBe('open')
+  fireEvent.click(open)
+  expect(list.dataset.state).toBe('closing')
+  expect(list.hidden).toBe(false)
+  await waitFor(() => {
+    expect(list.hidden).toBe(true)
+  })
+  expect(list.dataset.state).toBe('closed')
+})
+
 test('"I\'m better now" that fails to save says so and can be pressed again', async () => {
   const profile = makeProfile({ nickname: 'Rutu' })
   await saveProfileAndPlan({ ...profile, health: { ...profile.health, unwell: true } })

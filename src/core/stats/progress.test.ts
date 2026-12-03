@@ -18,7 +18,14 @@ import {
 } from './chart.ts'
 import { digest, type DaySession, type LoggedSet } from './digest.ts'
 import { bigNumber, hours } from './format.ts'
-import { liftRecord, liftSeries, percentGain, rankRecords, type LiftRecord } from './records.ts'
+import {
+  liftRecord,
+  liftSeries,
+  percentGain,
+  rankRecords,
+  wallTier,
+  type LiftRecord,
+} from './records.ts'
 
 const DAY = 86_400_000
 // Wednesday 2 Dec 2026, 18:00 local.
@@ -219,6 +226,56 @@ describe('records wall', () => {
       10,
     )
     expect(ranked.map((r) => r.exerciseId)).toEqual(['c', 'a', 'b'])
+  })
+
+  test('compound lifts headline: a 110 kg isolation stack never outranks a 90 kg squat', () => {
+    const iso = new Set(['reverse-pec-deck', 'pallof-press', 'curl'])
+    const ranked = rankRecords(
+      [
+        rec('reverse-pec-deck', 'kg', 110),
+        rec('pallof-press', 'kg', 100),
+        rec('curl', 'e1rm', 45),
+        rec('squat', 'kg', 90),
+        rec('leg-press', 'e1rm', 93),
+        rec('row', 'e1rm', 75),
+        rec('pullup', 'reps', 11, 90),
+      ],
+      7,
+      (id) => !iso.has(id),
+    )
+    // Compound e1RM, compound heaviest, isolation e1RM, isolation heaviest, then reps.
+    expect(ranked.map((r) => r.exerciseId)).toEqual([
+      'leg-press',
+      'row',
+      'squat',
+      'curl',
+      'reverse-pec-deck',
+      'pallof-press',
+      'pullup',
+    ])
+    // The top 5 hold no isolation stack while compounds can fill it.
+    expect(rankRecords(ranked, 3, (id) => !iso.has(id)).map((r) => r.exerciseId)).toEqual([
+      'leg-press',
+      'row',
+      'squat',
+    ])
+  })
+
+  test('each tier holds one measure: an estimate is never ranked between two heaviest weights', () => {
+    const ranked = rankRecords(
+      [rec('a', 'kg', 200), rec('b', 'e1rm', 50), rec('c', 'kg', 100), rec('d', 'e1rm', 60)],
+      4,
+      () => true,
+    )
+    const metrics = ranked.map((r) => r.metric)
+    // Once the wall switches to heaviest weights it never switches back.
+    expect(metrics).toEqual(['e1rm', 'e1rm', 'kg', 'kg'])
+    expect(wallTier({ metric: 'e1rm' }, true)).toBe(0)
+    expect(wallTier({ metric: 'kg' }, true)).toBe(1)
+    expect(wallTier({ metric: 'e1rm' }, false)).toBe(2)
+    expect(wallTier({ metric: 'kg' }, false)).toBe(3)
+    expect(wallTier({ metric: 'reps' }, true)).toBe(4)
+    expect(wallTier({ metric: 'sec' }, false)).toBe(4)
   })
 })
 
