@@ -43,3 +43,22 @@ export async function chunkFailed(isWorkout = false): Promise<boolean> {
   }
   return false
 }
+
+/**
+ * A card loaded on tap (the story card, the Rishta or shaadi card) could not load: its code is
+ * gone (this tab runs an old version after an update) or unreachable (offline before install).
+ * The same rules as a lazy screen: mid-workout the reload waits for the workout; otherwise it
+ * reloads now, once. "Try again" would never work. Returns the toast's words; `card` names the
+ * card as a sentence would start ("Shaadi card").
+ */
+export async function cardGone(card: string): Promise<string> {
+  const reloadable = canReloadNow()
+  const reloadsNow = reloadable && !sessionStorage.getItem(RELOADED) // read before it is set
+  if (await chunkFailed())
+    return reloadable
+      ? `Naya version aa gaya hai. ${card} workout ke baad khulega, naye version pe. Workout safe hai.`
+      : `${card} abhi load nahi hua (offline ho?). Workout safe hai; online hoke app reload karna.`
+  return reloadsNow
+    ? `Naya version aa gaya hai. App reload ho raha hai; phir ${card.toLowerCase()} khol lena.`
+    : `${card} abhi load nahi hua. Online hoke app reload karo, phir dobara try karna.`
+}

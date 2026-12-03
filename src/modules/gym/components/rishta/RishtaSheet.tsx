@@ -5,6 +5,7 @@ import { shaadiReason } from '../../../../core/fun/shaadi.ts'
 import { Button } from '../../../../ui/components/Button.tsx'
 import { Sheet } from '../../../../ui/components/Sheet.tsx'
 import { Icon } from '../../../../ui/components/Icon.tsx'
+import { cardGone } from '../../../../app/chunks.ts'
 import { useToast } from '../../../../ui/components/toastContext.ts'
 import type { RishtaCardSheetProps } from '../../../../ui/share/RishtaCardSheet.tsx'
 import { useNow } from '../../hooks.ts'
@@ -61,7 +62,9 @@ export function RishtaSheet({
       const { RishtaCardSheet } = await import('../../../../ui/share/RishtaCardSheet.tsx')
       setCardSheet(() => RishtaCardSheet)
     } catch {
-      toast('Card abhi load nahi hua. App reload karke dobara try karna.', 'plain')
+      // Its code is gone after an update (or unreachable offline): the story card's rules
+      // (chunks.ts), never "reload and try again" mid-workout (device pass 83).
+      toast(await cardGone('Shaadi card'), 'plain')
     } finally {
       setOpening(false)
     }

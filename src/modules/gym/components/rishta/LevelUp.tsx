@@ -5,6 +5,7 @@ import { armGhostGuard } from '../../../../platform/ghostGuard.ts'
 import { haptic } from '../../../../platform/haptics.ts'
 import { useReducedMotion } from '../../../../platform/motion.ts'
 import { SHEET_GUARD_MS } from '../../../../ui/components/Sheet.tsx'
+import { cardGone } from '../../../../app/chunks.ts'
 import { useToast } from '../../../../ui/components/toastContext.ts'
 import type { RishtaCardSheetProps } from '../../../../ui/share/RishtaCardSheet.tsx'
 import { LiquidHeart } from './LiquidHeart.tsx'
@@ -159,7 +160,9 @@ export function LevelUp({
     } catch {
       cardOpen.current = false
       countdown.current()
-      toast('Card abhi load nahi hua. App reload karke dobara try karna.', 'plain')
+      // Its code is gone after an update (or unreachable offline): the story card's rules
+      // (chunks.ts), never "reload and try again" mid-workout (device pass 83).
+      toast(await cardGone(shaadi ? 'Shaadi card' : 'Rishta card'), 'plain')
     } finally {
       setOpening(false)
     }

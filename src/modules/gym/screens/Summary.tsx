@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
-import { canReloadNow, chunkFailed, RELOADED } from '../../../app/chunks.ts'
+import { cardGone } from '../../../app/chunks.ts'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
@@ -47,23 +47,6 @@ class ChunkGone extends Error {
   constructor(cause: unknown) {
     super('story card chunk failed to load', { cause })
   }
-}
-
-/**
- * The story card's code is gone (this tab runs an old version after an update) or unreachable
- * (offline before install). The same rules as a lazy screen (ADR-016, chunks.ts): mid-workout the
- * reload waits for the workout; otherwise it reloads now, once. "Try again" would never work.
- */
-async function storyGone(): Promise<string> {
-  const reloadable = canReloadNow()
-  const reloadsNow = reloadable && !sessionStorage.getItem(RELOADED) // read before it is set
-  if (await chunkFailed())
-    return reloadable
-      ? 'Naya version aa gaya hai. Story card workout ke baad khulega, naye version pe. Workout safe hai.'
-      : 'Story card abhi load nahi hua (offline ho?). Workout safe hai; online hoke app reload karna.'
-  return reloadsNow
-    ? 'Naya version aa gaya hai. App reload ho raha hai; phir story card khol lena.'
-    : 'Story card abhi load nahi hua. Online hoke app reload karo, phir dobara try karna.'
 }
 
 export function Summary({ id, review = false }: { id: string; review?: boolean }) {
@@ -377,7 +360,7 @@ function Credits({
         },
       })
     } catch (err) {
-      if (err instanceof ChunkGone) toast(await storyGone(), 'plain')
+      if (err instanceof ChunkGone) toast(await cardGone('Story card'), 'plain')
       else toast(`Story card nahi khula (${reasonOf(err)}). Dobara try karo.`, 'plain')
     } finally {
       setOpening(false)

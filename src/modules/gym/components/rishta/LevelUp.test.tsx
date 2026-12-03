@@ -18,6 +18,10 @@ function FakeSheet(props: RishtaCardSheetProps) {
     </dialog>
   )
 }
+// What a card that cannot load says (mid-workout, offline, reload once) is chunks.ts's to decide.
+vi.mock('../../../../app/chunks.ts', () => ({
+  cardGone: (card: string) => Promise.resolve(`gone: ${card}`),
+}))
 vi.mock('../../../../ui/share/RishtaCardSheet.tsx', () => ({
   // A chunk that cannot load rejects the import; reading the export stands in for that here.
   get RishtaCardSheet() {
@@ -124,10 +128,8 @@ describe('the ceremony’s card button', () => {
       </ToastContext>,
     )
     await tapCard('Rishta card banao')
-    expect(toast).toHaveBeenCalledWith(
-      'Card abhi load nahi hua. App reload karke dobara try karna.',
-      'plain',
-    )
+    // The words come from the shared stale-chunk rules (src/app/staleCard.test.tsx).
+    expect(toast).toHaveBeenCalledWith('gone: Rishta card', 'plain')
     expect(screen.queryByRole('dialog', { name: 'Card sheet' })).toBeNull()
     vi.advanceTimersByTime(LEVEL_UP_MS)
     expect(onDone).toHaveBeenCalledTimes(1)
