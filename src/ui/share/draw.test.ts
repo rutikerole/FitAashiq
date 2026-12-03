@@ -81,7 +81,7 @@ const input: StoryInput = {
     { label: 'Reps', value: '412' },
   ],
   prs: [{ name: 'Leg Press', value: '100 kg' }],
-  equivalent: { emoji: '🏏', text: 'Aaj tumne 3.4 T20 innings jitne reps maare', note: null },
+  equivalent: { icon: 'bat', text: 'Aaj tumne 3.4 T20 innings jitne reps maare', note: null },
   love: 'Mohabbat nibhayi.',
   heat: { quads: 1.3, glute_max: 0.9 },
 }

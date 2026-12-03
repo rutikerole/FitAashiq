@@ -36,6 +36,8 @@ export type Moment =
   // Purana Tu vs Naya Tu (ADR-028): a set that beat last time's, and one that didn't.
   | 'ghost_beat'
   | 'ghost_under'
+  // The very first finished workout (ADR-029): its summary line and its card's line.
+  | 'first_date'
 
 export interface CopyLine {
   id: string

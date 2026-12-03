@@ -2,6 +2,7 @@
 // Pure and deterministic (ADR-029). Every weight is APPROXIMATE and sourced below; the UI says
 // "approx" next to each line. Sources checked 2026-12-03.
 import { kgToLb, type Units } from '../units.ts'
+import type { FunIconId } from './icons.ts'
 
 export interface FunObject {
   id: string
@@ -14,7 +15,8 @@ export interface FunObject {
    * the "1", so it never starts with a number of its own (sizes go in brackets).
    */
   label: string
-  emoji: string
+  /** Its picture, drawn in code (icons.ts): the same on every phone, unlike an emoji. */
+  icon: FunIconId
   /** Approximate mass of one, in kg. */
   kg: number
 }
@@ -27,7 +29,7 @@ export const FUN_OBJECTS: readonly FunObject[] = [
     id: 'milk',
     name: 'doodh ke packet',
     label: 'doodh ka packet (1 litre)',
-    emoji: '🥛',
+    icon: 'bag',
     kg: 1.03,
   },
   // Hawkins Classic CL50 (5 litre, aluminium): ≈ 1.7 kg without the carton (retail listings,
@@ -36,31 +38,31 @@ export const FUN_OBJECTS: readonly FunObject[] = [
     id: 'cooker',
     name: 'pressure cooker',
     label: 'pressure cooker (5 litre)',
-    emoji: '🍲',
+    icon: 'pot',
     kg: 1.7,
   },
   // A 10 kg atta bag: the net weight printed on the pack (packaging excluded).
-  { id: 'atta', name: 'atte ke bag', label: 'atte ka bag', emoji: '🌾', kg: 10 },
+  { id: 'atta', name: 'atte ke bag', label: 'atte ka bag', icon: 'bag', kg: 10 },
   // A 25 kg rice bag ("bora"): the net weight printed on the bag.
-  { id: 'rice', name: 'chawal ke bore', label: 'chawal ka bora', emoji: '🍚', kg: 25 },
+  { id: 'rice', name: 'chawal ke bore', label: 'chawal ka bora', icon: 'bag', kg: 25 },
   // A full domestic LPG cylinder: 14.2 kg of gas (IndianOil, Indane) plus a steel cylinder of
   // ≈ 15.3 kg (the tare is stamped on each cylinder and varies a little) ≈ 29.5 kg.
   {
     id: 'lpg',
     name: 'bhare gas cylinder',
     label: 'bhara LPG cylinder',
-    emoji: '🔥',
+    icon: 'cylinder',
     kg: 29.5,
   },
   // Honda Activa 6G: kerb weight 106 kg (Honda 2Wheelers India e-brochure).
-  { id: 'activa', name: 'Activa', fem: true, label: 'Honda Activa 6G', emoji: '🛵', kg: 106 },
+  { id: 'activa', name: 'Activa', fem: true, label: 'Honda Activa 6G', icon: 'bike', kg: 106 },
   // Royal Enfield Classic 350: kerb weight 195 kg with 90% fuel and oil (Royal Enfield,
   // "The 2026 Classic 350" product brochure).
   {
     id: 'enfield',
     name: 'Royal Enfield',
     label: 'Royal Enfield Classic 350',
-    emoji: '🏍️',
+    icon: 'bike',
     kg: 195,
   },
   // Bajaj RE auto-rickshaw: kerb weight 362 kg, petrol (bajajauto.com, RE specifications; the
@@ -69,28 +71,28 @@ export const FUN_OBJECTS: readonly FunObject[] = [
     id: 'auto',
     name: 'auto-rickshaw',
     label: 'Bajaj RE auto-rickshaw',
-    emoji: '🛺',
+    icon: 'rickshaw',
     kg: 362,
   },
   // Maruti Suzuki Alto K10: kerb weight 769–784 kg by variant (Maruti Suzuki Alto K10
   // brochure: LX 769 kg).
-  { id: 'alto', name: 'Maruti Alto', fem: true, label: 'Maruti Alto K10', emoji: '🚗', kg: 770 },
+  { id: 'alto', name: 'Maruti Alto', fem: true, label: 'Maruti Alto K10', icon: 'car', kg: 770 },
   // Tata Ace, India's "chhota haathi": kerb weight 865 kg, petrol (Tata Motors Ace product page).
   {
     id: 'ace',
     name: 'chhote haathi (Tata Ace)',
     label: 'Tata Ace mini-truck',
-    emoji: '🚚',
+    icon: 'truck',
     kg: 865,
   },
   // Mahindra Thar (3-door): kerb weight ≈ 1,660–1,845 kg by variant (Bajaj Finserv and Cars24
   // spec listings; Mahindra does not publish one figure).
-  { id: 'thar', name: 'Mahindra Thar', fem: true, label: 'Mahindra Thar', emoji: '🚙', kg: 1750 },
+  { id: 'thar', name: 'Mahindra Thar', fem: true, label: 'Mahindra Thar', icon: 'car', kg: 1750 },
   // Adult Asian elephant: 2,750–5,420 kg (Smithsonian's National Zoo, "Asian elephant").
-  { id: 'elephant', name: 'haathi', label: 'Asian elephant', emoji: '🐘', kg: 4000 },
+  { id: 'elephant', name: 'haathi', label: 'Asian elephant', icon: 'elephant', kg: 4000 },
   // JCB 3DX backhoe loader: operating weight ≈ 7,300–8,200 kg by variant (dealer listings;
   // Tractor Junction lists the 3DX Plus at 7,510 kg).
-  { id: 'jcb', name: 'JCB', label: 'JCB 3DX backhoe loader', emoji: '🚜', kg: 7500 },
+  { id: 'jcb', name: 'JCB', label: 'JCB 3DX backhoe loader', icon: 'truck', kg: 7500 },
 ]
 
 /** Counts we're happy to show at all, and the ones we prefer. */
@@ -116,7 +118,8 @@ export type EquivalentKind = 'weight' | 'overs' | 'innings' | 'maggi' | 'reps_sm
 
 export interface Equivalent {
   kind: EquivalentKind
-  emoji: string
+  /** The line's picture (icons.ts). */
+  icon: FunIconId
   /** The line itself, e.g. "Aaj tumne 2.3 Royal Enfield utha liye". */
   text: string
   /** How the number was worked out, always marked approx where the weight is approximate. */
@@ -184,7 +187,7 @@ export function funEquivalent(
     const { object, count } = picked
     return {
       kind: 'weight',
-      emoji: object.emoji,
+      icon: object.icon,
       text: `Aaj tumne ${formatCount(count)} ${object.name} utha ${object.fem ? 'li' : 'liye'}`,
       note: `approx · 1 ${object.label} ≈ ${approxWeight(object.kg, units)}`,
       count,
@@ -197,7 +200,7 @@ export function funEquivalent(
   if (innings >= FUN_RANGE.min)
     return {
       kind: 'innings',
-      emoji: '🏏',
+      icon: 'bat',
       text: `Aaj tumne ${formatCount(innings)} T20 innings jitne reps maare`,
       note: `har rep ek gend · 1 innings = ${BALLS_PER_T20_INNINGS} gendein`,
       count: innings,
@@ -206,7 +209,7 @@ export function funEquivalent(
   if (overs >= FUN_RANGE.min)
     return {
       kind: 'overs',
-      emoji: '🏏',
+      icon: 'bat',
       text: `Aaj tumne ${formatCount(overs)} over ka spell daala`,
       note: `har rep ek gend · 1 over = ${BALLS_PER_OVER} gendein`,
       count: overs,
@@ -215,7 +218,7 @@ export function funEquivalent(
   if (maggi >= FUN_RANGE.min)
     return {
       kind: 'maggi',
-      emoji: '🍜',
+      icon: 'pot',
       text: `Itni der tike rahe ki ${formatCount(maggi)} baar Maggi ban jaati`,
       note: `${clock(sec)} hold · 1 Maggi ≈ 2 minute (approx)`,
       count: maggi,
@@ -223,7 +226,7 @@ export function funEquivalent(
   if (reps > 0)
     return {
       kind: 'reps_small',
-      emoji: '❤️',
+      icon: 'heart',
       text: `Aaj ${reps} ${reps === 1 ? 'rep' : 'reps'}. Har ek gina gaya`,
       note: null,
       count: null,
@@ -231,7 +234,7 @@ export function funEquivalent(
   if (sec > 0)
     return {
       kind: 'time_small',
-      emoji: '⏱️',
+      icon: 'stopwatch',
       text: `Aaj ${sec} second tak tike rahe. Sabar bhi pyaar hai`,
       note: null,
       count: null,

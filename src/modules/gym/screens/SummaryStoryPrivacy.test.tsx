@@ -35,27 +35,33 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function seed() {
+/** `count` finished workouts, two days apart; returns the last one's id. (The first workout ever
+ * has its own lines, first_date: the default of two keeps these on workout_done.) */
+async function seed(count = 2) {
   const profile = makeProfile({ nickname: NAME })
   const plan = await saveProfileAndPlan(profile)
   await db.settings.update('me', { motion: 'reduced' })
-  const at = Date.UTC(2026, 9, 1, 12)
-  const s = await startSession({ plan, profile, units: 'metric' }, db, at)
-  await db.sets.add({
-    id: `${s.id}-0`,
-    sessionId: s.id,
-    exerciseId: 'barbell-bench-press',
-    slotId: 'x',
-    order: 0,
-    kind: 'work',
-    kg: 60,
-    reps: 8,
-    sec: null,
-    rir: null,
-    doneAt: at + 60_000,
-  })
-  await finishSession(s.id, db, at + 50 * 60_000)
-  return s.id
+  let id = ''
+  for (let i = 0; i < count; i++) {
+    const at = Date.UTC(2026, 9, 1 + 2 * i, 12)
+    const s = await startSession({ plan, profile, units: 'metric' }, db, at)
+    await db.sets.add({
+      id: `${s.id}-0`,
+      sessionId: s.id,
+      exerciseId: 'barbell-bench-press',
+      slotId: 'x',
+      order: 0,
+      kind: 'work',
+      kg: 60,
+      reps: 8,
+      sec: null,
+      rir: null,
+      doneAt: at + 60_000,
+    })
+    await finishSession(s.id, db, at + 50 * 60_000)
+    id = s.id
+  }
+  return id
 }
 
 /** Opens the card from this screen and returns every piece of text it would draw. */
@@ -93,5 +99,33 @@ test('a past workout’s card picks its line without the name too', async () => 
   render(<App />)
   const texts = await cardText()
   expect(texts.join(' ')).toContain('“Aashiq, aaj ka din tumhara tha.”')
+  expect(texts.filter((t) => t.includes(NAME))).toEqual([])
+})
+
+test('the first date’s own line greets by name on screen, and not on its card', async () => {
+  // "{name}, pehli date ho gayi. Ab yeh rishta chalega." (first-date-05: index 4 of the seven).
+  vi.spyOn(Math, 'random').mockReturnValue(0.6)
+  const id = await seed(1)
+  window.location.hash = `#/summary/${id}`
+  render(<App />)
+  expect(
+    await screen.findByText(
+      `${NAME}, pehli date ho gayi. Ab yeh rishta chalega.`,
+      {},
+      { timeout: 20_000 },
+    ),
+  ).toBeTruthy()
+  const texts = await cardText()
+  expect(texts.join(' ')).toContain('“Aashiq, pehli date ho gayi. Ab yeh rishta chalega.”')
+  expect(texts.filter((t) => t.includes(NAME))).toEqual([])
+})
+
+test('a review of the first date picks a first_date line for its card, without the name', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.6)
+  const id = await seed(1)
+  window.location.hash = `#/progress/session/${id}`
+  render(<App />)
+  const texts = await cardText()
+  expect(texts.join(' ')).toContain('“Aashiq, pehli date ho gayi. Ab yeh rishta chalega.”')
   expect(texts.filter((t) => t.includes(NAME))).toEqual([])
 })

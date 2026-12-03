@@ -12,12 +12,58 @@ import {
   pickObject,
   type FunObject,
 } from './equivalents.ts'
+import { FUN_ICON_GRID, FUN_ICONS } from './icons.ts'
 
 const metric = { seed: 'session-1', units: 'metric' as const }
 const zero = { kg: 0, reps: 0, sec: 0 }
 
+// Emoji are drawn by each phone's own font (and as a box on older ones): every picture on the
+// summary and the shared card is now a code-drawn icon (icons.ts, ADR-029).
+const EMOJI = /\p{Extended_Pictographic}/u
+
+describe('icons, not emoji', () => {
+  test('no object, line or note carries an emoji, and every line has a drawn icon', () => {
+    for (const o of FUN_OBJECTS) {
+      expect(EMOJI.test(JSON.stringify(o)), o.id).toBe(false)
+      expect(Object.keys(FUN_ICONS)).toContain(o.icon)
+    }
+    const kinds = new Set<string>()
+    for (const totals of [
+      { kg: 448.5, reps: 30, sec: 0 },
+      { kg: 4e6, reps: 0, sec: 0 },
+      { kg: 0, reps: 412, sec: 0 },
+      { kg: 0, reps: 138, sec: 0 },
+      { kg: 0, reps: 0, sec: 300 },
+      { kg: 0, reps: 5, sec: 0 },
+      { kg: 0, reps: 0, sec: 45 },
+    ]) {
+      const eq = funEquivalent(totals, metric)
+      if (!eq) throw new Error('no line')
+      kinds.add(eq.kind)
+      expect(EMOJI.test(JSON.stringify(eq)), eq.kind).toBe(false)
+      expect(FUN_ICONS[eq.icon], eq.kind).toBeDefined()
+    }
+    expect(kinds.size).toBe(6)
+  })
+
+  test('the icon set is small and drawn on one grid, pink shape and gold detail', () => {
+    const ids = Object.keys(FUN_ICONS)
+    expect(ids.length).toBeGreaterThanOrEqual(6)
+    expect(ids.length).toBeLessThanOrEqual(11)
+    for (const [id, icon] of Object.entries(FUN_ICONS)) {
+      for (const d of [icon.pink, icon.gold]) {
+        expect(d, id).toMatch(/^M/)
+        // Path data only: commands and numbers, nothing that could be markup.
+        expect(d, id).toMatch(/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/)
+        const nums = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number)
+        for (const n of nums) expect(Math.abs(n), id).toBeLessThanOrEqual(FUN_ICON_GRID)
+      }
+    }
+  })
+})
+
 describe('the object table', () => {
-  test('is sorted lightest first, with unique ids, positive weights and an emoji each', () => {
+  test('is sorted lightest first, with unique ids, positive weights and a drawn icon each', () => {
     const ids = FUN_OBJECTS.map((o) => o.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (let i = 1; i < FUN_OBJECTS.length; i++) {
@@ -29,7 +75,7 @@ describe('the object table', () => {
     }
     for (const o of FUN_OBJECTS) {
       expect(o.kg).toBeGreaterThan(0)
-      expect(o.emoji.length).toBeGreaterThan(0)
+      expect(FUN_ICONS[o.icon], o.id).toBeDefined()
       expect(o.label.length).toBeGreaterThan(0)
     }
   })
@@ -106,8 +152,8 @@ describe('pickObject', () => {
 
   test('falls back to the wider fun range when nothing is sweet', () => {
     const objects: FunObject[] = [
-      { id: 'a', name: 'a', label: 'a', emoji: 'a', kg: 1 },
-      { id: 'b', name: 'b', label: 'b', emoji: 'b', kg: 100 },
+      { id: 'a', name: 'a', label: 'a', icon: 'bag', kg: 1 },
+      { id: 'b', name: 'b', label: 'b', icon: 'car', kg: 100 },
     ]
     // 20 kg: a = 20 (fun, not sweet), b = 0.2.
     expect(pickObject(20, 'x', objects)).toEqual({ object: objects[0], count: 20 })
@@ -150,7 +196,7 @@ describe('funEquivalent', () => {
     const eq = funEquivalent({ kg: 448.5, reps: 30, sec: 0 }, { seed, units: 'metric' })
     expect(eq).toEqual({
       kind: 'weight',
-      emoji: '🏍️',
+      icon: 'bike',
       text: 'Aaj tumne 2.3 Royal Enfield utha liye',
       note: 'approx · 1 Royal Enfield Classic 350 ≈ 195 kg',
       count: 448.5 / 195,
@@ -200,7 +246,7 @@ describe('funEquivalent', () => {
   test('bodyweight: reps become a T20 innings when there are enough', () => {
     expect(funEquivalent({ kg: 0, reps: 412, sec: 0 }, metric)).toEqual({
       kind: 'innings',
-      emoji: '🏏',
+      icon: 'bat',
       text: 'Aaj tumne 3.4 T20 innings jitne reps maare',
       note: 'har rep ek gend · 1 innings = 120 gendein',
       count: 412 / 120,
@@ -210,7 +256,7 @@ describe('funEquivalent', () => {
   test('bodyweight: fewer reps become overs', () => {
     expect(funEquivalent({ kg: 0, reps: 138, sec: 0 }, metric)).toEqual({
       kind: 'overs',
-      emoji: '🏏',
+      icon: 'bat',
       text: 'Aaj tumne 23 over ka spell daala',
       note: 'har rep ek gend · 1 over = 6 gendein',
       count: 23,
@@ -230,7 +276,7 @@ describe('funEquivalent', () => {
   test('holds only: Maggi minutes, labelled approx', () => {
     expect(funEquivalent({ kg: 0, reps: 0, sec: 300 }, metric)).toEqual({
       kind: 'maggi',
-      emoji: '🍜',
+      icon: 'pot',
       text: 'Itni der tike rahe ki 2.5 baar Maggi ban jaati',
       note: '5:00 hold · 1 Maggi ≈ 2 minute (approx)',
       count: 2.5,
@@ -240,7 +286,7 @@ describe('funEquivalent', () => {
   test('a very short session gets a small honest line, never a fake big number', () => {
     expect(funEquivalent({ kg: 0, reps: 5, sec: 0 }, metric)).toEqual({
       kind: 'reps_small',
-      emoji: '❤️',
+      icon: 'heart',
       text: 'Aaj 5 reps. Har ek gina gaya',
       note: null,
       count: null,
@@ -250,7 +296,7 @@ describe('funEquivalent', () => {
     )
     expect(funEquivalent({ kg: 0, reps: 0, sec: 45 }, metric)).toEqual({
       kind: 'time_small',
-      emoji: '⏱️',
+      icon: 'stopwatch',
       text: 'Aaj 45 second tak tike rahe. Sabar bhi pyaar hai',
       note: null,
       count: null,

@@ -23,6 +23,7 @@ export type Ctx = Pick<
   | 'strokeStyle'
   | 'lineWidth'
   | 'lineJoin'
+  | 'lineCap'
   | 'font'
   | 'textAlign'
   | 'textBaseline'
@@ -133,8 +134,10 @@ export function drawOp(
         ctx.fill(p)
       }
       if (op.stroke) {
-        ctx.shadowBlur = 0
+        // An outline over a fill is crisp; a line drawing with no fill keeps its glow.
+        if (op.fill) ctx.shadowBlur = 0
         ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
         ctx.lineWidth = op.stroke.width
         ctx.strokeStyle = op.stroke.color
         ctx.stroke(p)

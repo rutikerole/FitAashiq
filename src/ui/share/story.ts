@@ -1,5 +1,6 @@
 // The Instagram-story card (ADR-029), as a pure layout: input + a text measurer → draw ops.
 // No DOM here, so every position, colour and line is unit-tested; draw.ts only executes the ops.
+import { FUN_ICON_GRID, FUN_ICON_STROKE, FUN_ICONS, type FunIconId } from '../../core/fun/icons.ts'
 import type { RegionId } from '../../core/types.ts'
 import { heatStep } from '../muscle-map/heat.ts'
 import { ARM, BACK, BODY, FRONT, type MuscleShape } from '../muscle-map/paths.ts'
@@ -64,7 +65,8 @@ export interface StoryInput {
   date: string
   stats: readonly StoryStat[]
   prs: readonly StoryPR[]
-  equivalent: { emoji: string; text: string; note: string | null } | null
+  /** The fun line, with its code-drawn picture (no emoji: they differ from phone to phone). */
+  equivalent: { icon: FunIconId; text: string; note: string | null } | null
   love: string | null
   heat: Partial<Record<RegionId, number>>
 }
@@ -259,6 +261,34 @@ function mark(x: number, y: number, size: number): StoryOp[] {
   ]
 }
 
+// ---------- the fun line's picture (src/core/fun/icons.ts, a 48-unit grid) ----------
+
+/** A code-drawn icon at (x, y), `size` px square: the pink shape with a glow, then the gold detail. */
+export function funIcon(id: FunIconId, x: number, y: number, size: number): StoryOp[] {
+  const icon = FUN_ICONS[id]
+  const s = size / FUN_ICON_GRID
+  const m: Matrix = [s, 0, 0, s, x, y]
+  return [
+    {
+      op: 'path',
+      d: icon.pink,
+      m,
+      fill: null,
+      stroke: { color: INK.ishq, width: FUN_ICON_STROKE },
+      shadow: { color: 'rgba(255, 61, 110, 0.6)', blur: 18 },
+      tag: `icon:${id}`,
+    },
+    {
+      op: 'path',
+      d: icon.gold,
+      m,
+      fill: null,
+      stroke: { color: INK.sona, width: FUN_ICON_STROKE },
+      tag: `icon:${id}`,
+    },
+  ]
+}
+
 // ---------- the muscle figure (src/ui/muscle-map/paths.ts, 200 × 440 per view) ----------
 
 const VIEW_W = 200
@@ -328,7 +358,6 @@ const F = {
   statLabel: { family: 'display', weight: 700, size: 26 },
   statValue: { family: 'display', weight: 800, size: 108 },
   statUnit: { family: 'display', weight: 700, size: 42 },
-  emoji: { family: 'display', weight: 400, size: 72 },
   equivalent: { family: 'display', weight: 700, size: 50 },
   note: { family: 'display', weight: 500, size: 28 },
   stamp: { family: 'display', weight: 800, size: 34 },
@@ -485,7 +514,7 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
   // The fun line.
   if (eq) {
     y += 16
-    text(eq.emoji, X, y + 60, F.emoji, INK.display)
+    ops.push(...funIcon(eq.icon, X - 6, y + 2, 88))
     eqLines.forEach((line, i) => {
       text(line, X + 104, y + 46 + i * EQ_LINE, F.equivalent, INK.display)
     })

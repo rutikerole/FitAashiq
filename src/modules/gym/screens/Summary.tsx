@@ -21,6 +21,7 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Header, Kicker, Screen } from '../../../ui/components/Layout.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
+import { FunIcon } from '../../../ui/share/FunIcon.tsx'
 import type { StorySheetProps } from '../../../ui/share/StorySheet.tsx'
 import type { StoryInput } from '../../../ui/share/story.ts'
 import { formatClock, useStats } from '../hooks.ts'
@@ -98,12 +99,20 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
     stats !== undefined &&
     stats.streak.thisWeek.kept &&
     stats.streak.thisWeek.done === stats.streak.thisWeek.goal
+  // The very first finished workout gets its own line ("Pehli date. Yaad rahegi."), here and on
+  // its card, also when it is reviewed later from history.
+  const firstDate = stats !== undefined && stats.done.at(-1)?.id === id
   // The screen greets by name; the story card, which leaves the device, never does (ADR-029).
-  const lines = useCopyLines(
-    review ? null : weekJustKept ? 'streak_kept' : 'workout_done',
-    { streak: stats?.streak.current },
-    String(weekJustKept),
-  )
+  // Picked once the stats are in, so a first date never spends a workout_done line first.
+  const moment =
+    review || stats === undefined
+      ? null
+      : firstDate
+        ? 'first_date'
+        : weekJustKept
+          ? 'streak_kept'
+          : 'workout_done'
+  const lines = useCopyLines(moment, { streak: stats?.streak.current }, moment ?? '')
 
   if (data === undefined) return null
   if (data === null)
@@ -129,6 +138,7 @@ export function Summary({ id, review = false }: { id: string; review?: boolean }
       line={lines?.text ?? null}
       cardLine={lines?.nameless ?? null}
       weekJustKept={weekJustKept}
+      firstDate={firstDate}
     />
   )
 }
@@ -183,6 +193,7 @@ function Credits({
   line,
   cardLine,
   weekJustKept,
+  firstDate,
 }: {
   data: SummaryData
   review: boolean
@@ -190,6 +201,8 @@ function Credits({
   /** `line` with no name in it, for the story card. */
   cardLine: string | null
   weekJustKept: boolean
+  /** The person's first finished workout ever. */
+  firstDate: boolean
 }) {
   const { plan, settings } = useApp()
   const reduced = useReducedMotion()
@@ -325,7 +338,7 @@ function Credits({
           throw new ChunkGone(err)
         }),
         // Never the nickname on a card meant for a public story.
-        cardLine ?? pickLine('workout_done', { name: '' }),
+        cardLine ?? pickLine(firstDate ? 'first_date' : 'workout_done', { name: '' }),
       ])
       setStory({
         Sheet: mod.StorySheet,
@@ -340,7 +353,7 @@ function Credits({
           })),
           prs: prRows.map((p) => ({ name: p.name, value: p.value })),
           equivalent: equivalent
-            ? { emoji: equivalent.emoji, text: equivalent.text, note: equivalent.note }
+            ? { icon: equivalent.icon, text: equivalent.text, note: equivalent.note }
             : null,
           love,
           heat,
@@ -426,8 +439,8 @@ function Credits({
 
         {equivalent ? (
           <div className={cx(styles.equivalent, styles.stage)} style={at(timeline.equivalent)}>
-            <span className={styles.emoji} aria-hidden="true">
-              {equivalent.emoji}
+            <span className={styles.eqIcon}>
+              <FunIcon id={equivalent.icon} />
             </span>
             <p>
               <span className={styles.eqText}>{equivalent.text}</span>
