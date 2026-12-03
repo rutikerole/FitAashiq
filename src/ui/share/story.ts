@@ -239,7 +239,7 @@ export function wrapBalanced(
 
 const MARK_HEART =
   'M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z'
-const MARK_BARS: readonly (readonly [number, number, number, number, number])[] = [
+export const MARK_BARS: readonly (readonly [number, number, number, number, number])[] = [
   [150, 231, 212, 22, 6],
   [164, 190, 30, 104, 8],
   [134, 208, 22, 68, 7],
@@ -309,7 +309,7 @@ const FIG_GAP = 26
 const FIG_UNITS = 2 * (VIEW_W - 2 * FIG_INSET) + FIG_GAP
 export const FIGURE_ASPECT = FIG_UNITS / VIEW_H
 
-function figure(
+export function figure(
   x: number,
   y: number,
   height: number,

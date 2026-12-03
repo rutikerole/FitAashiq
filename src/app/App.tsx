@@ -133,6 +133,7 @@ const Workout = screen(() => import('../modules/gym/screens/Workout.tsx').then((
 })
 const More = screen(() => import('../modules/gym/screens/More.tsx').then((m) => m.More))
 const Yaadein = screen(() => import('../modules/gym/screens/Yaadein.tsx').then((m) => m.Yaadein))
+const Saal = screen(() => import('../modules/gym/screens/Saal.tsx').then((m) => m.Saal))
 
 export function App() {
   const data = useLiveQuery(async (): Promise<AppData> => {
@@ -291,7 +292,10 @@ function Routes() {
     screen = <Summary id={params.id ?? ''} review />
   else if (path === '/progress') screen = <Progress />
   else if (path === '/yaadein') screen = <Yaadein />
-  else screen = <Home />
+  else if (path === '/saal') {
+    screen = <Saal />
+    tabs = false
+  } else screen = <Home />
 
   // The incoming screen slides in (ADR-031): a fresh wrapper per navigation, marked with how it
   // arrived. It is the live screen from its first frame; only transform and opacity move.

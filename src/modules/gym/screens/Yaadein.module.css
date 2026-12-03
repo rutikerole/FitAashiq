@@ -159,3 +159,15 @@
     transform: translateY(calc(10px * var(--motion-distance)));
   }
 }
+
+/* The way into "Saal bhar ka ishq" (ADR-034). */
+.saalLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  margin-top: var(--space-1);
+  font-weight: var(--fw-bold);
+  color: var(--gold);
+  text-decoration: none;
+}
