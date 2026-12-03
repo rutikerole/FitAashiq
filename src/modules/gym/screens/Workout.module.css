@@ -26,6 +26,27 @@
   color: var(--text-3);
   font-size: var(--fs-sm);
 }
+/* Session progress under the title: one thin segment per exercise, filled by its sets. */
+.progress {
+  display: flex;
+  gap: 3px;
+  max-width: 240px;
+  margin-top: var(--space-2);
+}
+.segment {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+  overflow: hidden;
+}
+.segmentFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--dur-spring) var(--ease-spring-soft);
+}
 .list {
   flex: 1;
   display: flex;
@@ -85,9 +106,24 @@
   font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   color: var(--text-display);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
+}
+/* The title row opens the exercise sheet: a quiet "i" says so (no hyperlink underline). */
+/* An inline box: its end padding (on the last line only) holds the chip, and an absolutely
+   placed child of a split inline sits at the end of its last line (CSS 2.1, 10.1). */
+.nameText {
+  position: relative;
+  padding-right: 24px;
+}
+.infoChip {
+  position: absolute;
+  right: 0;
+  bottom: 0.2em;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+.nameBtn:active .infoChip {
+  color: var(--accent-soft);
 }
 .why {
   min-height: var(--tap-min);
@@ -297,11 +333,11 @@
   color: var(--text-3);
   font-size: var(--fs-sm);
 }
+/* The set's hint ("Aakhri set…"): plain words. The serif love line belongs to the rest alone. */
 .panelLine {
-  font-family: var(--font-love);
-  font-style: italic;
-  color: var(--text-display);
-  line-height: 1.25;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
 }
 .panelHead > :last-child {
   flex-shrink: 0;
@@ -328,29 +364,104 @@
   margin-bottom: var(--space-3);
   border-bottom: 1px solid var(--line-hair);
 }
+.restRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.restRow .restControls {
+  flex: 1;
+  min-width: 0;
+}
+.restControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The calm rest: the ring has the screen. Ring, its line, then the controls, all centred, over
+   a soft pink light. */
+.restCalm {
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: 0;
+  border-bottom: 0;
+  background: radial-gradient(60% 46% at 50% 30%, rgb(255 61 110 / 0.1), transparent 70%);
+}
+.restCalm .restControls {
+  align-self: stretch;
+}
+.restWords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 34ch;
+  text-align: center;
+}
+.restKicker {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+}
 .restLine {
   font-family: var(--font-love);
   font-style: italic;
   font-size: var(--fs-lg);
   line-height: 1.2;
   color: var(--text-display);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
-.restRow {
+/* The folded logger: one row with the next set, where "Set done" was. */
+.nextRow {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-primary);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  text-align: left;
+  color: var(--text-2);
+  animation: rise var(--dur-moderate) var(--ease-emphasized);
 }
-.restSide {
+.nextRow:active {
+  background: var(--surface-3);
+}
+.nextRow[aria-disabled='true'] {
+  opacity: 0.6;
+}
+.nextText {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  line-height: 1.25;
 }
-.restControls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.nextName {
+  font-size: var(--fs-label);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nextSet {
+  color: var(--text-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nextOf {
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
 }
 .adjust {
   width: var(--tap);
@@ -439,9 +550,15 @@
   :root:not([data-motion='full']) .setStamp::after {
     animation: none;
   }
+  :root:not([data-motion='full']) .segmentFill {
+    transition: none;
+  }
 }
 :root[data-motion='reduced'] .setStamp::after {
   animation: none;
+}
+:root[data-motion='reduced'] .segmentFill {
+  transition: none;
 }
 
 /* Most phones: while resting, the breathing ring takes the barbell's room (the bar is already
@@ -453,7 +570,6 @@
 }
 /* Short phones: keep the list visible while resting by trimming the dock's extras. */
 @media (max-height: 700px) {
-  .dockResting .restLine,
   .dockResting .plates,
   .dockResting .panelHead {
     display: none;

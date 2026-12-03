@@ -364,7 +364,7 @@ test(
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
     // The skip link precedes everything else focusable on the screen, the header included.
-    const skip = await screen.findByRole('link', { name: 'Skip to the set panel' })
+    const skip = await screen.findByRole('link', { name: 'Seedha set panel pe jao' })
     const finish = screen.getByRole('button', { name: 'Finish' })
     expect(skip.compareDocumentPosition(finish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
@@ -494,7 +494,7 @@ test(
     fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
     // Focus lands on the heading on a new screen: the very next Tab stop is the skip link.
     // The workout screen loads lazily: wait for it before reading its heading.
-    const skip = await screen.findByRole('link', { name: 'Skip to the set panel' })
+    const skip = await screen.findByRole('link', { name: 'Seedha set panel pe jao' })
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const between = [...document.querySelectorAll<HTMLElement>('a[href], button')].filter(
@@ -804,7 +804,7 @@ test(
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
     const link = await screen.findByRole(
       'button',
-      { name: 'Discard this workout…' },
+      { name: 'Yeh workout discard karo…' },
       { timeout: 5000 },
     )
     await new Promise((r) => setTimeout(r, 400)) // past the screen's own 350 ms tap guard
