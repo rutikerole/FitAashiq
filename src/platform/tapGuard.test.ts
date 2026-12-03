@@ -36,3 +36,20 @@ test('a timer that fires before the clock says the window is over still ends it'
   expect(ended).toHaveBeenCalledTimes(1)
   expect(g.active()).toBe(false)
 })
+
+test('a later, shorter arm never cuts a longer window short', () => {
+  vi.useFakeTimers()
+  const g = createTapGuard(350, () => Date.now())
+  const ended = vi.fn()
+  g.arm(ended, 900) // a layout that moved on its own: 900 ms
+  vi.advanceTimersByTime(100)
+  g.arm(ended) // an accepted tap inside it asks for 350 ms (to 450): the 900 ms window stands
+  vi.advanceTimersByTime(400) // 500 ms
+  expect(g.active()).toBe(true)
+  expect(ended).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(399) // 899 ms
+  expect(g.active()).toBe(true)
+  vi.advanceTimersByTime(1) // 900 ms
+  expect(g.active()).toBe(false)
+  expect(ended).toHaveBeenCalledTimes(1)
+})

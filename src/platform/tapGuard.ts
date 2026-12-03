@@ -5,8 +5,10 @@
  */
 export interface TapGuard {
   /**
-   * Starts (or restarts) the window; `onEnd` runs once, when the latest window has passed.
-   * `forMs` lengthens this window only (a layout that moved on its own, ADR-028).
+   * Starts the window, or extends one already running; `onEnd` (the latest one given) runs once,
+   * when the window has passed. `forMs` sets this arm's length (longer for a layout that moved on
+   * its own, ADR-028). A window never ends earlier than an earlier arm said: a later, shorter arm
+   * cannot cut a longer one short.
    */
   arm: (onEnd: () => void, forMs?: number) => void
   /** True while taps should be ignored. */
@@ -18,7 +20,7 @@ export function createTapGuard(ms: number, now: () => number = () => performance
   let timer: ReturnType<typeof setTimeout> | undefined
   return {
     arm(onEnd, forMs = ms) {
-      until = now() + forMs
+      until = Math.max(until, now() + forMs)
       clearTimeout(timer)
       // Timers may fire a hair before the clock says the window is over: check, and wait out
       // the remainder instead of giving up (a dropped end would leave the button stuck).
@@ -30,7 +32,7 @@ export function createTapGuard(ms: number, now: () => number = () => performance
           onEnd()
         }
       }
-      timer = setTimeout(check, forMs)
+      timer = setTimeout(check, Math.ceil(until - now()))
     },
     active: () => now() < until,
   }
