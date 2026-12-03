@@ -80,3 +80,12 @@ describe('pickVoice', () => {
     expect(pickVoice([])).toBeNull()
   })
 })
+
+test('a dumbbell pair says the weight is per hand (pass 84)', () => {
+  expect(
+    voiceLine(set({ exercise: 'Dumbbell Bench Press', weight: 15, value: 8, perHand: true })),
+  ).toBe('Chalo Rutu. Dumbbell Bench Press, set 2. 15 kilo per hand, 8 reps.')
+  expect(voiceLine(set({ units: 'imperial', weight: 30, perHand: true }))).toBe(
+    'Chalo Rutu. Leg Press, set 2. 30 pounds per hand, 10 reps.',
+  )
+})

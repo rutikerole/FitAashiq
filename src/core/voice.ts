@@ -16,7 +16,11 @@ export interface VoiceSet {
   load: LoadType
   units: Units
   perSide?: boolean
+  /** A dumbbell pair: the weight is each dumbbell's (perHand, ADR-030). */
+  perHand?: boolean
 }
+
+import { PER_HAND } from './perHand.ts'
 
 const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`
 
@@ -25,7 +29,10 @@ export function voiceLine(s: VoiceSet): string {
   const name = s.name.trim() || 'Aashiq'
   const w = s.weight !== null && s.weight > 0 ? s.weight : null
   const weight =
-    w === null ? null : s.units === 'metric' ? `${String(w)} kilo` : plural(w, 'pound', 'pounds')
+    w === null
+      ? null
+      : (s.units === 'metric' ? `${String(w)} kilo` : plural(w, 'pound', 'pounds')) +
+        (s.perHand ? PER_HAND.spoken : '')
   const amount =
     (s.load === 'time' ? plural(s.value, 'second', 'seconds') : plural(s.value, 'rep', 'reps')) +
     (s.perSide ? ' per side' : '')

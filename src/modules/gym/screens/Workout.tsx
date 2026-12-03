@@ -7,6 +7,7 @@ import { beatSecond } from '../../../core/breath.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { perHand, weightUnit } from '../../../core/perHand.ts'
+import { prText } from '../components/workout/prText.ts'
 import { contextFrom, equipmentFor, type EngineContext } from '../../../core/engine/context.ts'
 import { explainTarget } from '../../../core/engine/explain.ts'
 import { LIMITS, loadStep } from '../../../core/engine/progression.ts'
@@ -25,7 +26,6 @@ import {
 import type { PR } from '../../../core/stats/pr.ts'
 import { EFFORT_RIR, type Effort, type ExerciseDef, type SetLog } from '../../../core/types.ts'
 import {
-  formatWeight,
   fromDisplayWeight,
   weightFromInput,
   toDisplayWeight,
@@ -53,7 +53,7 @@ import {
   updateSettings,
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
-import { readLocal, writeLocal } from '../../../platform/localState.ts'
+import { forgetLocalWhere, readLocal, writeLocal } from '../../../platform/localState.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { primeSpeech, speak, stopSpeech } from '../../../platform/speech.ts'
 import { requestPersistence } from '../../../platform/storage.ts'
@@ -402,6 +402,7 @@ export function Workout({ session }: { session: SessionRow }) {
       load: e.load,
       units,
       perSide: e.unilateral,
+      perHand: perHand(e),
     })
   })()
   const soundOn = settings.sound
@@ -751,16 +752,7 @@ export function Workout({ session }: { session: SessionRow }) {
   }
 
   async function celebrate(pr: PR, e: ExerciseDef) {
-    const value =
-      pr.kind === 'time'
-        ? `${String(pr.value)} s`
-        : pr.kind === 'reps' || pr.kind === 'reps_at_weight'
-          ? `${String(pr.value)} reps`
-          : formatWeight(pr.value, units)
-    const delta =
-      pr.kind === 'weight' || pr.kind === 'e1rm'
-        ? `+${formatWeight(pr.value - pr.previous, units)}${pr.kind === 'e1rm' ? ' est. 1RM' : ''}`
-        : `+${String(pr.value - pr.previous)} ${pr.kind === 'time' ? 's' : 'reps'}`
+    const { value, delta } = prText(pr, e, units)
     prCount.current += 1
     const line = await pick('new_pr', { exercise: e.name })
     if (prCount.current === 1) setCelebration({ value, delta, name: e.name, line })
@@ -1271,6 +1263,7 @@ export function Workout({ session }: { session: SessionRow }) {
               infoItem.target,
               units,
               exercise(infoItem.exerciseId).load === 'time' ? 'sec' : 'reps',
+              perHand(exercise(infoItem.exerciseId)),
             )}
           </p>
         ) : null}
@@ -1307,6 +1300,7 @@ export function Workout({ session }: { session: SessionRow }) {
                 if (finishing.current) return // a double tap finishes once
                 finishing.current = true
                 stopSpeech()
+                forgetLocalWhere((k) => k === REST_OPEN_KEY) // its rest ends with the workout
                 void finishSession(session.id).then(
                   () => {
                     haptic('success')
@@ -1363,6 +1357,7 @@ export function Workout({ session }: { session: SessionRow }) {
                     }
                   }
                   await discardSession(session.id)
+                  forgetLocalWhere((k) => k === REST_OPEN_KEY)
                   navigate('/', { replace: true })
                 })()
               }}

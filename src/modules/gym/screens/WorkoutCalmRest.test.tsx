@@ -401,3 +401,24 @@ test(
     await findRow()
   },
 )
+
+test(
+  'the kept-open rest is forgotten when the workout ends (pass 84)',
+  { timeout: 30_000 },
+  async () => {
+    await resting(90_000)
+    render(<App />)
+    await tapWhenReady(row)
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 4000 })
+    expect(localStorage.getItem('fa:rest-open')).not.toBeNull()
+    await tapWhenReady(() => screen.getByRole('button', { name: 'Finish' }))
+    await tapWhenReady(() => screen.getByRole('button', { name: /Haan, finish karo/ }))
+    await waitFor(
+      () => {
+        expect(window.location.hash).toMatch(/^#\/summary\//)
+      },
+      { timeout: 5000 },
+    )
+    expect(localStorage.getItem('fa:rest-open')).toBeNull()
+  },
+)

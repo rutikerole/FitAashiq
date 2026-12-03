@@ -4,6 +4,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from '../../../app/App.tsx'
+import { prText } from '../components/workout/prText.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
 import { perHand } from '../../../core/perHand.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
@@ -59,4 +60,13 @@ test('a single-load lift keeps plain kg', async () => {
   expect(
     await screen.findByRole('button', { name: /^Weight: .* kg\. Tap to type$/ }, { timeout: 5000 }),
   ).toBeTruthy()
+})
+
+test('a new record on a dumbbell pair is celebrated per haath (pass 84)', () => {
+  const pair = exercise('db-floor-press')
+  const bar = exercise('barbell-back-squat')
+  expect(perHand(pair)).toBe(true)
+  const pr = { kind: 'weight', value: 12, previous: 10 } as Parameters<typeof prText>[0]
+  expect(prText(pr, pair, 'metric')).toEqual({ value: '12 kg/haath', delta: '+2 kg/haath' })
+  expect(prText(pr, bar, 'metric')).toEqual({ value: '12 kg', delta: '+2 kg' })
 })

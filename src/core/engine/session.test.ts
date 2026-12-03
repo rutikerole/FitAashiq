@@ -224,3 +224,11 @@ describe('"Aaj ghar pe" sessions fit the time the day was planned for (pass 44)'
     expect(sessions).toBeGreaterThan(3000)
   })
 })
+
+test('the "Kyun?" sheet marks a dumbbell pair’s weights per hand (pass 84)', () => {
+  const t = { rule: 'add_load', params: { step: 2 } } as unknown as Parameters<
+    typeof explainTarget
+  >[0]
+  expect(explainTarget(t, 'metric', 'reps', true)).toContain('goes up by 2 kg per hand')
+  expect(explainTarget(t, 'metric', 'reps')).toContain('goes up by 2 kg.')
+})

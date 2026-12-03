@@ -1,5 +1,6 @@
 // Turns the engine's rule ids into plain-language explanations ("Why this plan", "Kyun?").
 // The text is generated from the same rules the engine applied, so it can't drift from them.
+import { PER_HAND } from '../perHand.ts'
 import { GROUP_LABEL, region } from '../data/regions.ts'
 import type { Goal, Note, ReasonId, RegionId, SplitId, Target, WarningId } from '../types.ts'
 import { formatWeight, type Units } from '../units.ts'
@@ -241,9 +242,15 @@ export function explainWarning(note: Note<WarningId>): Explanation {
 }
 
 /** "Kyun?" — why this target. */
-export function explainTarget(t: Target, units: Units, loadLabel: 'reps' | 'sec'): string {
+export function explainTarget(
+  t: Target,
+  units: Units,
+  loadLabel: 'reps' | 'sec',
+  /** A dumbbell pair: every weight here is each dumbbell's (perHand, ADR-030). */
+  hand = false,
+): string {
   const p = t.params
-  const w = (kg: number) => formatWeight(kg, units)
+  const w = (kg: number) => `${formatWeight(kg, units)}${hand ? PER_HAND.spoken : ''}`
   switch (t.rule) {
     case 'calibrate':
       return loadLabel === 'sec'
