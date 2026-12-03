@@ -66,7 +66,7 @@ export async function onboard(page: Page, opts: OnboardOptions = {}) {
   if (opts.equipment && !String(opts.equipment).includes('Full gym')) await next.click()
   await heading('Koi dard ya chot?')
   await page.getByRole('radio', { name: 'Nahi, sab theek' }).click()
-  await heading('Ek quick health check')
+  await heading('Sehat pehle')
   await page.getByRole('button', { name: /None of these apply/ }).click()
   await page.getByRole('button', { name: 'Mera plan banao' }).click()
   await expect(page.getByText('Rishta pakka', { exact: true })).toBeVisible()

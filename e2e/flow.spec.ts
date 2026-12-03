@@ -14,13 +14,13 @@ test('first run: onboarding → plan → why → swap → workout → summary �
 
   // Plan reveal → why
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Full body')
-  await page.getByRole('button', { name: 'Why this plan?' }).click()
+  await page.getByRole('button', { name: 'Kyun yeh plan?' }).click()
   await expect(page.getByRole('heading', { name: 'Why this plan' })).toBeVisible()
   await expect(page.getByText('Double progression')).toBeVisible()
   await page.goBack()
 
-  // Pick exercises: swap the first slot from the region's alternatives
-  await page.getByRole('button', { name: 'Pick exercises' }).click()
+  // Exercises chuno: swap the first slot from the region's alternatives
+  await page.getByRole('button', { name: 'Exercises chuno' }).click()
   await expect(page.getByRole('heading', { name: 'Tumhara plan' })).toBeVisible()
   const firstSlot = page.locator('main ul li button').first()
   await firstSlot.click()
@@ -229,7 +229,7 @@ test('a fresh install works from an offline cold start: every lazy screen comes 
   const failed: string[] = []
   cold.on('requestfailed', (r) => failed.push(r.url()))
   await onboard(cold) // Onboarding, PlanReady
-  await cold.getByRole('button', { name: 'Why this plan?' }).click()
+  await cold.getByRole('button', { name: 'Kyun yeh plan?' }).click()
   await expect(cold.getByRole('heading', { name: 'Why this plan' })).toBeVisible() // Why
   await quickWorkout(cold, 1) // Home, Workout, the copy bank, Summary
   await cold.goto('/#/progress')

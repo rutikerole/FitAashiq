@@ -52,12 +52,12 @@ test('key screens', async ({ page }) => {
   await page.waitForTimeout(800)
   await shot(page, '05-plan-ready')
 
-  await page.getByRole('button', { name: 'Why this plan?' }).click()
+  await page.getByRole('button', { name: 'Kyun yeh plan?' }).click()
   await expect(page.getByRole('heading', { name: 'Why this plan' })).toBeVisible()
   await shot(page, '06-why-this-plan')
   await page.goBack()
 
-  await page.getByRole('button', { name: 'Pick exercises' }).click()
+  await page.getByRole('button', { name: 'Exercises chuno' }).click()
   await expect(page.getByRole('heading', { name: 'Tumhara plan' })).toBeVisible()
   await shot(page, '07-plan')
   await page.locator('main ul li button').first().click()

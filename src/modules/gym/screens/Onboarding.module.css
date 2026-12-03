@@ -76,17 +76,79 @@
   padding: var(--space-6) 0 var(--space-6);
 }
 /* Each question slides in from the side it came from; its parts follow a beat apart. */
+/* The whole entrance is over in 220 ms: heading at 0, hint at 40, answers at 80, 140 ms each. */
 .body > * {
-  animation: step-next var(--dur-spring) var(--ease-out) both;
+  animation: step-next var(--dur-quick) var(--ease-out) both;
 }
 .body[data-dir='back'] > * {
   animation-name: step-back;
 }
 .body > :nth-child(2) {
-  animation-delay: calc(var(--stagger) * 1.5);
+  animation-delay: var(--stagger);
 }
 .body > :nth-child(n + 3) {
-  animation-delay: calc(var(--stagger) * 3);
+  animation-delay: calc(var(--stagger) * 2);
+}
+
+/* The welcome's heart mark, pinned under the progress bar: it fills with every answer and
+   beats once per step forward (transform and opacity only). */
+.heartMark {
+  position: relative;
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  margin-top: var(--space-3);
+  flex: none;
+}
+.heartGlow {
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 61 110 / 0.34), transparent);
+  transition: opacity var(--dur-spring) var(--ease-out);
+  pointer-events: none;
+}
+.heartBeat {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+}
+.heartMark[data-beat='a'] .heartBeat {
+  animation: beat-a 640ms var(--ease-standard);
+}
+.heartMark[data-beat='b'] .heartBeat {
+  animation: beat-b 640ms var(--ease-standard);
+}
+.heartBeat svg {
+  position: absolute;
+  inset: 0;
+}
+.heartEmpty {
+  fill: #1f0a11;
+  stroke: var(--accent-deep);
+  stroke-width: 14;
+  stroke-linejoin: round;
+}
+/* The liquid: the heart's own outline (icon.svg at 64 px) as a clip, filled from the tip. */
+.heartLiquid {
+  position: absolute;
+  inset: 0;
+  clip-path: path(
+    'M32 55 13 36.5c-7.25-7-7.5-18.25-.25-23.75 6.5-5 14.75-3 19.25 4 4.5-7 12.75-9 19.25-4 7.25 5.5 7 16.75-.25 23.75Z'
+  );
+}
+.heartLiquid span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+  background: linear-gradient(to top, var(--accent-deep), var(--accent) 55%, var(--accent-soft));
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-spring) var(--ease-spring-soft);
+}
+.heartBars {
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
 }
 .q {
   font-size: var(--fs-d3);
@@ -138,6 +200,52 @@
     var(--highlight-top),
     0 0 0 4px var(--accent-tint),
     0 10px 30px -16px var(--accent-glow);
+}
+.letter {
+  position: relative;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--card-love);
+  border: 1px solid var(--line-hair);
+  box-shadow: var(--shadow-card);
+}
+.letterKicker {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  font-weight: var(--fw-semibold);
+}
+.letterLine {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-love);
+  font-style: italic;
+  font-size: var(--fs-d1);
+  line-height: 1.25;
+  color: var(--text-display);
+  overflow-wrap: anywhere;
+}
+.vows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--line-soft);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.vows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.vows svg {
+  flex: none;
+  color: var(--accent-soft);
 }
 .notice {
   display: flex;
@@ -394,6 +502,36 @@
     transform: translateX(calc(-36px * var(--motion-distance)));
   }
 }
+@keyframes beat-a {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.14);
+  }
+  40% {
+    transform: scale(1.02);
+  }
+  60% {
+    transform: scale(1.09);
+  }
+}
+@keyframes beat-b {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.14);
+  }
+  40% {
+    transform: scale(1.02);
+  }
+  60% {
+    transform: scale(1.09);
+  }
+}
 @keyframes wake {
   from {
     opacity: 0;
@@ -481,7 +619,8 @@
   :root:not([data-motion='full']) .markHeart,
   :root:not([data-motion='full']) .markRing,
   :root:not([data-motion='full']) .pulseWindow,
-  :root:not([data-motion='full']) .pulseLit {
+  :root:not([data-motion='full']) .pulseLit,
+  :root:not([data-motion='full']) .heartBeat {
     animation: none;
   }
 }
@@ -489,9 +628,16 @@
 :root[data-motion='reduced'] .markHeart,
 :root[data-motion='reduced'] .markRing,
 :root[data-motion='reduced'] .pulseWindow,
-:root[data-motion='reduced'] .pulseLit {
+:root[data-motion='reduced'] .pulseLit,
+:root[data-motion='reduced'] .heartBeat {
   animation: none;
 }
 .q:focus {
   outline: none;
+}
+/* Short phones have no empty space to fill: the vows restate the hint, so they step aside. */
+@media (max-height: 760px) {
+  .vows {
+    display: none;
+  }
 }
