@@ -57,9 +57,10 @@
   z-index: 2;
   animation: hold 2600ms linear both;
 }
-/* The button now logs another exercise (a superset's partner): the pill pops just above the
-   dock, over the foot of the list, so "Set done" and the logger naming that exercise stay in
-   plain sight. Nothing is resting there (no rest between the halves of a superset). */
+/* The button now logs another exercise (a superset's partner, with no rest between, or the next
+   exercise after this one's last set, usually with a rest running): the pill pops just above the
+   dock, over the foot of the list, so "Set done", the logger naming that exercise and the rest
+   (which is inside the dock) stay in plain sight. */
 .above {
   bottom: calc(100% + var(--space-3));
 }
