@@ -1,5 +1,5 @@
 // Executes story ops on a 2D canvas. The layout decisions live in story.ts; this file only paints.
-import { fontString, type Measure, type StoryLayout, type StoryOp } from './story.ts'
+import { fontString, type CardLayout, type Measure, type Paint, type StoryOp } from './story.ts'
 
 /** The slice of CanvasRenderingContext2D the card uses (a recording fake implements it in tests). */
 export type Ctx = Pick<
@@ -19,10 +19,12 @@ export type Ctx = Pick<
   | 'fillText'
   | 'measureText'
   | 'createRadialGradient'
+  | 'createLinearGradient'
   | 'fillStyle'
   | 'strokeStyle'
   | 'lineWidth'
   | 'lineJoin'
+  | 'lineCap'
   | 'font'
   | 'textAlign'
   | 'textBaseline'
@@ -58,6 +60,15 @@ export function canvasMeasure(ctx: Ctx): Measure {
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${String(spacing)}px`
     return ctx.measureText(text).width
   }
+}
+
+/** A colour as is; a linear gradient made on this context (in the current transform's space). */
+export function paintOf(ctx: Ctx, p: Paint): string | CanvasGradient {
+  if (typeof p === 'string') return p
+  const [x0, y0, x1, y1] = p.linear
+  const g = ctx.createLinearGradient(x0, y0, x1, y1)
+  for (const [offset, color] of p.stops) g.addColorStop(offset, color)
+  return g
 }
 
 function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
@@ -114,7 +125,7 @@ export function drawOp(
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${String(op.spacing)}px`
       ctx.textAlign = op.align
       ctx.textBaseline = 'alphabetic'
-      ctx.fillStyle = op.color
+      ctx.fillStyle = paintOf(ctx, op.color)
       if (op.shadow) {
         ctx.shadowColor = op.shadow.color
         ctx.shadowBlur = op.shadow.blur
@@ -129,14 +140,16 @@ export function drawOp(
         ctx.shadowBlur = op.shadow.blur
       }
       if (op.fill) {
-        ctx.fillStyle = op.fill
+        ctx.fillStyle = paintOf(ctx, op.fill)
         ctx.fill(p)
       }
       if (op.stroke) {
-        ctx.shadowBlur = 0
+        // An outline over a fill is crisp; a line drawing with no fill keeps its glow.
+        if (op.fill) ctx.shadowBlur = 0
         ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
         ctx.lineWidth = op.stroke.width
-        ctx.strokeStyle = op.stroke.color
+        ctx.strokeStyle = paintOf(ctx, op.stroke.color)
         ctx.stroke(p)
       }
       break
@@ -156,12 +169,12 @@ export function drawOp(
       rotateAbout(ctx, op.rotate)
       roundRect(ctx, op.x, op.y, op.w, op.h, op.r)
       if (op.fill) {
-        ctx.fillStyle = op.fill
+        ctx.fillStyle = paintOf(ctx, op.fill)
         ctx.fill()
       }
       if (op.stroke) {
         ctx.lineWidth = op.stroke.width
-        ctx.strokeStyle = op.stroke.color
+        ctx.strokeStyle = paintOf(ctx, op.stroke.color)
         ctx.stroke()
       }
       break
@@ -169,8 +182,9 @@ export function drawOp(
   ctx.restore()
 }
 
-/** Paints a laid-out card. Paths are parsed once per distinct `d`. */
-export function drawStory(ctx: Ctx, layout: StoryLayout, makePath: MakePath) {
+/** Paints a laid-out card (the story, the Rishta level, the shaadi card). Paths are parsed once
+ * per distinct `d`. */
+export function drawStory(ctx: Ctx, layout: CardLayout, makePath: MakePath) {
   const cache = new Map<string, Path2D>()
   const path = (d: string) => {
     let p = cache.get(d)

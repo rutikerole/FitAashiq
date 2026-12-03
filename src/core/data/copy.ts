@@ -282,7 +282,7 @@ export const COPY: readonly CopyLine[] = [
   },
 
   // ---------- workout_done ----------
-  { id: 'done-01', m: 'workout_done', t: 'Workout done. Aaj ki date successful.' },
+  { id: 'done-01', m: 'workout_done', t: 'Aaj ki date ka bill: thoda pasina, poora pyaar.' },
   { id: 'done-02', m: 'workout_done', t: 'Pasina = pyaar ka saboot.' },
   { id: 'done-03', m: 'workout_done', t: 'Mohabbat nibhayi. Ab protein aur neend.' },
   { id: 'done-04', m: 'workout_done', t: 'Done! Barbell ne thank-you note bheja hai.' },
@@ -1215,4 +1215,13 @@ export const COPY: readonly CopyLine[] = [
     t: 'Neend, khaana, mood: sab ginti mein aata hai. Aaram se.',
   },
   { id: 'ghost-under-08', m: 'ghost_under', t: 'Aaj thoda kam sahi. Rishta lamba hai, {name}.' },
+
+  // ---------- first_date (the very first finished workout: its summary and its card) ----------
+  { id: 'first-date-01', m: 'first_date', t: 'Pehli date. Yaad rahegi.' },
+  { id: 'first-date-02', m: 'first_date', t: 'Kahani ka pehla panna likh diya. Agla jaldi.' },
+  { id: 'first-date-03', m: 'first_date', t: 'Pehla kadam sabse bhaari hota hai. Utha liya.' },
+  { id: 'first-date-04', m: 'first_date', t: 'Pehli date pe hi impress kar diya.' },
+  { id: 'first-date-05', m: 'first_date', t: '{name}, pehli date ho gayi. Ab yeh rishta chalega.' },
+  { id: 'first-date-06', m: 'first_date', t: 'Pehli mulaqat ka pasina. Isse sundar kuch nahi.' },
+  { id: 'first-date-07', m: 'first_date', t: 'Aaj se tum gym waale ho. Pehli date mubarak.' },
 ]

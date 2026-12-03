@@ -457,6 +457,14 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - **Yaadein:** each kind of badge has its own gold edge: a rosette for showing up, a plate for what was lifted, a star for records, a calendar tile for kept weeks, sun rays for the hour, a shield for the journey.
 - **Initial JS** 157,822 → 158,109 B gzip (+287 B: the week card's two states, the skeleton and the body-weight rule). Initial CSS 8,595 → 9,054 B.
 
+**Revision (v2 polish, P4): the ceremony's craft and its card.**
+
+- **Backdrop.** The dialog's `::backdrop` is black at 0.9, never blurred, under a stage that is itself black at 0.9. Before, the backdrop was transparent and the stage 0.975, and Home still showed through in screenshots; now about 1 % of it can (`scripts/cardPalette.test.ts` holds the 0.9 and the absence of any blur).
+- **Numeral.** The level is pressed into the heart in `--font-display` 800 at 96 px: white on the pink heart, `#3a2400` with a light lower edge on the gold one (8.4:1 on `--gold`; white on `--accent` is 3.2:1, large text). It is drawn over `LiquidHeart`, which is unchanged, and is `aria-hidden` (the heading and "Level n of 7" say it).
+- **"Rishta card banao"** ("Shaadi card banao" at Saat Janam) is a second, quieter button. A tap loads the card sheet (`RishtaCardSheet`, a lazy chunk) on top of the ceremony: the level card, drawn by the story card's pipeline (ADR-029), previewed, then shared or downloaded. From Saat Janam, and once a year has passed since the first date (the first finished workout's local day, a year on; 29 February → 1 March), the sheet offers the shaadi card first, with the level card one tap away (`src/core/fun/shaadi.ts`, tested). The anniversary has no surface of its own yet: Home and Yaadein would be the place to offer the card on the day itself.
+- **Every ceremony rule holds** (`rishta.test.tsx` passes unchanged). While the card sheet is open the ceremony's clock is stopped, so it never leaves from under the sheet; when the sheet closes the ceremony is back with a whole `LEVEL_UP_MS`, and seen is still "dismissed by the person, or timed out on a visible page". Esc on the sheet closes the sheet, not the ceremony. A card chunk that cannot load says so in a toast, and the ceremony carries on (`LevelUp.test.tsx`).
+- **Cost.** The `RishtaHome` chunk grows by about 0.55 KB gzip (the button and its clock); the sheet is 1.3 KB more, and the drawing code is shared with the story card's chunk. Initial JS is unchanged by it.
+
 ## ADR-028 · Purana Tu vs Naya Tu: the workout races your past self
 
 - **Status.** Accepted (v2 "Ishq Mode", W2).
@@ -668,6 +676,14 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - **Shared-file hand-off for the integrator.** New files only, outside the owned list:
   - `scripts/storyPalette.test.ts`: a Node test that reads `tokens.css`, the same way as `contrast.test.ts`.
   - `e2e/share.spec.ts`.
+
+### 7. Revision (v2 polish, P4)
+
+- **Code-drawn icons, not emoji.** The fun line's picture is one of eleven line drawings on a 48-unit grid (`src/core/fun/icons.ts`): bag (milk, atta, chawal), pot (cooker, Maggi), cylinder, bike, rickshaw, car, truck (Tata Ace, JCB), elephant, bat (overs, innings), heart and stopwatch. Each has a pink shape and a gold detail. The Summary renders them as SVG (`FunIcon`), the card as canvas paths, from the same data, so the shared PNG looks the same on every phone; the "Emoji" risk in §6 is gone. Tests check that no object, line or note carries an emoji and that each line has an icon.
+- **The card's line.** The weakest default, "Workout done. Aaj ki date successful.", is now "Aaj ki date ka bill: thoda pasina, poora pyaar." (same id). The very first finished workout has its own moment, `first_date` (7 lines, e.g. "Pehli date. Yaad rahegi."), on its summary and on its card, also when that first date is reviewed from history; the copy test's moment count goes from 36 to 37. The line is picked once the stats are in, so a first date never spends a `workout_done` line first. The card stays nameless: "{name}, pehli date ho gayi…" is drawn with "Aashiq" (`SummaryStoryPrivacy.test.tsx`).
+- **One sheet for every card.** `CardSheet` holds the preview, share and download that `StorySheet` had; `StorySheet` is now a thin wrapper, and `renderCard` draws any `CardSpec` (story, Rishta level, shaadi). Ops gained one thing: a paint can be a linear gradient (the foil), in the op's own space.
+- **The shaadi card, "Aashiq weds Barbell".** An Indian wedding invitation, 1080 × 1920: a gold-foil border and a fine inner rule, petal fans in the corners, "SHUBH VIVAH", a mandala of rotated petal paths (48 dots, 24 slim gold petals, 16 pink lotus petals with gold tips, 8 inner petals, a gold bindu with the brand heart), then "Aashiq weds Barbell" in Instrument Serif foil, "414 dates ke baad", "Baraat: 57.2 lakh kg" and "Sthaan: jahan roz milte hain". The numbers come from `digest()` and `bigNumber()`, exactly as the Lifetime card shows them (pounds in western style for imperial, reps for bodyweight training). The layout is pure ops and tested op by op: its exact words, the safe area, the rings' even turns, the foil's contrast, and that no name reaches it (`cards.test.ts`, `RishtaCardSheet.test.tsx`). Its colours are the card palette plus a foil highlight `#fff4d8`, a fold `#a86f12` and `--sona-600` (`scripts/cardPalette.test.ts`).
+- **Sizes.** The shared card chunk is about 8.7 KB gzip (story, cards, draw, render, deliver); the icons are a 0.7 KB chunk shared by the Summary and the card. Initial JS: 157,822 → 157,866 B.
 
 ## ADR-030 · Ishq Calendar: Progress as a love story you can scroll
 

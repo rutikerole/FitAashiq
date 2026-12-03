@@ -127,6 +127,8 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   const [step, setStep] = useState<Step>(editing ? 'name' : 'welcome')
   // Which way the last step change went: the next question slides in from that side (look only).
   const [dir, setDir] = useState<1 | -1>(1)
+  // Forward steps so far: the heart mark beats once for each (look only).
+  const [beats, setBeats] = useState(0)
   // Each step replaces the screen under the finger (single-choice steps advance by themselves):
   // the next question must not be answered by the second touch of this one's tap.
   // Not on mount: the first step replaces nothing (arming then ate the first tap on Welcome).
@@ -156,6 +158,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
     if (next) {
       haptic('tap')
       setDir(delta)
+      if (delta === 1) setBeats((b) => b + 1)
       setStep(next)
       window.scrollTo(0, 0)
     }
@@ -270,6 +273,7 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
           {index}/{STEPS.length - 1}
         </span>
       </div>
+      <HeartMark fill={index / (STEPS.length - 1)} beats={beats} />
 
       <div className={styles.body} key={step} data-dir={dir === 1 ? 'next' : 'back'}>
         <StepBody
@@ -328,6 +332,52 @@ export function Onboarding({ editing = false }: { editing?: boolean }) {
   )
 }
 
+/** The welcome's mark (public/icon.svg): the heart, and the dumbbell across it. */
+const MARK_HEART =
+  'M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z'
+
+function MarkBars() {
+  return (
+    <g fill="var(--bg)">
+      <rect x="150" y="231" width="212" height="22" rx="6" />
+      <rect x="164" y="190" width="30" height="104" rx="8" />
+      <rect x="134" y="208" width="22" height="68" rx="7" />
+      <rect x="318" y="190" width="30" height="104" rx="8" />
+      <rect x="356" y="208" width="22" height="68" rx="7" />
+    </g>
+  )
+}
+
+/**
+ * The welcome's heart mark, pinned under the progress bar: it fills from the tip with every
+ * answer (step / 11) and beats once, lub-dub, on every step forward. Decorative: the progress
+ * bar says the same in words.
+ */
+function HeartMark({ fill, beats }: { fill: number; beats: number }) {
+  const f = Math.min(1, Math.max(0, fill))
+  return (
+    <div
+      className={styles.heartMark}
+      data-fill={f.toFixed(3)}
+      data-beat={beats === 0 ? undefined : beats % 2 ? 'a' : 'b'}
+      aria-hidden="true"
+    >
+      <span className={styles.heartGlow} style={{ opacity: 0.25 + 0.75 * f }} />
+      <span className={styles.heartBeat}>
+        <svg className={styles.heartEmpty} viewBox="0 0 512 512" width="64" height="64">
+          <path d={MARK_HEART} />
+        </svg>
+        <span className={styles.heartLiquid}>
+          <span style={{ transform: `scaleY(${String(f)})` }} />
+        </span>
+        <svg className={styles.heartBars} viewBox="0 0 512 512" width="64" height="64">
+          <MarkBars />
+        </svg>
+      </span>
+    </div>
+  )
+}
+
 /** One heartbeat on a monitor, flat either side. */
 const PULSE = 'M0 30H118l8-9 8 18 10-34 11 42 8-17h11l6-5 6 5H320'
 
@@ -345,17 +395,8 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <span className={styles.markRing} />
         <span className={styles.markRing} />
         <svg className={styles.markHeart} viewBox="0 0 512 512" width="104" height="104">
-          <path
-            fill="var(--accent)"
-            d="M256 440 104 292c-58-56-60-146-2-190 52-40 118-24 154 32 36-56 102-72 154-32 58 44 56 134-2 190Z"
-          />
-          <g fill="var(--bg)">
-            <rect x="150" y="231" width="212" height="22" rx="6" />
-            <rect x="164" y="190" width="30" height="104" rx="8" />
-            <rect x="134" y="208" width="22" height="68" rx="7" />
-            <rect x="318" y="190" width="30" height="104" rx="8" />
-            <rect x="356" y="208" width="22" height="68" rx="7" />
-          </g>
+          <path fill="var(--accent)" d={MARK_HEART} />
+          <MarkBars />
         </svg>
       </div>
       <h1 className={styles.wordmark}>
@@ -505,6 +546,15 @@ function StepBody({
               }}
             />
           </label>
+          {/* What the name is for, shown with it: a line the app really writes after a date. */}
+          <figure className={styles.letter}>
+            <figcaption className={styles.letterKicker}>
+              Date ke baad, kuch aisa likhenge
+            </figcaption>
+            <blockquote className={styles.letterLine}>
+              “{cleanNickname(d.nickname) || 'Aashiq'}, aaj ka din tumhara tha.”
+            </blockquote>
+          </figure>
         </Question>
       )
     case 'age':
@@ -661,6 +711,14 @@ function StepBody({
               setPad(null)
             }}
           />
+          <ul className={styles.vows}>
+            <li>
+              <Icon name="lock" size={18} /> Sirf is phone pe rehta hai. Kahin upload nahi.
+            </li>
+            <li>
+              <Icon name="heart" size={18} /> Koi BMI nahi, koi lecture nahi. Bas tumhara trend.
+            </li>
+          </ul>
         </Question>
       )
     }
@@ -849,10 +907,7 @@ function StepBody({
         d.answers.q9 !== true &&
         !SCREEN.slice(0, 8).some((q) => d.answers[q.id] === true)
       return (
-        <Question
-          title="Ek quick health check"
-          hint="Tick anything that applies to you. Only the outcome is stored, never your answers."
-        >
+        <Question title="Sehat pehle" hint="Jo lagu ho, tick karo. Sirf result save hota hai.">
           <ul className={styles.checks}>
             {SCREEN.map((q) => (
               <li key={q.id}>

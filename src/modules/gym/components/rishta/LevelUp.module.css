@@ -17,7 +17,7 @@
   overflow: hidden auto;
   background:
     radial-gradient(70% 45% at 50% 32%, rgb(255 61 110 / 0.22), transparent 70%),
-    radial-gradient(60% 40% at 50% 100%, rgb(255 182 39 / 0.1), transparent 70%), rgb(0 0 0 / 0.975);
+    radial-gradient(60% 40% at 50% 100%, rgb(255 182 39 / 0.1), transparent 70%), rgb(0 0 0 / 0.9);
   animation: fade 200ms var(--ease-standard);
 }
 .overlay[open] {
@@ -29,15 +29,16 @@
 .overlay:not([open]) {
   display: none;
 }
+/* The backdrop: black at 0.9 and never blurred (a blur costs every frame). The stage above it
+   is black at 0.9 too, so Home no longer shows through (about 1 % is left). */
 .overlay::backdrop {
-  background: transparent;
+  background: rgb(0 0 0 / 0.9);
 }
 .gold {
   --glow: var(--gold-glow);
   background:
     radial-gradient(70% 45% at 50% 32%, rgb(255 182 39 / 0.24), transparent 70%),
-    radial-gradient(60% 40% at 50% 100%, rgb(255 61 110 / 0.12), transparent 70%),
-    rgb(0 0 0 / 0.975);
+    radial-gradient(60% 40% at 50% 100%, rgb(255 61 110 / 0.12), transparent 70%), rgb(0 0 0 / 0.9);
 }
 
 /* Slow light rays behind everything, from the pop. */
@@ -72,6 +73,29 @@
 .heart {
   position: relative;
   animation: heartIn 1600ms var(--ease-standard) both;
+}
+/* The level, pressed into the heart: white on pink; on gold a dark brown with a light catching
+   the lower edge of each stroke, like a stamped seal. */
+.numeral {
+  position: absolute;
+  inset: 0 0 10% 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 96px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-display);
+  text-shadow: 0 2px 14px rgb(120 10 40 / 0.55);
+  pointer-events: none;
+}
+.gold .numeral {
+  color: #3a2400;
+  text-shadow:
+    0 1.5px 0 rgb(255 244 216 / 0.75),
+    0 -1px 0 rgb(58 36 0 / 0.4);
 }
 .rings {
   position: absolute;
@@ -217,6 +241,22 @@
 }
 .btn:active {
   background: var(--gold-pressed);
+}
+/* The second way out: make the card. Quieter than "Haan, pakka!". */
+.cardBtn {
+  min-height: var(--tap);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-line);
+  color: var(--gold-soft);
+  font-weight: var(--fw-semibold);
+  animation: rise var(--dur-moderate) var(--ease-out) calc(var(--pop) + 780ms) both;
+}
+.cardBtn:active {
+  background: var(--gold-tint);
+}
+.cardBtn[aria-busy='true'] {
+  opacity: 0.6;
 }
 
 @keyframes fade {

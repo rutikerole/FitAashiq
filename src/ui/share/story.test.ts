@@ -42,7 +42,7 @@ const base: StoryInput = {
     { name: 'Dumbbell Curl', value: '16 reps' },
   ],
   equivalent: {
-    emoji: '🐘',
+    icon: 'elephant',
     text: 'Aaj tumne 3.2 haathi utha liye',
     note: 'approx · 1 Asian elephant ≈ 4,000 kg',
   },
@@ -141,6 +141,21 @@ describe('layoutStory', () => {
     expect(glows.map((g) => g.color)).toEqual([INK.ishq, INK.ishqDeep, INK.sona])
   })
 
+  test('the fun line is drawn with a code-drawn icon, never an emoji (the same on every phone)', () => {
+    const emoji = /\p{Extended_Pictographic}/u
+    for (const t of texts(card.ops)) expect(emoji.test(t.text), t.text).toBe(false)
+    const icon = paths(card.ops).filter((p) => p.tag === 'icon:elephant')
+    expect(icon.map((p) => p.stroke?.color)).toEqual([INK.ishq, INK.sona])
+    expect(icon.every((p) => p.fill === null)).toBe(true)
+    // Beside the line: left of its text, on the same rows.
+    const line = texts(card.ops).find((t) => t.text.startsWith('Aaj tumne'))
+    const [a, , , d, e, f] = icon[0]?.m ?? []
+    expect(a).toBeCloseTo(88 / 48)
+    expect(d).toBeCloseTo(88 / 48)
+    expect((e ?? 0) + 88).toBeLessThan(line?.x ?? 0)
+    expect(Math.abs((f ?? 0) + 44 - (line?.y ?? 0))).toBeLessThan(60)
+  })
+
   test('carries the brand, the day, the stats, the records, the fun line and the love line', () => {
     const all = textOf(card.ops)
     expect(all).toEqual(
@@ -157,7 +172,6 @@ describe('layoutStory', () => {
         'VOLUME',
         '12,768',
         ' kg',
-        '🐘',
         'approx · 1 Asian elephant ≈ 4,000 kg',
         'NAYA RECORD',
         'Barbell Bench Press',
@@ -210,7 +224,7 @@ describe('layoutStory', () => {
       ...base,
       prs: ['A', 'B', 'C', 'D'].map((n) => ({ name: `Lift ${n}`, value: '100 kg' })),
       equivalent: {
-        emoji: '🛺',
+        icon: 'rickshaw',
         text: 'Aaj tumne 35 auto-rickshaw utha liye aur phir bhi muskura rahe ho',
         note: 'approx · 1 Bajaj RE auto-rickshaw ≈ 362 kg',
       },
@@ -225,7 +239,11 @@ describe('layoutStory', () => {
       ...base,
       title: 'Full body C (extra long day)',
       prs: Array.from({ length: 12 }, (_, i) => ({ name: `Lift ${String(i)}`, value: '1 kg' })),
-      equivalent: { emoji: '🐘', text: 'Aaj tumne 12 haathi utha liye, wah', note: 'approx · x' },
+      equivalent: {
+        icon: 'elephant',
+        text: 'Aaj tumne 12 haathi utha liye, wah',
+        note: 'approx · x',
+      },
       love: longLove,
     },
   }

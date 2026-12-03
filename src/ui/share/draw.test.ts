@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test, vi } from 'vitest'
-import { canvasMeasure, drawStory, prng, rgba, type Ctx } from './draw.ts'
+import { canvasMeasure, drawOp, drawStory, paintOf, prng, rgba, type Ctx } from './draw.ts'
 import { layoutStory, type Measure, type StoryInput, type StoryLayout } from './story.ts'
 
 /** A canvas context that records what is drawn, in order, with the state at each draw. */
@@ -48,6 +48,14 @@ function recorder(opts: { letterSpacing?: boolean } = {}) {
       fillRect: rec('fillRect'),
       fillText: rec('fillText'),
       measureText: (text: string) => ({ width: text.length * 10 }),
+      createLinearGradient: (...args: unknown[]) => {
+        calls.push({ fn: 'createLinearGradient', args, state: { ...state } })
+        return {
+          addColorStop: (o: number, c: string) => {
+            stops.push([o, c])
+          },
+        }
+      },
       createRadialGradient: (...args: unknown[]) => {
         calls.push({ fn: 'createRadialGradient', args, state: { ...state } })
         return {
@@ -81,7 +89,7 @@ const input: StoryInput = {
     { label: 'Reps', value: '412' },
   ],
   prs: [{ name: 'Leg Press', value: '100 kg' }],
-  equivalent: { emoji: '🏏', text: 'Aaj tumne 3.4 T20 innings jitne reps maare', note: null },
+  equivalent: { icon: 'bat', text: 'Aaj tumne 3.4 T20 innings jitne reps maare', note: null },
   love: 'Mohabbat nibhayi.',
   heat: { quads: 1.3, glute_max: 0.9 },
 }
@@ -174,5 +182,48 @@ describe('drawStory', () => {
     drawStory(ctx, layout, () => ({}) as Path2D)
     const rotations = calls.filter((c) => c.fn === 'rotate').map((c) => c.args[0])
     expect(rotations).toContain((-5 * Math.PI) / 180)
+  })
+})
+
+describe("paints (the shaadi card's foil)", () => {
+  test('a colour is used as is; a linear gradient is made with its stops', () => {
+    const { ctx, calls, stops } = recorder()
+    expect(paintOf(ctx, '#ff3d6e')).toBe('#ff3d6e')
+    paintOf(ctx, {
+      linear: [0, 10, 100, 20],
+      stops: [
+        [0, '#a86f12'],
+        [1, '#ffd27a'],
+      ],
+    })
+    expect(calls.find((c) => c.fn === 'createLinearGradient')?.args).toEqual([0, 10, 100, 20])
+    expect(stops).toEqual([
+      [0, '#a86f12'],
+      [1, '#ffd27a'],
+    ])
+  })
+
+  test('a line drawing with no fill keeps its glow and gets round caps', () => {
+    const { ctx, calls } = recorder()
+    drawOp(
+      ctx,
+      {
+        op: 'path',
+        d: 'M0 0h10',
+        m: [1, 0, 0, 1, 0, 0],
+        fill: null,
+        stroke: { color: '#ff3d6e', width: 3 },
+        shadow: { color: 'rgba(255, 61, 110, 0.6)', blur: 18 },
+        tag: 'icon:bat',
+      },
+      { width: 10, height: 10 },
+      () => ({}) as Path2D,
+    )
+    const stroke = calls.find((c) => c.fn === 'stroke')
+    expect(stroke?.state).toMatchObject({
+      shadowBlur: 18,
+      lineCap: 'round',
+      strokeStyle: '#ff3d6e',
+    })
   })
 })

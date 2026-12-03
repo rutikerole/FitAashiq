@@ -1,0 +1,15 @@
+.icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pink {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+.gold {
+  stroke: var(--gold);
+}

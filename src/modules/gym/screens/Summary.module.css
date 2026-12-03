@@ -117,10 +117,15 @@
   background: linear-gradient(100deg, var(--accent-tint), transparent 75%), var(--surface-1);
   border: 1px solid var(--line-hair);
 }
-.emoji {
+/* The picture is drawn in code (FunIcon), in a soft ring: the same on every phone. */
+.eqIcon {
   flex: none;
-  font-size: 2rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 61 110 / 0.16), transparent);
 }
 .equivalent p {
   display: flex;

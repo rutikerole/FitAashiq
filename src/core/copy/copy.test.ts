@@ -65,7 +65,7 @@ describe('copy bank', () => {
     expect(COPY.length).toBeGreaterThanOrEqual(150)
     expect(new Set(COPY.map((l) => l.id)).size).toBe(COPY.length)
     expect(new Set(COPY.map((l) => l.t.toLowerCase())).size).toBe(COPY.length)
-    expect(MOMENTS.length).toBe(36)
+    expect(MOMENTS.length).toBe(37)
   })
 
   test.each(MOMENTS)('%s has ≥ 6 lines a default (playful, unspecified-sex) user can see', (m) => {

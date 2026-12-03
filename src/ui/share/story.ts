@@ -1,5 +1,6 @@
 // The Instagram-story card (ADR-029), as a pure layout: input + a text measurer → draw ops.
 // No DOM here, so every position, colour and line is unit-tested; draw.ts only executes the ops.
+import { FUN_ICON_GRID, FUN_ICON_STROKE, FUN_ICONS, type FunIconId } from '../../core/fun/icons.ts'
 import type { RegionId } from '../../core/types.ts'
 import { heatStep } from '../muscle-map/heat.ts'
 import { ARM, BACK, BODY, FRONT, type MuscleShape } from '../muscle-map/paths.ts'
@@ -64,12 +65,23 @@ export interface StoryInput {
   date: string
   stats: readonly StoryStat[]
   prs: readonly StoryPR[]
-  equivalent: { emoji: string; text: string; note: string | null } | null
+  /** The fun line, with its code-drawn picture (no emoji: they differ from phone to phone). */
+  equivalent: { icon: FunIconId; text: string; note: string | null } | null
   love: string | null
   heat: Partial<Record<RegionId, number>>
 }
 
 export type Matrix = readonly [number, number, number, number, number, number]
+/**
+ * A colour, or a linear gradient (the shaadi card's gold foil). A gradient's line is in the
+ * op's own drawing space: card pixels for text and boxes, the path's units for a path.
+ */
+export type Paint =
+  | string
+  | {
+      linear: readonly [x0: number, y0: number, x1: number, y1: number]
+      stops: readonly (readonly [offset: number, color: string])[]
+    }
 export interface Rotation {
   deg: number
   cx: number
@@ -85,7 +97,7 @@ export type StoryOp =
       x: number
       y: number
       font: FontSpec
-      color: string
+      color: Paint
       align: 'left' | 'center' | 'right'
       spacing: number
       /** Outer glow (canvas shadow), for the hero lines. */
@@ -96,8 +108,8 @@ export type StoryOp =
       op: 'path'
       d: string
       m: Matrix
-      fill: string | null
-      stroke?: { color: string; width: number }
+      fill: Paint | null
+      stroke?: { color: Paint; width: number }
       shadow?: { color: string; blur: number }
       /** Tag for tests and debugging: which region (or 'body', 'mark'). */
       tag: string
@@ -109,8 +121,8 @@ export type StoryOp =
       w: number
       h: number
       r: number
-      fill: string | null
-      stroke?: { color: string; width: number }
+      fill: Paint | null
+      stroke?: { color: Paint; width: number }
       rotate?: Rotation
       tag: string
     }
@@ -235,7 +247,7 @@ const MARK_BARS: readonly (readonly [number, number, number, number, number])[] 
   [356, 208, 22, 68, 7],
 ]
 
-function mark(x: number, y: number, size: number): StoryOp[] {
+export function mark(x: number, y: number, size: number): StoryOp[] {
   const s = size / 512
   return [
     {
@@ -256,6 +268,34 @@ function mark(x: number, y: number, size: number): StoryOp[] {
       fill: INK.bg,
       tag: 'mark',
     })),
+  ]
+}
+
+// ---------- the fun line's picture (src/core/fun/icons.ts, a 48-unit grid) ----------
+
+/** A code-drawn icon at (x, y), `size` px square: the pink shape with a glow, then the gold detail. */
+export function funIcon(id: FunIconId, x: number, y: number, size: number): StoryOp[] {
+  const icon = FUN_ICONS[id]
+  const s = size / FUN_ICON_GRID
+  const m: Matrix = [s, 0, 0, s, x, y]
+  return [
+    {
+      op: 'path',
+      d: icon.pink,
+      m,
+      fill: null,
+      stroke: { color: INK.ishq, width: FUN_ICON_STROKE },
+      shadow: { color: 'rgba(255, 61, 110, 0.6)', blur: 18 },
+      tag: `icon:${id}`,
+    },
+    {
+      op: 'path',
+      d: icon.gold,
+      m,
+      fill: null,
+      stroke: { color: INK.sona, width: FUN_ICON_STROKE },
+      tag: `icon:${id}`,
+    },
   ]
 }
 
@@ -319,7 +359,7 @@ function figure(
 
 // ---------- the card ----------
 
-const F = {
+export const F = {
   brand: { family: 'display', weight: 800, size: 46 },
   byline: { family: 'display', weight: 500, size: 30 },
   kicker: { family: 'display', weight: 700, size: 34 },
@@ -328,7 +368,6 @@ const F = {
   statLabel: { family: 'display', weight: 700, size: 26 },
   statValue: { family: 'display', weight: 800, size: 108 },
   statUnit: { family: 'display', weight: 700, size: 42 },
-  emoji: { family: 'display', weight: 400, size: 72 },
   equivalent: { family: 'display', weight: 700, size: 50 },
   note: { family: 'display', weight: 500, size: 28 },
   stamp: { family: 'display', weight: 800, size: 34 },
@@ -348,10 +387,14 @@ const STAMP_H = 68
 export const FIG_MIN = 420
 export const FIG_MAX = 720
 
-export interface StoryLayout {
+/** What draw.ts paints: any card's size and ops. */
+export interface CardLayout {
   width: number
   height: number
   ops: StoryOp[]
+}
+
+export interface StoryLayout extends CardLayout {
   /** Where the figure went, for tests: top-left and size. */
   figure: { x: number; y: number; w: number; h: number }
   /** How much detail a busy card gave up to fit (0 = none; see layoutStory). */
@@ -485,7 +528,7 @@ export function layoutStory(input: StoryInput, measure: Measure): StoryLayout {
   // The fun line.
   if (eq) {
     y += 16
-    text(eq.emoji, X, y + 60, F.emoji, INK.display)
+    ops.push(...funIcon(eq.icon, X - 6, y + 2, 88))
     eqLines.forEach((line, i) => {
       text(line, X + 104, y + 46 + i * EQ_LINE, F.equivalent, INK.display)
     })

@@ -114,7 +114,7 @@ export function PlanReady() {
               navigate('/plan/why')
             }}
           >
-            Why this plan?
+            Kyun yeh plan?
           </Button>
           <Button
             variant="secondary"
@@ -122,7 +122,7 @@ export function PlanReady() {
               navigate('/plan')
             }}
           >
-            Pick exercises
+            Exercises chuno
           </Button>
         </div>
       </div>

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { App } from '../../../app/App.tsx'
+import { COPY } from '../../../core/data/copy.ts'
 import { makeProfile } from '../../../core/test/fixtures.ts'
 import { db } from '../../../db/db.ts'
 import { deleteAllData, finishSession, saveProfileAndPlan, startSession } from '../../../db/repo.ts'
@@ -215,6 +216,36 @@ describe('the end credits (fresh summary)', () => {
       })
       expect(screen.getByText('Aaj tumne 6.3 over ka spell daala')).toBeTruthy()
       expect(screen.getByText('har rep ek gend · 1 over = 6 gendein')).toBeTruthy()
+      // Its picture is a code-drawn bat, not an emoji (the same on every phone).
+      const line = screen.getByText('Aaj tumne 6.3 over ka spell daala').closest('div')
+      const icon = line?.querySelector('svg[data-icon="bat"]')
+      expect(icon?.getAttribute('aria-hidden')).toBe('true')
+      expect(/\p{Extended_Pictographic}/u.test(line?.textContent ?? '')).toBe(false)
+    },
+  )
+
+  test(
+    'the first workout ever gets its own line; the next one does not',
+    { timeout: 30_000 },
+    async () => {
+      const firstLines = COPY.filter((l) => l.m === 'first_date').map((l) =>
+        l.t.replace('{name}', 'Rutu'),
+      )
+      expect(firstLines).toContain('Pehli date. Yaad rahegi.')
+      const [first, second] = await seed([[[BENCH, 60, 8]], [[BENCH, 60, 8]]])
+      const root = await open(`#/summary/${first ?? ''}`)
+      await tapToSkip(root)
+      const love = () =>
+        waitFor<string>(() => {
+          const text = document.querySelector('p[data-roll] > span:last-child')?.textContent ?? ''
+          expect(text).not.toBe('')
+          return text
+        })
+      expect(firstLines).toContain(await love())
+      cleanup()
+      const again = await open(`#/summary/${second ?? ''}`)
+      await tapToSkip(again)
+      expect(firstLines).not.toContain(await love())
     },
   )
 

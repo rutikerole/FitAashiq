@@ -122,6 +122,63 @@ describe('Onboarding', () => {
     await new Promise((r) => setTimeout(r, 300))
     expect(screen.queryByRole('heading', { name: 'Umar kitni hai?' })).toBeNull()
   })
+
+  test('the heart mark fills by step / 11 and beats once per step forward, not back', async () => {
+    const user = userEvent.setup()
+    const { container } = renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    const mark = () => container.querySelector<HTMLElement>('[data-fill]')
+    expect(mark()?.getAttribute('aria-hidden')).toBe('true') // the progress bar says it in words
+    expect(mark()?.dataset.fill).toBe((1 / 11).toFixed(3))
+    const first = mark()?.dataset.beat
+    expect(first).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Aage chalo' }))
+    await screen.findByRole('heading', { name: 'Umar kitni hai?' })
+    expect(mark()?.dataset.fill).toBe((2 / 11).toFixed(3))
+    // A new beat: the attribute flips, which restarts the one-shot lub-dub.
+    expect(mark()?.dataset.beat).not.toBe(first)
+    const second = mark()?.dataset.beat
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await screen.findByRole('heading', { name: 'Tumhe kya bulayein?' })
+    expect(mark()?.dataset.fill).toBe((1 / 11).toFixed(3))
+    expect(mark()?.dataset.beat).toBe(second) // Back drains the heart, without a beat
+  })
+
+  test('the health step speaks Hinglish, and every screening item is word for word', async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+    await user.click(await screen.findByRole('button', { name: 'Chalo, shuru karein' }))
+    const next = () => screen.getByRole('button', { name: 'Aage chalo' })
+    await user.click(next())
+    await user.click(next())
+    await user.click(screen.getByRole('radio', { name: 'Prefer not to say' }))
+    await screen.findByRole('heading', { name: 'Height aur weight' })
+    await user.click(next())
+    await user.click(await screen.findByRole('radio', { name: /Naya pyaar/ }))
+    await user.click(await screen.findByRole('radio', { name: /Build muscle/ }))
+    await user.click(await screen.findByRole('radio', { name: '3 days' }))
+    await user.click(await screen.findByRole('radio', { name: '60 min' }))
+    await user.click(await screen.findByRole('radio', { name: /Full gym/ }))
+    await user.click(await screen.findByRole('radio', { name: 'Nahi, sab theek' }))
+    expect(await screen.findByRole('heading', { name: 'Sehat pehle' })).toBeTruthy()
+    expect(screen.getByText('Jo lagu ho, tick karo. Sirf result save hota hai.')).toBeTruthy()
+    const items = screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label') ?? '')
+    expect(items.length).toBe(10)
+    for (const text of [
+      'A heart condition, or high blood pressure a doctor treats or monitors',
+      'Chest pain, pressure or tightness recently — when active or even at rest',
+      'Fainted, blacked out, or nearly fell from dizziness in the past year',
+      'Unusually breathless with light effort, or waking up short of breath',
+      'Another long-term condition a doctor manages (diabetes, kidney, lung, epilepsy, cancer care…)',
+      'Regular medicine prescribed by a doctor',
+      'A joint, back or muscle problem that heavier exercise might aggravate',
+      'A doctor or physio told you to avoid certain movements or train only supervised',
+      'Pregnant, or gave birth in the last 12 weeks',
+      'Unwell right now (fever, infection) or recovering from surgery',
+    ])
+      expect(screen.getByRole('switch', { name: text })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /None of these apply to me/ })).toBeTruthy()
+  })
 })
 
 test('the first screen of a launch takes the first tap (no ghost window on mount)', async () => {
