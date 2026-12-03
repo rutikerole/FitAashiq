@@ -10,7 +10,7 @@ import {
   startSession,
 } from '../db/repo.ts'
 import { App } from './App.tsx'
-import { ENTRANCE_KEPT_MS, entranceDone, navigate } from './router.ts'
+import { currentEntrance, ENTRANCE_KEPT_MS, entranceDone, navigate } from './router.ts'
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -59,7 +59,7 @@ describe('screen entrances (ADR-031)', () => {
   }
 
   beforeEach(() => {
-    entranceDone() // the last test's entrance is long over (the first launch: router.test.ts)
+    entranceDone(currentEntrance().seq) // the last test's entrance is long over (the first launch: router.test.ts)
   })
 
   test('the incoming screen slides in, live at once; a screen already in does not', async () => {

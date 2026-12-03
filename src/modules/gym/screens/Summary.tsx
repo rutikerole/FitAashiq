@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
-import { chunkFailed, chunkLoaded } from '../../../app/chunks.ts'
+import { canReloadNow, chunkFailed, RELOADED } from '../../../app/chunks.ts'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
@@ -52,12 +52,13 @@ class ChunkGone extends Error {
  * reload waits for the workout; otherwise it reloads now, once. "Try again" would never work.
  */
 async function storyGone(): Promise<string> {
-  const { duringWorkout, reloading } = await chunkFailed()
-  if (duringWorkout)
-    return reloading
+  const reloadable = canReloadNow()
+  const reloadsNow = reloadable && !sessionStorage.getItem(RELOADED) // read before it is set
+  if (await chunkFailed())
+    return reloadable
       ? 'Naya version aa gaya hai. Story card workout ke baad khulega, naye version pe. Workout safe hai.'
       : 'Story card abhi load nahi hua (offline ho?). Workout safe hai; online hoke app reload karna.'
-  return reloading
+  return reloadsNow
     ? 'Naya version aa gaya hai. App reload ho raha hai; phir story card khol lena.'
     : 'Story card abhi load nahi hua. Online hoke app reload karo, phir dobara try karna.'
 }
@@ -320,15 +321,9 @@ function Credits({
     setOpening(true)
     try {
       const [mod, love] = await Promise.all([
-        import('../../../ui/share/StorySheet.tsx').then(
-          (m) => {
-            chunkLoaded()
-            return m
-          },
-          (err: unknown) => {
-            throw new ChunkGone(err)
-          },
-        ),
+        import('../../../ui/share/StorySheet.tsx').catch((err: unknown) => {
+          throw new ChunkGone(err)
+        }),
         // Never the nickname on a card meant for a public story.
         cardLine ?? pickLine('workout_done', { name: '' }),
       ])

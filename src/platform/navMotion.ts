@@ -32,8 +32,8 @@ export function navKind(from: string, to: string, back?: string): NavKind {
  * hook beside it, out of its lazy chunk into the initial bundle (~0.4 KB). navMotion.test.ts
  * holds the two to the same answers.
  */
-export function reducedMotion(doc: Document = document): boolean {
-  const mode = doc.documentElement.dataset.motion
+export function reducedMotion(): boolean {
+  const mode = document.documentElement.dataset.motion
   if (mode === 'reduced') return true
   if (mode === 'full') return false
   return (

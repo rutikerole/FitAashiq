@@ -74,7 +74,7 @@ describe('usePath and screen entrances (ADR-031)', () => {
     })
     expect(result.current.entrance).toEqual({ kind: 'push', seq: first + 2 })
     // The screen is in: a later swap without a navigation (the same seq) does not slide.
-    entranceDone()
+    entranceDone(currentEntrance().seq)
     expect(currentEntrance()).toEqual({ kind: null, seq: first + 2 })
     act(() => {
       navigate('/progress', { replace: true })

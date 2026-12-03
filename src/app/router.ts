@@ -40,10 +40,9 @@ function onHash() {
     entering = mine
     // App ends it when the animation does. Where none ran (no screen wrapper: onboarding before
     // a plan exists), it must not be kept for a screen that appears later without a navigation.
-    if (mine.kind !== null)
-      setTimeout(() => {
-        entranceDone(mine.seq)
-      }, ENTRANCE_KEPT_MS)
+    setTimeout(() => {
+      entranceDone(mine.seq)
+    }, ENTRANCE_KEPT_MS)
   }
   notify()
 }
@@ -73,8 +72,8 @@ export function currentEntrance(): Entrance {
 }
 
 /** Navigation `seq`'s screen is in: later swaps on that navigation do not animate. */
-export function entranceDone(seq = entering.seq) {
-  if (entering.kind !== null && entering.seq === seq) entering = { kind: null, seq }
+export function entranceDone(seq: number) {
+  if (entering.seq === seq) entering = { kind: null, seq }
 }
 
 export function usePath(): string {

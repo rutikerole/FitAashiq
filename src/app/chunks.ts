@@ -19,41 +19,27 @@ export function canReloadNow(): boolean {
   return navigator.onLine || installed
 }
 
-/** A chunk loaded: the next failure may reload again. */
-export function chunkLoaded() {
-  sessionStorage.removeItem(RELOADED)
-}
-
-export interface ChunkFailure {
-  /** A workout is in progress, so nothing reloads now. */
-  duringWorkout: boolean
-  /** A reload onto the new version is on its way: now, or once the workout is over. */
-  reloading: boolean
-}
-
 /**
- * A chunk failed to load. During a workout, the reload is requested for after it (when a reload
- * can work at all). Otherwise the page reloads now, once. "During a workout" is asked of the
- * database at that moment, not of a flag an effect may not have set yet (pass 52).
+ * A chunk failed to load. Returns whether a workout is in progress: then nothing reloads now, and
+ * the reload is requested for after it (when a reload can work at all). Otherwise the page
+ * reloads now, once. "During a workout" is asked of the database at that moment, not of a flag
+ * an effect may not have set yet (pass 52).
  *
  * `isWorkout`: the failed code is the workout screen's own. Nothing of the workout lives in this
  * tab before it loads (every set is in the database), so a reload loses nothing, and it is the
  * only way on: a waiting screen there would leave the person stuck (pass 52).
  */
-export async function chunkFailed({ isWorkout = false } = {}): Promise<ChunkFailure> {
+export async function chunkFailed(isWorkout = false): Promise<boolean> {
   const reloadable = canReloadNow()
-  const running = isWorkout
-    ? false
-    : (await getActiveSession().catch(() => undefined)) !== undefined
-  if (running) {
+  if (!isWorkout && (await getActiveSession().catch(() => undefined)) !== undefined) {
     // Reload once the workout is over, wherever the person is then (pass 51: after a discard
     // they land on Home, which never noticed).
     if (reloadable) requestReload()
-    return { duringWorkout: true, reloading: reloadable }
+    return true
   }
-  if (!reloadable || sessionStorage.getItem(RELOADED))
-    return { duringWorkout: false, reloading: false }
-  sessionStorage.setItem(RELOADED, '1')
-  reloadPage()
-  return { duringWorkout: false, reloading: true }
+  if (reloadable && !sessionStorage.getItem(RELOADED)) {
+    sessionStorage.setItem(RELOADED, '1')
+    reloadPage()
+  }
+  return false
 }

@@ -31,7 +31,7 @@ import { setSoundEnabled } from '../platform/sound.ts'
 import { Button } from '../ui/components/Button.tsx'
 import { TabBar } from '../ui/components/TabBar.tsx'
 import { ToastProvider } from '../ui/components/Toast.tsx'
-import { canReloadNow, chunkFailed, chunkLoaded, RELOADED } from './chunks.ts'
+import { canReloadNow, chunkFailed, RELOADED } from './chunks.ts'
 import { AppContext, useApp, type AppData } from './context.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import styles from './App.module.css'
@@ -52,11 +52,10 @@ function screen<P extends object>(
   return lazy(async (): Promise<{ default: ComponentType<P> }> => {
     try {
       const component = await load()
-      chunkLoaded()
+      sessionStorage.removeItem(RELOADED)
       return { default: component }
     } catch (err) {
-      const { duringWorkout } = await chunkFailed({ isWorkout })
-      if (duringWorkout) return { default: NewVersionWaiting as ComponentType<P> }
+      if (await chunkFailed(isWorkout)) return { default: NewVersionWaiting as ComponentType<P> }
       throw err
     }
   })
@@ -299,12 +298,7 @@ function Routes() {
   const entrance = currentEntrance()
   return (
     <>
-      <div
-        key={entrance.seq}
-        className="stage"
-        data-nav={entrance.kind ?? undefined}
-        ref={watchEntrance}
-      >
+      <div key={entrance.seq} className="stage" data-nav={entrance.kind} ref={watchEntrance}>
         <Lazy>{screen}</Lazy>
       </div>
       {/* Not offered where it would be deferred anyway: a tap that does nothing reads as broken. */}
@@ -333,12 +327,9 @@ function watchEntrance(el: HTMLDivElement | null) {
     el.removeAttribute('data-nav')
     entranceDone(seq) // not a newer navigation's, should it already have started
   }
+  // No cleanup: the listeners go with the wrapper when the next navigation replaces it.
   el.addEventListener('animationend', settle)
   el.addEventListener('animationcancel', settle)
-  return () => {
-    el.removeEventListener('animationend', settle)
-    el.removeEventListener('animationcancel', settle)
-  }
 }
 
 /**
