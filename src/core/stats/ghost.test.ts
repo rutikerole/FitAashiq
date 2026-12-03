@@ -186,18 +186,37 @@ describe('hint text', () => {
   })
   test('the line splits into a bold part and a quiet part', () => {
     expect(hintParts(liveHint(w(60, 9), w(60, 8), 'weight'), 'weight', 'metric')).toEqual({
-      main: '+1 rep',
+      main: { shown: '+1 rep', spoken: '+1 rep' },
       sub: 'vs last time',
     })
     expect(hintParts(liveHint(w(60, 8), w(60, 8), 'weight'), 'weight', 'metric')).toEqual({
-      main: '1 rep aur',
+      main: { shown: '1 rep aur', spoken: '1 rep aur' },
       sub: '= purane tu se aage',
     })
   })
   test('gain text alone, for the "Naya tu jeeta" moment', () => {
     const h = liveHint(w(62.5, 9), w(60, 8), 'weight')
     if (h.kind !== 'ahead') throw new Error('expected ahead')
-    expect(gainText(h, 'weight', 'metric')).toBe('+2.5 kg, +1 rep')
+    expect(gainText(h, 'weight', 'metric')).toEqual({
+      shown: '+2.5 kg, +1 rep',
+      spoken: '+2.5 kg, +1 rep',
+    })
+  })
+  test('a dumbbell pair’s gain is per hand, shown and spoken, as on the PR overlay (pass 86)', () => {
+    const h = liveHint(w(12, 9), w(10, 8), 'weight')
+    if (h.kind !== 'ahead') throw new Error('expected ahead')
+    expect(gainText(h, 'weight', 'metric', true)).toEqual({
+      shown: '+2 kg/haath, +1 rep',
+      spoken: '+2 kg per hand, +1 rep',
+    })
+    // Heavier for fewer reps: only the estimate is ahead, and it is per hand too.
+    const est = liveHint(w(12, 6), w(10, 8), 'weight')
+    if (est.kind !== 'ahead' || est.e1rm === null) throw new Error('expected an estimate')
+    expect(gainText(est, 'weight', 'metric', true).shown).toMatch(/^est\. 1RM \+[\d.]+ kg\/haath$/)
+    expect(gainText(est, 'weight', 'metric', true).spoken).toMatch(
+      /^est\. 1RM \+[\d.]+ kg per hand$/,
+    )
+    expect(hintParts(h, 'weight', 'metric', true)?.main.spoken).toBe('+2 kg per hand, +1 rep')
   })
 })
 

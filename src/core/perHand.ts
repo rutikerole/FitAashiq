@@ -47,8 +47,9 @@ export interface Said {
 /**
  * The per-hand mark, the one place it is spelled: "/haath" on screen, in the brand's Hinglish,
  * and "per hand" for a screen reader (which would otherwise say "slash haath"). The logger, the
- * keypad, the summary's records, the story card, the records wall and the strength curve all use
- * it through `withHand` or `weightUnit`.
+ * keypad, the summary's records, the story card, the records wall, the strength curve, the PR
+ * overlay and the "Naya tu" gain (its pill, the ghost line and the announcement) all use it
+ * through `withHand` or `weightUnit`.
  */
 export const PER_HAND: Said = { shown: '/haath', spoken: ' per hand' }
 

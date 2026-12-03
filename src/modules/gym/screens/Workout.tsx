@@ -683,12 +683,14 @@ export function Workout({ session }: { session: SessionRow }) {
     let won = ''
     if (rival && outcome === 'beat') {
       const h = liveHint(set, rival, e.load, { noEstimate })
-      const gain = h.kind === 'ahead' ? gainText(h, e.load, units) : ''
+      // A dumbbell pair's gain is per hand, as on the PR overlay (pass 86).
+      const gain =
+        h.kind === 'ahead' ? gainText(h, e.load, units, perHand(e)) : { shown: '', spoken: '' }
       // Does "Set done" still log this exercise once the set is in? Mid-superset it is the
       // partner's (no rest between them), after the last set the next exercise's.
       const stays = flow.next !== null ? flow.next === item.slotId : !lastOfExercise
-      setNayaTu({ key: set.id, gain, above: !stays })
-      won = ` Naya tu jeeta: ${gain} vs last time.`
+      setNayaTu({ key: set.id, gain: gain.shown, above: !stays })
+      won = ` Naya tu jeeta: ${gain.spoken} vs last time.`
     }
     if (outcome === 'beat' || outcome === 'under')
       void pick(outcome === 'beat' ? 'ghost_beat' : 'ghost_under', { exercise: e.name }).then(
@@ -822,7 +824,7 @@ export function Workout({ session }: { session: SessionRow }) {
     return {
       kind: 'race',
       was: setText(rival, e, units),
-      line: hintParts(hint, e.load, units),
+      line: hintParts(hint, e.load, units, perHand(e)),
       ahead: hint.kind === 'ahead',
       setNo: work(item).length + 1,
     }

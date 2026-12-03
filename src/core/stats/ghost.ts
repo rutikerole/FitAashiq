@@ -1,6 +1,7 @@
 // "Purana Tu vs Naya Tu" (ADR-028): each set races the same set from the last time this exercise
 // was trained. Pure and deterministic, like the PR rules it sits next to: every verdict can be
 // traced to two sets the person can see on the screen.
+import { withHand, type Said } from '../perHand.ts'
 import type { LoadType } from '../types.ts'
 import { formatWeight, type Units } from '../units.ts'
 import { e1rm } from './pr.ts'
@@ -112,18 +113,32 @@ export function liveHint(
 
 const unitWord = (n: number, load: LoadType) => (load === 'time' ? 'sec' : n === 1 ? 'rep' : 'reps')
 
-/** "+2.5 kg, +1 rep", or "est. 1RM +0.9 kg" when only the estimate is ahead (named first, so the
- * number is never read as the change in weight). */
+/**
+ * "+2.5 kg, +1 rep", or "est. 1RM +0.9 kg" when only the estimate is ahead (named first, so the
+ * number is never read as the change in weight). For a dumbbell pair (`hand`) the weight is per
+ * hand, as on the PR overlay: shown "+2.5 kg/haath", read "+2.5 kg per hand" (pass 86).
+ */
 export function gainText(
   h: Extract<Hint, { kind: 'ahead' }>,
   load: LoadType,
   units: Units,
-): string {
-  if (h.e1rm !== null) return `est. 1RM +${formatWeight(h.e1rm, units)}`
-  const parts: string[] = []
-  if (h.kg > 0) parts.push(`+${formatWeight(h.kg, units)}`)
-  if (h.value > 0) parts.push(`+${String(h.value)} ${unitWord(h.value, load)}`)
-  return parts.join(', ')
+  hand = false,
+): Said {
+  const kg = (n: number) => withHand(`+${formatWeight(n, units)}`, hand)
+  if (h.e1rm !== null) {
+    const gain = kg(h.e1rm)
+    return { shown: `est. 1RM ${gain.shown}`, spoken: `est. 1RM ${gain.spoken}` }
+  }
+  const parts: Said[] = []
+  if (h.kg > 0) parts.push(kg(h.kg))
+  if (h.value > 0) {
+    const more = `+${String(h.value)} ${unitWord(h.value, load)}`
+    parts.push({ shown: more, spoken: more })
+  }
+  return {
+    shown: parts.map((p) => p.shown).join(', '),
+    spoken: parts.map((p) => p.spoken).join(', '),
+  }
 }
 
 /**
@@ -134,15 +149,18 @@ export function hintParts(
   h: Hint,
   load: LoadType,
   units: Units,
-): { main: string; sub: string } | null {
-  if (h.kind === 'ahead') return { main: gainText(h, load, units), sub: 'vs last time' }
-  if (h.kind === 'close')
-    return { main: `${String(h.more)} ${unitWord(h.more, load)} aur`, sub: '= purane tu se aage' }
+  hand = false,
+): { main: Said; sub: string } | null {
+  if (h.kind === 'ahead') return { main: gainText(h, load, units, hand), sub: 'vs last time' }
+  if (h.kind === 'close') {
+    const more = `${String(h.more)} ${unitWord(h.more, load)} aur`
+    return { main: { shown: more, spoken: more }, sub: '= purane tu se aage' }
+  }
   return null
 }
 
-/** The same line as one sentence. */
-export function hintText(h: Hint, load: LoadType, units: Units): string | null {
-  const parts = hintParts(h, load, units)
-  return parts ? `${parts.main} ${parts.sub}` : null
+/** The same line as one sentence, as shown. */
+export function hintText(h: Hint, load: LoadType, units: Units, hand = false): string | null {
+  const parts = hintParts(h, load, units, hand)
+  return parts ? `${parts.main.shown} ${parts.sub}` : null
 }
