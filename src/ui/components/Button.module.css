@@ -11,6 +11,9 @@
   font-weight: var(--fw-semibold);
   font-size: var(--fs-md);
   letter-spacing: 0.01em;
+  /* A label too long for one line (a narrow phone, large text) wraps into even, centred lines. */
+  text-align: center;
+  text-wrap: balance;
   /* Press physics (ADR-031): down fast, back up on a small spring. */
   transition:
     transform var(--dur-spring) var(--ease-spring-pop),

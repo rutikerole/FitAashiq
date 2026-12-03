@@ -180,3 +180,12 @@ test('About links every shipped licence, each in a new tab (an installed app has
     expect(link.getAttribute('target')).toBe('_blank')
   }
 })
+
+test('About names the version this is, read from package.json alone (v2 said "v1", pass 78)', async () => {
+  const { version } = (await import('../../../../package.json')).default
+  expect(version.startsWith('2.')).toBe(true)
+  await saveProfileAndPlan(makeProfile())
+  render(<App />)
+  expect(await screen.findByText(new RegExp(`^FitAashiq v${version} · made by`))).toBeTruthy()
+  expect(screen.queryByText(/FitAashiq v1\b/)).toBeNull()
+})

@@ -226,7 +226,7 @@ export function More() {
               navigate('/onboarding')
             }}
           >
-            Update my details & health check
+            Update details & health check
           </Button>
           {active ? <p className={styles.fine}>Finish your current workout first.</p> : null}
           <p className={styles.fine}>{SAFETY.notMedicalFull}</p>
@@ -312,9 +312,9 @@ export function More() {
       <Section title="About">
         <Card className={styles.settings}>
           <p className={styles.text}>
-            FitAashiq v1 · made by AawaraAashiq. Fonts: Bricolage Grotesque and Instrument Serif
-            (SIL Open Font License). Every illustration, animation and line of copy is original. No
-            trackers, no ads, no servers.
+            FitAashiq v{__APP_VERSION__} · made by AawaraAashiq. Fonts: Bricolage Grotesque and
+            Instrument Serif (SIL Open Font License). Every illustration, animation and line of copy
+            is original. No trackers, no ads, no servers.
           </p>
           <p className={styles.text}>
             Built with open-source software:{' '}
