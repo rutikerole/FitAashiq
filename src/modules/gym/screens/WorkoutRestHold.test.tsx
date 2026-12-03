@@ -17,7 +17,7 @@ import {
   setRest,
   startSession,
 } from '../../../db/repo.ts'
-import { DOUBLE_TAP_MS, REST_HOLD_MS } from './Workout.tsx'
+import { AUTO_SHIFT_MS, DOUBLE_TAP_MS, REST_HOLD_MS } from './Workout.tsx'
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -227,8 +227,14 @@ test('Skip right after a −15 ends the rest at once', { timeout: 30_000 }, asyn
   touch(screen.getByRole('button', { name: /^−15/ }))
   await wait(DOUBLE_TAP_MS + 50)
   touch(screen.getByRole('button', { name: 'Skip: end rest now' }))
-  await screen.findByRole('button', { name: /Set done/ }, { timeout: 500 })
-  expect(screen.queryByRole('timer')).toBeNull()
+  // The logger opens at once (Skip is the person's own change); the rest ends with the write.
+  expect(screen.getByRole('button', { name: /Set done/ })).toBeTruthy()
+  await waitFor(
+    () => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    },
+    { timeout: 500 },
+  )
 })
 
 test(
@@ -257,5 +263,142 @@ test(
       expect(await db.sets.count()).toBe(sets) // nothing logged
       view.unmount()
     }
+  },
+)
+
+// Review pass 86: a dock change is the person's or automatic by what triggered it, never by how
+// close a touch was. A touch near an automatic open made it "theirs" (the short guard, so a set got
+// logged unseen); a slow press or a pick outside the dock made the person's own open "automatic"
+// (the long guard, so their next step was dropped without a cue).
+
+test(
+  'a press on the row that spans the automatic open at 10 s logs no set',
+  { timeout: 60_000 },
+  async () => {
+    for (let attempt = 0; ; attempt++) {
+      if (attempt === 5) throw new Error('could not catch the 10 s mark between two ticks')
+      await deleteAllData(db)
+      await resting(13_000)
+      const view = render(<App />)
+      await findRow()
+      const ends = (await restEndsAt()) ?? 0
+      // Just past 10 s left, before the next 250 ms tick would open the logger by itself.
+      while (ends - Date.now() > 10_000) await wait(3)
+      if (!isFolded()) {
+        view.unmount()
+        continue // the tick beat us: try again
+      }
+      // The thumb goes down on the row now. Its click (the touch ending) arrives 400 ms after the
+      // logger opens, if it opens (or 1 s after the press), on whatever is there then.
+      fireEvent.pointerDown(screen.getByRole('button', { name: /Agla:/ }))
+      const down = Date.now()
+      while (isFolded() && Date.now() - down < 600) await wait(5)
+      await wait(400)
+      fireEvent.click(screen.getByRole('button', { name: isFolded() ? /Agla:/ : /Set done/ }))
+      await wait(400)
+      expect(await db.sets.count()).toBe(1)
+      view.unmount()
+      return
+    }
+  },
+)
+
+/** Opens the logger as `open` does, then a step 450 ms later: past 350 ms, inside 900 ms. */
+async function stepAfterOpen(open: () => Promise<void>) {
+  await open()
+  const done = await screen.findByRole('button', { name: /Set done/ })
+  // The person opened it: the short guard, and the steps never look or act dead past it.
+  expect(done.getAttribute('aria-disabled')).toBe('true')
+  await wait(450)
+  expect(screen.getByRole('button', { name: 'Increase Reps' }).getAttribute('aria-disabled')).toBe(
+    null,
+  )
+  const before = reps()
+  touch(screen.getByRole('button', { name: 'Increase Reps' }))
+  expect(reps()).not.toBe(before)
+}
+
+test(
+  'a slow press on the row opens it as the person’s own change: the next step counts',
+  {
+    timeout: 30_000,
+  },
+  async () => {
+    await resting(60_000)
+    render(<App />)
+    await stepAfterOpen(async () => {
+      const row = await findRow()
+      fireEvent.pointerDown(row)
+      await wait(330)
+      fireEvent.click(row)
+    })
+  },
+)
+
+test(
+  'a set picked in the list mid-rest opens the logger as the person’s own change: the next step counts',
+  {
+    timeout: 30_000,
+  },
+  async () => {
+    await resting(60_000)
+    render(<App />)
+    await stepAfterOpen(async () => {
+      await findRow()
+      const pick = screen.getAllByRole('button', { name: /: set 2$/ })[0]
+      if (!pick) throw new Error('no set 2 in the list')
+      touch(pick)
+    })
+  },
+)
+
+test(
+  'Skip from the calm layout, even a slow press, then a quick "Set done": it logs',
+  {
+    timeout: 30_000,
+  },
+  async () => {
+    await resting(60_000)
+    render(<App />)
+    await findRow()
+    const skip = screen.getByRole('button', { name: 'Skip: end rest now' })
+    fireEvent.pointerDown(skip)
+    await wait(330)
+    fireEvent.click(skip)
+    await waitFor(() => {
+      expect(screen.queryByRole('timer')).toBeNull()
+    })
+    await wait(DOUBLE_TAP_MS + 100)
+    fireEvent.click(screen.getByRole('button', { name: /Set done/ }))
+    await waitFor(async () => {
+      expect(await db.sets.count()).toBe(2)
+    })
+  },
+)
+
+test(
+  'an automatic open says its steps are waiting (aria-disabled), then lets them through',
+  {
+    timeout: 30_000,
+  },
+  async () => {
+    await resting(12_000)
+    render(<App />)
+    await findRow()
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 2900 })
+    const inc = screen.getByRole('button', { name: 'Increase Reps' })
+    expect(inc.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Reps: / }).getAttribute('aria-disabled')).toBe(
+      'true',
+    )
+    await waitFor(
+      () => {
+        expect(inc.getAttribute('aria-disabled')).toBe(null)
+      },
+      { timeout: AUTO_SHIFT_MS + 500 },
+    )
+    const before = reps()
+    touch(inc)
+    expect(reps()).not.toBe(before)
   },
 )

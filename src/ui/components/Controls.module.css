@@ -248,6 +248,11 @@
   transform: scale(0.92);
   background: var(--surface-4);
 }
+/* Ignoring taps for a moment (the dock just moved under the thumb): look it. */
+.stepBtn[aria-disabled='true'],
+.stepValue[aria-disabled='true'] {
+  opacity: 0.4;
+}
 .stepValue {
   min-height: var(--tap-primary);
   border-radius: var(--radius-md);

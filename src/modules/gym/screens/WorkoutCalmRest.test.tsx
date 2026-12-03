@@ -186,8 +186,11 @@ test('skipping a calm rest opens the logger', { timeout: 30_000 }, async () => {
   await findRow()
   await tapWhenReady(() => screen.getByRole('button', { name: 'Skip: end rest now' }))
   await screen.findByRole('button', { name: /Set done/ }, { timeout: 5000 })
-  expect(screen.queryByRole('timer')).toBeNull()
   expect(screen.queryByRole('button', { name: /Agla:/ })).toBeNull()
+  // The logger opens with the tap; the rest ends when its write lands.
+  await waitFor(() => {
+    expect(screen.queryByRole('timer')).toBeNull()
+  })
 })
 
 test(

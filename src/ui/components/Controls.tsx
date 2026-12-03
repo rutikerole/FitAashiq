@@ -171,6 +171,8 @@ export function Stepper({
   spokenUnit = unit,
   onStep,
   onEdit,
+  stepsOff = false,
+  editOff = false,
 }: {
   label: string
   display: string
@@ -179,6 +181,10 @@ export function Stepper({
   spokenUnit?: string
   onStep: (dir: 1 | -1) => void
   onEdit: () => void
+  /** The ± buttons ignore taps for a moment (a layout that just moved): say so, and look it. */
+  stepsOff?: boolean
+  /** The number (the keypad) ignores taps for a moment: say so, and look it. */
+  editOff?: boolean
 }) {
   return (
     <div className={styles.stepper}>
@@ -186,7 +192,9 @@ export function Stepper({
         type="button"
         className={styles.stepBtn}
         aria-label={`Decrease ${label}`}
+        aria-disabled={stepsOff || undefined}
         onClick={() => {
+          if (stepsOff) return
           haptic('tap')
           onStep(-1)
         }}
@@ -197,7 +205,10 @@ export function Stepper({
         type="button"
         className={styles.stepValue}
         aria-label={`${label}: ${display} ${spokenUnit}. Tap to type`}
-        onClick={onEdit}
+        aria-disabled={editOff || undefined}
+        onClick={() => {
+          if (!editOff) onEdit()
+        }}
       >
         <span className={styles.stepNumber}>{display}</span>
         <span className={styles.stepUnit}>{unit}</span>
@@ -206,7 +217,9 @@ export function Stepper({
         type="button"
         className={styles.stepBtn}
         aria-label={`Increase ${label}`}
+        aria-disabled={stepsOff || undefined}
         onClick={() => {
+          if (stepsOff) return
           haptic('tap')
           onStep(1)
         }}

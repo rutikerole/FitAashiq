@@ -110,11 +110,10 @@ export const REST_HOLD_MS = 2000
 /**
  * A layout the person did not cause (the logger folding or opening by itself) ignores taps for
  * longer than a double tap: a finger already on its way to −15 or the row must not land on the
- * steppers, the keypad or "Set done" that just took their place (device pass 83).
+ * steppers, the keypad or "Set done" that just took their place (device pass 83). Which kind a
+ * change is depends on what triggered it, never on how close a touch was (ADR-028 §7).
  */
 export const AUTO_SHIFT_MS = 900
-/** A dock change within this long of the person's own touch on the dock is theirs, not automatic. */
-const CAUSED_MS = 300
 
 const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'easy', label: 'Aasaan' },
@@ -521,7 +520,13 @@ export function Workout({ session }: { session: SessionRow }) {
     openFor !== restStart &&
     now - restStart >= REST_SETTLE_MS &&
     remaining > READY_MS
+  // What the person does to the dock (a tap on the row, a step, the keypad, a picked set, Skip,
+  // "Set done") marks the commit it causes as theirs, just before its state change. The layout
+  // effect below reads the mark for that commit and clears it, so a fold or open nobody marked
+  // (the fold at 2 s, the open at 10 s left or when the rest runs out) is automatic.
+  const byPerson = useRef(false)
   const keepOpen = () => {
+    byPerson.current = true
     if (resting) setOpenFor(restStart)
   }
   // Latched during render (React's "adjust state while rendering"), not in an effect. The last
@@ -538,25 +543,31 @@ export function Workout({ session }: { session: SessionRow }) {
   const folded = calm
   // The dock changes shape under the thumb when it folds or opens. Taps on its buttons are ignored
   // for a moment (the same guard as after "Set done"), and so are ± steps, which otherwise stay
-  // live: a tap meant for +15 must not land as a step on the logger that just opened.
-  const shiftedAt = useRef(-Infinity)
-  const shiftFor = useRef(DOUBLE_TAP_MS)
-  // The person's last touch or key anywhere on the dock: a change right after it is theirs.
-  const dockTouchedAt = useRef(-Infinity)
+  // live: a tap meant for +15 must not land as a step on the logger that just opened. The steps
+  // say so while they wait (aria-disabled, dimmed), so an ignored step is never silent.
+  const [shiftGuard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
+  const [shifting, setShifting] = useState(false)
   const wasFolded = useRef(folded)
   // When the logger opens from the row, focus goes to the logger itself (not to "Set done").
   const focusLogger = useRef(false)
   useLayoutEffect(() => {
     if (wasFolded.current === folded) return
     wasFolded.current = folded
-    shiftedAt.current = performance.now()
-    const automatic = shiftedAt.current - dockTouchedAt.current > CAUSED_MS
-    shiftFor.current = automatic ? AUTO_SHIFT_MS : DOUBLE_TAP_MS
+    const forMs = byPerson.current ? DOUBLE_TAP_MS : AUTO_SHIFT_MS
     if (!folded) focusLogger.current = true
-    cool(shiftFor.current)
-    // cool() and the guard are stable for this screen's life.
+    cool(forMs)
+    setShifting(true)
+    shiftGuard.arm(() => {
+      setShifting(false)
+    }, forMs)
+    // cool() and the guards are stable for this screen's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folded])
+  // After every commit (and after the effect above has read it): the person's mark belongs to the
+  // commit their action caused, never to a later automatic change.
+  useLayoutEffect(() => {
+    byPerson.current = false
+  })
   useEffect(() => {
     const onIn = (ev: FocusEvent) => {
       if (ev.target instanceof Element)
@@ -598,6 +609,7 @@ export function Workout({ session }: { session: SessionRow }) {
     if (lastTap.current?.slotId === item.slotId && lastTap.current.sets === sets) return
     lastTap.current = { slotId: item.slotId, sets }
     const picks = userPicks.current
+    byPerson.current = true
     cool()
     // Only a tap that counts gets the hearts: a ghost tap returned above.
     setBurst((b) => ({ n: b.n + 1, at: Date.now() }))
@@ -1087,12 +1099,6 @@ export function Workout({ session }: { session: SessionRow }) {
         ref={dock}
         id="set-panel"
         tabIndex={-1}
-        onPointerDownCapture={() => {
-          dockTouchedAt.current = performance.now()
-        }}
-        onKeyDownCapture={() => {
-          dockTouchedAt.current = performance.now()
-        }}
         className={`${styles.dock} ${resting ? styles.dockResting : ''}`}
       >
         {nayaTu ? <NayaTu key={nayaTu.key} gain={nayaTu.gain} above={nayaTu.above} /> : null}
@@ -1126,6 +1132,9 @@ export function Workout({ session }: { session: SessionRow }) {
               setRestTouchedAt(Date.now())
             }}
             onSkip={() => {
+              // Skip opens the logger now, as the person's own change, instead of when the
+              // database write lands (which would look like the dock moving by itself).
+              keepOpen()
               cool() // the rest bar closes: the second touch would land on what's underneath
               stopSpeech() // the rest is over: no "Chalo" for it
               void setRest(session.id, null)
@@ -1144,7 +1153,13 @@ export function Workout({ session }: { session: SessionRow }) {
             cooling={cooling}
             onOpen={() => {
               if (isCooling()) return
+              byPerson.current = true
               setOpenFor(restStart)
+            }}
+            onPress={() => {
+              // A thumb on the row is someone acting: like a press on the rest, nothing automatic
+              // may move under it (ADR-028 §7).
+              setRestTouchedAt(Date.now())
             }}
           />
         ) : current && setsLoaded ? (
@@ -1162,8 +1177,9 @@ export function Workout({ session }: { session: SessionRow }) {
             // ± steps stay live: a stray step is visible and undone with one tap. Opening the
             // keypad (an overlay) is what a ghost tap must not do. Only the moment the dock
             // changes shape (the logger folding or opening) ignores steps too.
+            shifting={shifting}
             onChange={(v) => {
-              if (performance.now() - shiftedAt.current < shiftFor.current) return
+              if (shiftGuard.active()) return
               keepOpen()
               setDraft((d) => ({ ...d, [current.slotId]: v }))
             }}
@@ -1507,6 +1523,7 @@ function NextRow({
   units,
   cooling,
   onOpen,
+  onPress,
 }: {
   item: SessionItem
   values: Values
@@ -1516,6 +1533,8 @@ function NextRow({
   units: Units
   cooling: boolean
   onOpen: () => void
+  /** A pointer going down on the row, ignored or not. */
+  onPress: () => void
 }) {
   const e = exercise(item.exerciseId)
   return (
@@ -1525,6 +1544,7 @@ function NextRow({
       aria-expanded={false}
       aria-disabled={cooling}
       data-primary
+      onPointerDown={onPress}
       onClick={onOpen}
     >
       <span className={styles.nextText}>
@@ -1558,6 +1578,7 @@ function SetPanel({
   burst,
   line,
   cooling,
+  shifting,
   units,
   onChange,
   onPad,
@@ -1574,6 +1595,8 @@ function SetPanel({
   burst: number
   /** Just logged a set: taps are ignored for a moment (double-tap guard). */
   cooling: boolean
+  /** The dock just folded or opened: ± steps are ignored for a moment too. */
+  shifting: boolean
   /** A copy-bank line for the exercise's last set. */
   line: string | null
   units: Units
@@ -1625,6 +1648,8 @@ function SetPanel({
           onEdit={() => {
             onPad('kg')
           }}
+          stepsOff={shifting}
+          editOff={cooling}
         />
       ) : null}
       <Stepper
@@ -1643,6 +1668,8 @@ function SetPanel({
         onEdit={() => {
           onPad('value')
         }}
+        stepsOff={shifting}
+        editOff={cooling}
       />
       {plates ? (
         <div className={styles.plates}>
