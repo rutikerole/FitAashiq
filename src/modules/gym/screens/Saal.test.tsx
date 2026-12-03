@@ -8,6 +8,7 @@ import { forgetLocalState } from '../../../platform/localState.ts'
 import { SAAL_SEEN_KEY } from './saalSeen.ts'
 
 const DAY = 86_400_000
+// Sixty workouts through the real database and App: slow on a loaded machine.
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -58,7 +59,7 @@ test('under eight weeks the year is a gentle teaser, not thin stats', async () =
   expect(screen.getByText(/2 hafte ho gaye/)).toBeTruthy()
   expect(document.querySelector('[data-card]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Yeh card share karo' })).toBeNull()
-})
+}, 30_000)
 
 test('a year is a story: arrows, taps and swipes move card by card, and each is read out', async () => {
   await seed(60, 4)
@@ -105,7 +106,7 @@ test('a year is a story: arrows, taps and swipes move card by card, and each is 
     })
   expect(cardLabel()).toBe('Card 11 of 11')
   expect(screen.getByRole('button', { name: 'Shuru se dekho' })).toBeTruthy()
-})
+}, 30_000)
 
 test('every card has its words for a screen reader, and none carries the nickname', async () => {
   await seed(60, 4)
@@ -118,13 +119,13 @@ test('every card has its words for a screen reader, and none carries the nicknam
     const card = document.querySelector('[data-card]')
     if (!card) throw new Error('no card')
     const hidden = card.querySelector('.visually-hidden')
-    expect(hidden?.textContent?.length ?? 0).toBeGreaterThan(20)
+    expect(hidden?.textContent.length ?? 0).toBeGreaterThan(20)
     expect(main.textContent).not.toContain('Rutu')
     act(() => {
       fireEvent.keyDown(window, { key: 'ArrowRight' })
     })
   }
-})
+}, 30_000)
 
 test('Share opens the card sheet for the card on screen', async () => {
   await seed(60, 4)
@@ -147,7 +148,7 @@ test('Share opens the card sheet for the card on screen', async () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
   })
   expect(cardLabel()).toBe('Card 2 of 11')
-})
+}, 30_000)
 
 test('Progress says "Naya" until the story is opened, then not', async () => {
   await seed(60, 4)
@@ -163,4 +164,4 @@ test('Progress says "Naya" until the story is opened, then not', async () => {
   await waitFor(() => {
     expect(localStorage.getItem(SAAL_SEEN_KEY)).not.toBeNull()
   })
-})
+}, 30_000)

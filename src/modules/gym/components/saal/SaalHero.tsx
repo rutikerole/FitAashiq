@@ -46,11 +46,13 @@ export function SaalHero({ hero, words }: { hero: Hero; words: string }) {
         </svg>
       )
     case 'calendar': {
-      // Twelve month blocks, four to a row, seven hearts to a line (as the PNG draws them).
-      const rows = Math.ceil(hero.months.length / 4)
+      // Twelve month blocks, seven hearts to a line: three to a row on a phone, where the PNG
+      // (wider than it is tall) has four.
+      const cols = 3
+      const rows = Math.ceil(hero.months.length / cols)
       const blockW = 70
       const blockH = 15 + 50
-      const W = 4 * blockW + 3 * 9
+      const W = cols * blockW + (cols - 1) * 9
       const H = rows * blockH + (rows - 1) * 7
       return (
         <svg
@@ -59,8 +61,8 @@ export function SaalHero({ hero, words }: { hero: Hero; words: string }) {
           aria-hidden="true"
         >
           {hero.months.map((m, i) => {
-            const bx = (i % 4) * (blockW + 9)
-            const by = Math.floor(i / 4) * (blockH + 7)
+            const bx = (i % cols) * (blockW + 9)
+            const by = Math.floor(i / cols) * (blockH + 7)
             return (
               <g key={m.label} className={styles.heartRow} style={delay(i)}>
                 <text className={styles.monthLabel} x={bx + 1} y={by + 10}>
