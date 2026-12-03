@@ -110,8 +110,8 @@ describe('Rule 1 · floors: ≥ 1200 (women) / 1500 (men, unspecified), ≥ BMR,
       fc.property(adult, activity, (p, a) => {
         const t = dietTargets(makeProfile({ ...p, goal: 'fat_loss' }), diet({ activity: a }))
         if (t.kcal === null || t.tdee === null) return
-        // +25 for rounding to 50.
-        expect(t.tdee - t.kcal).toBeLessThanOrEqual(Math.min(500, 0.2 * t.tdee) + 25)
+        // +26: the target is rounded to 50 (±25) and the reported TDEE to 1 kcal (±0.5).
+        expect(t.tdee - t.kcal).toBeLessThanOrEqual(Math.min(500, 0.2 * t.tdee) + 26)
       }),
       { numRuns: 500 },
     )
@@ -277,7 +277,8 @@ describe('Rule 6 · doctor-guided mode', () => {
     const t = dietTargets(p, diet())
     expect(t.gate.mode).toBe('maintenance')
     expect(t.kcal).toBe(t.maintenance)
-    expect(ids(t)).toContain('clearance_maintenance')
+    expect(ids(t)).toEqual(expect.arrayContaining(['clearance_maintenance', 'gate_clearance']))
+    expect(t.gate.allow).toMatchObject({ deficit: false, surplus: false, fastingTips: false })
     const cleared = dietTargets(
       { ...p, health: health({ clearanceAdvised: true, clearedAt: 1 }) },
       diet(),

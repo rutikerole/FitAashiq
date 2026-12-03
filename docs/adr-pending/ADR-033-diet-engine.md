@@ -49,7 +49,7 @@ Computed whenever there is an energy target; the numbers mode only decides wheth
 
 The first matching gate names the **mode**: `unwell` (locked or unwell) → `doctor_guided` → `pregnancy` (pregnant or breastfeeding) → `youth` (13–17) → `maintenance` (clearance advised, not given) → `senior` (65+) → `full`. Every applicable restriction still applies (a pregnant 17-year-old gets both). The gate returns what is allowed (calorie target, deficit, surplus, protein target, water, fasting tips, supplements, trend, suggestions; goal weight and projections are always false) and what may be shown (`show.kcal` only in "full" and never for youth or pregnancy; protein as grams, servings or not at all).
 
-Each of the 12 rules has its own test block in `safety.test.ts`, and each was checked to fail when its rule is removed:
+Each of the 12 rules has its own test block in `safety.test.ts`. A mutation pass removed each rule in turn (plus the unwell and clearance gates, 16 mutations in all) and the tests failed every time:
 
 1. Floors (`applyFloors`, plus property tests over random adults: never below the sex floor, BMR or 800; a cut never over 500 or 20 %).
 2. Underweight: no deficit at BMI < 18.5; never a goal weight.
@@ -105,7 +105,7 @@ db.version(3).stores({
 
 ### Bundle
 
-The diet engine and repo are only reachable from lazy code. The initial download grows only by the v3 schema declaration and the export's diet reads in shared code: **INITIAL_DELTA**.
+The diet engine and repo are only reachable from lazy code (backup and import already load lazily from More). The initial download grows only by the v3 schema declaration: **+76 bytes gzip** (158,852 → 158,928 B; the budget reads 155.2 / 160 KB).
 
 **Deliberately not done.**
 
