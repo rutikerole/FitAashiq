@@ -27,6 +27,7 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Kicker, LoveLine, Screen } from '../../../ui/components/Layout.tsx'
 import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
 import { AtHomeSheet } from '../components/AtHomeSheet.tsx'
+import { forgetRestOpen } from '../components/workout/rest.ts'
 import { BodyweightCard } from '../components/BodyweightCard.tsx'
 import { SkipSheet } from '../components/SkipSheet.tsx'
 import { StreakBadge } from '../components/StreakBadge.tsx'
@@ -177,9 +178,12 @@ export function Home() {
               variant="secondary"
               block
               onClick={() => {
-                finishSession(active.id, undefined, active.lastActivityAt).catch((e: unknown) => {
-                  toast(finishErrorText(e), 'plain')
-                })
+                finishSession(active.id, undefined, active.lastActivityAt).then(
+                  forgetRestOpen, // the workout's rest ended with it
+                  (e: unknown) => {
+                    toast(finishErrorText(e), 'plain')
+                  },
+                )
               }}
             >
               Purana hai: finish it as it was
@@ -306,7 +310,7 @@ export function Home() {
           <Button
             variant="danger"
             onClick={() => {
-              if (active) void discardSession(active.id)
+              if (active) void discardSession(active.id).then(forgetRestOpen)
               setSheet(null)
             }}
           >

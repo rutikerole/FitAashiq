@@ -53,7 +53,7 @@ import {
   updateSettings,
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
-import { forgetLocalWhere, readLocal, writeLocal } from '../../../platform/localState.ts'
+import { readLocal, writeLocal } from '../../../platform/localState.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { primeSpeech, speak, stopSpeech } from '../../../platform/speech.ts'
 import { requestPersistence } from '../../../platform/storage.ts'
@@ -73,7 +73,7 @@ import { PRCelebration } from '../components/PRCelebration.tsx'
 import { Barbell } from '../components/workout/Barbell.tsx'
 import { HeartBurst, NayaTu } from '../components/workout/Bursts.tsx'
 import { GhostGlyph, GhostLine, type GhostView } from '../components/workout/Ghost.tsx'
-import { READY_MS } from '../components/workout/rest.ts'
+import { forgetRestOpen, READY_MS, REST_OPEN_KEY } from '../components/workout/rest.ts'
 import { Saans } from '../components/workout/Saans.tsx'
 import { formatClock, useNow } from '../hooks.ts'
 import { rxLabel } from '../labels.ts'
@@ -143,9 +143,6 @@ function setValues(e: ExerciseDef, v: Values): GhostSet {
     sec: null,
   }
 }
-
-/** Which rest the logger was opened for (ADR-028): a per-device UI key, not user data. */
-const REST_OPEN_KEY = 'fa:rest-open'
 
 /** The weight's unit where it is entered: a dumbbell pair is logged per dumbbell ("kg/haath",
  * read "kg per hand"), the same rule and words as every other surface (perHand, ADR-030). */
@@ -1366,9 +1363,9 @@ export function Workout({ session }: { session: SessionRow }) {
                 if (finishing.current) return // a double tap finishes once
                 finishing.current = true
                 stopSpeech()
-                forgetLocalWhere((k) => k === REST_OPEN_KEY) // its rest ends with the workout
                 void finishSession(session.id).then(
                   () => {
+                    forgetRestOpen() // its rest ends with the workout (not before: it may fail)
                     haptic('success')
                     navigate(`/summary/${session.id}`, { replace: true })
                     // Ask once more not to have our data evicted, now that there is real
@@ -1423,7 +1420,7 @@ export function Workout({ session }: { session: SessionRow }) {
                     }
                   }
                   await discardSession(session.id)
-                  forgetLocalWhere((k) => k === REST_OPEN_KEY)
+                  forgetRestOpen()
                   navigate('/', { replace: true })
                 })()
               }}
