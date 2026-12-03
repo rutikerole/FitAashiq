@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { LEVELS, type Rishta } from '../../../../core/engine/rishta.ts'
-import { SHAADI_LEVEL } from '../../../../core/fun/shaadi.ts'
 import { restoreFocus } from '../../../../platform/focus.ts'
 import { armGhostGuard } from '../../../../platform/ghostGuard.ts'
 import { haptic } from '../../../../platform/haptics.ts'
@@ -144,7 +143,8 @@ export function LevelUp({
     onDone()
   }
 
-  const shaadi = level >= SHAADI_LEVEL
+  // Saat Janam, the top: its card is the shaadi card (core/fun/shaadi.ts, SHAADI_LEVEL).
+  const shaadi = top
   async function openCard() {
     if (opening) return
     // The person is making the card: the ceremony waits for them.
@@ -152,8 +152,8 @@ export function LevelUp({
     clearTimeout(leave.current)
     setOpening(true)
     try {
-      const mod = await import('../../../../ui/share/RishtaCardSheet.tsx')
-      setCardSheet(() => mod.RishtaCardSheet)
+      const { RishtaCardSheet } = await import('../../../../ui/share/RishtaCardSheet.tsx')
+      setCardSheet(() => RishtaCardSheet)
     } catch {
       cardOpen.current = false
       countdown.current()

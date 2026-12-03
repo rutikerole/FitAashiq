@@ -46,10 +46,12 @@ export interface ShaadiFacts {
 
 /** The card's numbers, from the Progress screen's lifetime totals. */
 export function shaadiFacts(lifetime: Lifetime, units: Units): ShaadiFacts {
+  // As the Lifetime card writes its big number: Indian grouping for metric, western otherwise;
+  // its "Dates" always in Indian grouping.
   const byReps = lifetime.kg <= 0
   const metric = units === 'metric'
   const baraat = byReps
-    ? `${bigNumber(lifetime.reps)} reps`
+    ? `${bigNumber(lifetime.reps, metric ? 'indian' : 'western')} reps`
     : metric
       ? `${bigNumber(lifetime.kg)} kg`
       : `${bigNumber(lifetime.kg / KG_PER_LB, 'western')} lb`
