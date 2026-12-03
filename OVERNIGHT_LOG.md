@@ -5,10 +5,10 @@ Newest phases are appended at the bottom.
 
 **Current state (kept up to date):**
 
-- **Branch:** `overnight/fitaashiq-v1`. `main` is the empty baseline. Nothing pushed or deployed.
-- **Verification:** 72 verification passes (two consecutive clean on `c6f237c`). Each finding was fixed with a test that fails without it, or recorded below. The latest results are at the end of this file.
-- **`npm run check-all`:** about 727 tests, 7 end-to-end specs (including an offline cold start), and initial JS of about 153.5 / 160 KB gzip.
-- **Open items:** see "What's blocked / needs a human" and "Next steps" below. Both are updated as the work goes on.
+- **Production:** v1 is live at https://fit-aashiq.vercel.app from `main`. Every push to `main` deploys.
+- **v2 "Ishq Mode":** in progress on `v2/ishq` (Vercel preview). It merges to `main` only after two consecutive clean verification passes. Spec: `docs/V2_BRIEF.md`; decisions: ADR-027 to ADR-031.
+- **Verification:** 80 passes so far. Every finding is fixed with a test that fails without it, or is recorded below.
+- **Real-phone checks for the owner:** `docs/PHONE_CHECKLIST.md`.
 
 ---
 
@@ -1312,3 +1312,47 @@ The owner asked for the push and deploy.
   - The real-phone checks under "What's blocked".
   - Optional at Vercel: a custom domain; HSTS `preload` only once that domain is final.
   - Commit authorship: the 93 earlier commits carry the machine's default email.
+
+## v2 "Ishq Mode" (2026-12-03 onwards)
+
+The owner asked for "one of the best applications ever": visually stunning, crazy ideas, many agents, full autonomy. The work happens on branch `v2/ishq` (Vercel preview). `main` (production) stays on v1 until v2 passes the verification loop. The spec is `docs/V2_BRIEF.md`. It keeps every v1 non-negotiable: offline, private, no Dexie schema change, licensed-or-self-made media, reduced motion, budgets.
+
+**Build.** Four builders ran in parallel git worktrees, each owning separate files. A fifth then ran across the app.
+
+- **W1 Rishta (Home):**
+  - a relationship level, from Crush to Saat Janam, with a liquid-heart meter, an explainable "Rishta ka hisaab" and a level-up ceremony;
+  - 23 Yaadein badges with emblems drawn in code;
+  - muscle love letters, at most one a week, never shaming.
+
+  See ADR-027.
+
+- **W2 Purana Tu vs Naya Tu (Workout):** a ghost race against last time, an SVG barbell in IWF colours, the Saans breathing rest ring, an opt-in on-device voice coach, set-done hearts and a hardware-keyboard keypad. See ADR-028.
+- **W3 Date poori hui (Summary):** an end-credits reveal, sourced volume equivalents ("3.2 haathi") and a 1080×1920 Instagram story card drawn on canvas. See ADR-029.
+- **W4 Ishq Calendar (Progress):** a year heatmap, strength curves, a records wall and a lifetime hero. See ADR-030.
+- **W5 Motion and polish:** screen motion, a sliding tab pill, an aurora welcome, onboarding motion, the remaining screens in the v2 card language, and one gold for everything earned. See ADR-031.
+
+**Found along the way, fixed in v1 code too.** The plan engine could pair two dumbbell exercises in a home superset (ADR-025). The cause was a paired bodyweight slot being given a dumbbell exercise for variety. fast-check found it. The regression test fails without the fix, and 20,000 random profiles now pass every invariant.
+
+**Verification, passes 74–79.** Every fix has a test that fails without it.
+
+- **74 (review, Home and Summary):**
+  - With full storage the ceremony re-showed forever and covered Start.
+  - A plan rebuild lowered the level and re-locked badges; past weeks are now judged by their own plan's goal.
+  - The story card carried the nickname.
+  - Plus a doubled "1" in copy, kg-only badges, a pause not stopping a "miss you" letter, a ceremony used up by a Start tap, and the week's letter changing daily.
+- **75 (review, Workout and Progress):**
+  - The voice coach spoke after leaving the workout.
+  - The calendar's arrow keys wrapped at the grid ends.
+  - Zero-value sessions and 0 kg sets distorted records.
+  - The two screens showed different "% stronger" in imperial.
+  - Plus a sparkline that could drop the best value, records naming different sets, a stale race line, and both reviewer-"unconfirmed" items, which proved real.
+- **Integration:** a flaky unhandled `DatabaseClosedError` in tests, caused by a test ending before Finish's writes settled. 2/10 failed before the fix, 0/10 after.
+- **77 (review, the seams between workstreams):**
+  - "= naya record" was promised for sets that are not records; the line now reads "= purane tu se aage".
+  - Delete-all and import left `fa:` keys behind, so a deleted history's letter came back.
+  - An earlier transition could clear a later one's `data-nav`.
+- **76 and 78 (throttled phone) found taps lost during screen transitions:**
+  - First the guard armed about 33 ms late. Then transitions outlived the guard. Then a capped transition still ate taps when its timer fired late under load.
+  - Resolution: View Transitions were replaced by CSS entrances on the incoming screen, which is live from its first frame (see ADR-031).
+  - Also from 78: a stale story-card chunk mid-workout showed a raw module URL.
+- **79 (review):** restoring your own backup replayed the ceremony. Import now forgets the `fa:` state only for a different history.
