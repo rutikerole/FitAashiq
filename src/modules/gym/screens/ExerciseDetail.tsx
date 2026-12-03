@@ -11,7 +11,8 @@ import { toDisplayWeight } from '../../../core/units.ts'
 import { db, type SetRow } from '../../../db/db.ts'
 import { Card, Empty, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
 import { Demo as ExerciseDemo } from '../../../ui/demo/LazyDemo.tsx'
-import { perHand } from '../../../core/perHand.ts'
+import { perHand, weightUnit, type Said } from '../../../core/perHand.ts'
+import { Spoken } from '../../../ui/components/Spoken.tsx'
 import { StrengthChart } from '../components/progress/StrengthChart.tsx'
 import sheet from '../components/sheets.module.css'
 import { useNow } from '../hooks.ts'
@@ -108,12 +109,13 @@ export function ExerciseDetail({ id }: { id: string }) {
         />
       </Screen>
     )
-  const unitLabel =
+  // A dumbbell pair's curve reads "kg/haath", read out "kg per hand" (src/core/perHand.ts).
+  const unit: Said =
     curve.metric === 'sec'
-      ? 's'
+      ? { shown: 's', spoken: 's' }
       : curve.metric === 'reps'
-        ? 'reps'
-        : (units === 'metric' ? 'kg' : 'lb') + (perHand(e) ? '/hand' : '')
+        ? { shown: 'reps', spoken: 'reps' }
+        : weightUnit(units, perHand(e))
   const { points, best, first, bestSet, gain } = curve
 
   const demo = (
@@ -151,7 +153,10 @@ export function ExerciseDetail({ id }: { id: string }) {
           <Kicker>{KICKER[curve.metric]}</Kicker>
           <div className={styles.curveHead}>
             <p className={styles.big}>
-              <span className="num">{`${String(round1(best.y))} ${unitLabel}`}</span>
+              <span className="num">
+                {`${String(round1(best.y))} `}
+                <Spoken {...unit} />
+              </span>
             </p>
             {gain !== null && gain > 0 ? (
               <p className={styles.gain}>
@@ -165,14 +170,19 @@ export function ExerciseDetail({ id }: { id: string }) {
             {curve.weight && bestSet
               ? `, from ${String(toDisplayWeight(bestSet.kg ?? 0, units))} × ${String(bestSet.reps ?? 0)}`
               : ''}
-            {points.length > 1 && first
-              ? ` · Shuru: ${String(round1(first.y))} ${unitLabel} on ${date(first.x)}`
-              : ''}
+            {points.length > 1 && first ? (
+              <>
+                {` · Shuru: ${String(round1(first.y))} `}
+                <Spoken {...unit} />
+                {` on ${date(first.x)}`}
+              </>
+            ) : null}
           </p>
           {points.length > 1 ? (
             <StrengthChart
               points={points}
-              unit={unitLabel}
+              unit={unit.shown}
+              spokenUnit={unit.spoken}
               decimals={curve.weight ? 1 : 0}
               label={`${e.name}: ${KICKER[curve.metric]}, ${String(points.length)} sessions`}
               now={now}

@@ -3,7 +3,7 @@ import { exercise } from '../../../../core/engine/candidates.ts'
 import { sparkline } from '../../../../core/stats/chart.ts'
 import type { LiftRecord } from '../../../../core/stats/records.ts'
 import { formatWeight, toDisplayWeight, type Units } from '../../../../core/units.ts'
-import { perHand } from '../../../../core/perHand.ts'
+import { PER_HAND, perHand } from '../../../../core/perHand.ts'
 import styles from './RecordsWall.module.css'
 
 const W = 160
@@ -107,7 +107,7 @@ function Gain({ r }: { r: LiftRecord }) {
 
 /**
  * The records wall: the top lifts as trophies, each a link to its strength curve. A dumbbell
- * pair's weight reads "/hand" (src/core/perHand.ts): it is the weight of one of the two dumbbells.
+ * pair's weight reads "/haath", read "per hand" (src/core/perHand.ts): it is the weight of one of the two dumbbells.
  */
 export function RecordsWall({ records, units }: { records: readonly LiftRecord[]; units: Units }) {
   return (
@@ -144,8 +144,8 @@ export function RecordsWall({ records, units }: { records: readonly LiftRecord[]
                     <span className={`${styles.n} num`}>{v.n}</span>
                     {hand ? (
                       <span className={styles.hand}>
-                        <span aria-hidden="true">/hand</span>
-                        <span className="visually-hidden"> per hand</span>
+                        <span aria-hidden="true">{PER_HAND.shown}</span>
+                        <span className="visually-hidden">{PER_HAND.spoken}</span>
                       </span>
                     ) : null}
                   </span>{' '}

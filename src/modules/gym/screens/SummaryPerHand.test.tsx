@@ -1,5 +1,5 @@
 // A dumbbell pair's record is the weight of one dumbbell (src/core/perHand.ts). The records wall
-// and the strength curve say "kg/hand"; the summary's "Naye records" and the story card must say
+// and the strength curve say "kg/haath" (read "kg per hand"); the summary's "Naye records" and the story card must say
 // the same, or the card brags "Dumbbell Lateral Raise 12 kg" as if that were the whole load.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -65,7 +65,7 @@ async function seed(first: Lift[], second: Lift[]): Promise<string> {
 }
 
 test(
-  'a dumbbell pair’s record reads kg/hand in "Naye records" and on the story card; a barbell’s stays kg',
+  'a dumbbell pair’s record reads kg/haath (heard "per hand") in "Naye records" and on the story card; a barbell’s stays kg',
   { timeout: 30_000 },
   async () => {
     const id = await seed(
@@ -82,11 +82,24 @@ test(
     render(<App />)
     const kicker = await screen.findByText('Naye records', {}, { timeout: 20_000 })
     const card = kicker.parentElement as HTMLElement
-    const row = (name: string) =>
-      within(card).getByText(name).closest('li')?.textContent.replace(/\s+/g, ' ') ?? ''
-    expect(row('Dumbbell Lateral Raise')).toContain('12 kg/hand · pehle 10 kg/hand')
+    /** A row's text as seen (screen-reader-only text left out) or as heard (decoration left out). */
+    const row = (name: string, as: 'seen' | 'heard' = 'seen') => {
+      const li = within(card).getByText(name).closest('li')?.cloneNode(true) as HTMLElement
+      li.querySelectorAll(as === 'seen' ? '.visually-hidden' : '[aria-hidden="true"]').forEach(
+        (n) => {
+          n.remove()
+        },
+      )
+      return li.textContent.replace(/\s+/g, ' ')
+    }
+    expect(row('Dumbbell Lateral Raise')).toContain('12 kg/haath · pehle 10 kg/haath')
+    expect(row('Dumbbell Lateral Raise', 'heard')).toContain(
+      '12 kg per hand · pehle 10 kg per hand',
+    )
+    expect(row('Dumbbell Lateral Raise', 'heard')).not.toContain('haath')
     expect(row('Barbell Bench Press')).toContain('62.5 kg · pehle 60 kg')
-    expect(row('Barbell Bench Press')).not.toContain('/hand')
+    expect(row('Barbell Bench Press', 'heard')).toContain('62.5 kg · pehle 60 kg')
+    expect(row('Barbell Bench Press')).not.toContain('/haath')
 
     fireEvent.click(screen.getByRole('button', { name: 'Story share karo' }))
     await waitFor(
@@ -97,14 +110,14 @@ test(
     )
     const prs = Object.fromEntries((drawn[0]?.prs ?? []).map((p) => [p.name, p.value]))
     expect(prs).toEqual({
-      'Dumbbell Lateral Raise': '12 kg/hand',
+      'Dumbbell Lateral Raise': '12 kg/haath',
       'Barbell Bench Press': '62.5 kg',
     })
     // And the card really draws it, beside the name.
     const texts = layoutStory(drawn[0] as StoryInput, measure).ops.flatMap((op) =>
       op.op === 'text' ? [op.text] : [],
     )
-    expect(texts).toContain('12 kg/hand')
+    expect(texts).toContain('12 kg/haath')
     expect(texts).not.toContain('12 kg')
   },
 )

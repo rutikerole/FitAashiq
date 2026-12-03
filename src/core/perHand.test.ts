@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { EXERCISES } from './data/exercises.ts'
 import { exercise } from './engine/candidates.ts'
-import { perHand } from './perHand.ts'
+import { perHand, weightUnit, withHand } from './perHand.ts'
 
 test('a dumbbell in each hand is per hand; one dumbbell, one arm or a barbell is not', () => {
   for (const id of [
@@ -39,4 +39,13 @@ test('every two-sided dumbbell lift whose cues hold a single dumbbell is exclude
   )
   expect(holdsOne.length).toBeGreaterThan(0)
   for (const e of holdsOne) expect(perHand(e), e.id).toBe(false)
+})
+
+test('one per-hand label, in the brand voice: "kg/haath" shown, "kg per hand" read', () => {
+  expect(weightUnit('metric', true)).toEqual({ shown: 'kg/haath', spoken: 'kg per hand' })
+  expect(weightUnit('imperial', true)).toEqual({ shown: 'lb/haath', spoken: 'lb per hand' })
+  expect(weightUnit('metric', false)).toEqual({ shown: 'kg', spoken: 'kg' })
+  expect(weightUnit('imperial', false)).toEqual({ shown: 'lb', spoken: 'lb' })
+  expect(withHand('12 kg', true)).toEqual({ shown: '12 kg/haath', spoken: '12 kg per hand' })
+  expect(withHand('12 kg', false)).toEqual({ shown: '12 kg', spoken: '12 kg' })
 })

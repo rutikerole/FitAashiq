@@ -1,6 +1,7 @@
-// A dumbbell pair is logged per dumbbell: where the weight is entered it says so ("kg/haath"),
+// A dumbbell pair is logged per dumbbell: where the weight is entered it says so ("kg/haath",
+// heard "kg per hand"),
 // by the same rule Progress, Summary and the story card label it with (perHand, ADR-030).
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from '../../../app/App.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
@@ -40,10 +41,14 @@ test('a dumbbell pair asks for the weight per haath', async () => {
   render(<App />)
   const weight = await screen.findByRole(
     'button',
-    { name: /^Weight: .* kg\/haath\. Tap to type$/ },
+    { name: /^Weight: .* kg per hand\. Tap to type$/ },
     { timeout: 5000 },
   )
-  expect(weight).toBeTruthy()
+  expect(weight.textContent).toMatch(/kg\/haath$/)
+  // The keypad says the same: shown "kg/haath", heard "kg per hand".
+  fireEvent.click(weight)
+  const shown = await screen.findByText('kg/haath', { selector: '[aria-hidden="true"]' })
+  expect(shown.parentElement?.textContent).toBe('kg/haathkg per hand')
   expect(screen.getByText(e.name, { selector: '[data-logger] *' })).toBeTruthy()
 })
 

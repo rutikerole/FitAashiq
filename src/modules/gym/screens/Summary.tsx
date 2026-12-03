@@ -8,7 +8,8 @@ import { useCopyLines, useCopyPicker } from '../../../app/useCopy.ts'
 import { exercise, hasExercise } from '../../../core/engine/candidates.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { funEquivalent } from '../../../core/fun/equivalents.ts'
-import { perHand } from '../../../core/perHand.ts'
+import { Spoken } from '../../../ui/components/Spoken.tsx'
+import { perHand, withHand, type Said } from '../../../core/perHand.ts'
 import { detectPR, type PR } from '../../../core/stats/pr.ts'
 import { regionSets } from '../../../core/stats/volume.ts'
 import type { RegionId } from '../../../core/types.ts'
@@ -153,26 +154,28 @@ interface Stat {
 
 const grouped = (n: number) => Math.round(n).toLocaleString('en-IN')
 
+const plain = (text: string): Said => ({ shown: text, spoken: text })
+
 /**
- * A weight record of a dumbbell pair reads "kg/hand" (src/core/perHand.ts), as on the records
- * wall and the strength curve: the logged weight is one of the two dumbbells. The story card
- * draws these same strings.
+ * A weight record of a dumbbell pair reads "kg/haath" (read "kg per hand"; src/core/perHand.ts),
+ * as on the records wall and the strength curve: the logged weight is one of the two dumbbells.
+ * The story card draws the shown strings.
  */
-function weightText(kg: number, units: Units, hand: boolean): string {
-  return `${formatWeight(kg, units)}${hand ? '/hand' : ''}`
+function prText(pr: PR, units: Units, hand: boolean): Said {
+  if (pr.kind === 'time') return plain(`${String(pr.value)} s`)
+  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return plain(`${String(pr.value)} reps`)
+  const w = withHand(formatWeight(pr.value, units), hand)
+  const tag = pr.kind === 'e1rm' ? ' e1RM' : ''
+  return { shown: w.shown + tag, spoken: w.spoken + tag }
 }
 
-function prText(pr: PR, units: Units, hand: boolean): string {
-  if (pr.kind === 'time') return `${String(pr.value)} s`
-  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return `${String(pr.value)} reps`
-  return `${weightText(pr.value, units, hand)}${pr.kind === 'e1rm' ? ' e1RM' : ''}`
-}
-
-function before(pr: PR, units: Units, hand: boolean): string | null {
+function before(pr: PR, units: Units, hand: boolean): Said | null {
   if (!(pr.previous > 0)) return null
-  if (pr.kind === 'time') return `pehle ${String(pr.previous)} s`
-  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return `pehle ${String(pr.previous)}`
-  return `pehle ${weightText(pr.previous, units, hand)}`
+  if (pr.kind === 'time') return plain(`pehle ${String(pr.previous)} s`)
+  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight')
+    return plain(`pehle ${String(pr.previous)}`)
+  const w = withHand(formatWeight(pr.previous, units), hand)
+  return { shown: `pehle ${w.shown}`, spoken: `pehle ${w.spoken}` }
 }
 
 const longDate = (at: number) =>
@@ -365,7 +368,7 @@ function Credits({
             value: s.show(s.value),
             ...(s.unit ? { unit: s.unit } : {}),
           })),
-          prs: prRows.map((p) => ({ name: p.name, value: p.value })),
+          prs: prRows.map((p) => ({ name: p.name, value: p.value.shown })),
           equivalent: equivalent
             ? { icon: equivalent.icon, text: equivalent.text, note: equivalent.note }
             : null,
@@ -491,8 +494,13 @@ function Credits({
                   <span className={styles.prWhat}>
                     <span className={styles.prName}>{p.name}</span>
                     <span className={`${styles.prValue} num`}>
-                      {p.value}
-                      {p.before ? <span className={styles.prBefore}> · {p.before}</span> : null}
+                      <Spoken {...p.value} />
+                      {p.before ? (
+                        <span className={styles.prBefore}>
+                          {' · '}
+                          <Spoken {...p.before} />
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                   <span className={styles.stamp} style={at(timeline.stamps[i])} aria-hidden="true">

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { weightUnit } from '../../../../core/perHand.ts'
 import { StrengthChart } from './StrengthChart.tsx'
 
 const DAY = 86_400_000
@@ -60,4 +61,21 @@ test('a real drag that ends keeps the session it ended on', () => {
   fireEvent.pointerUp(slider, { pointerId: 1, pointerType: 'touch' })
   expect(slider.getAttribute('aria-valuenow')).toBe('1')
   expect(scrubbing(slider)).toBe(true)
+})
+
+test('a dumbbell pair’s curve shows kg/haath and the scrubber reads it as kg per hand', () => {
+  const unit = weightUnit('metric', true)
+  render(
+    <StrengthChart
+      points={points}
+      unit={unit.shown}
+      spokenUnit={unit.spoken}
+      decimals={1}
+      label="Dumbbell Bench Press"
+      now={NOW}
+    />,
+  )
+  const slider = screen.getByRole('slider')
+  expect(slider.getAttribute('aria-valuetext')).toMatch(/: 70 kg per hand$/)
+  expect(slider.textContent).toContain('70 kg/haath')
 })

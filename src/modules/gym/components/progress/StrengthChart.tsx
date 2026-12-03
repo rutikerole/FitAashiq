@@ -64,12 +64,15 @@ const axisDay = (t: number, long: boolean) => {
 export function StrengthChart({
   points,
   unit,
+  spokenUnit = unit,
   decimals,
   label,
   now,
 }: {
   points: readonly ChartPoint[]
   unit: string
+  /** How a screen reader says the unit, when not as shown ("kg per hand" for "kg/haath"). */
+  spokenUnit?: string
   decimals: number
   /** What is plotted, e.g. "Barbell Back Squat, best estimated 1RM per session". */
   label: string
@@ -122,12 +125,13 @@ export function StrengthChart({
   }, [points, range, now, decimals])
 
   const n = view.shown.length
-  const fmt = (y: number) => `${y.toFixed(decimals).replace(/\.0+$/, '')} ${unit}`
+  const num = (y: number) => y.toFixed(decimals).replace(/\.0+$/, '')
+  const fmt = (y: number) => `${num(y)} ${unit}`
   const at = active === null ? null : Math.min(active, n - 1)
   const valueText = (i: number) => {
     const p = view.shown[i]
     if (!p) return ''
-    return `${day(p.x)}: ${fmt(p.y)}${p.record ? ', naya record' : ''}`
+    return `${day(p.x)}: ${num(p.y)} ${spokenUnit}${p.record ? ', naya record' : ''}`
   }
 
   const pick = (clientX: number) => {

@@ -6,7 +6,7 @@ import { gentleFor, useCopyLine, useCopyPicker } from '../../../app/useCopy.ts'
 import { beatSecond } from '../../../core/breath.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
-import { perHand } from '../../../core/perHand.ts'
+import { perHand, weightUnit } from '../../../core/perHand.ts'
 import { contextFrom, equipmentFor, type EngineContext } from '../../../core/engine/context.ts'
 import { explainTarget } from '../../../core/engine/explain.ts'
 import { LIMITS, loadStep } from '../../../core/engine/progression.ts'
@@ -130,12 +130,9 @@ function setValues(e: ExerciseDef, v: Values): GhostSet {
   }
 }
 
-/** The weight's unit where it is entered: a dumbbell pair is logged per dumbbell ("kg/haath"),
- * the same rule Progress, Summary and the story card label it by (perHand, ADR-030). */
-function weightUnit(e: Parameters<typeof perHand>[0], units: Units): string {
-  const base = units === 'metric' ? 'kg' : 'lb'
-  return perHand(e) ? `${base}/haath` : base
-}
+/** The weight's unit where it is entered: a dumbbell pair is logged per dumbbell ("kg/haath",
+ * read "kg per hand"), the same rule and words as every other surface (perHand, ADR-030). */
+const unitOf = (e: Parameters<typeof perHand>[0], units: Units) => weightUnit(units, perHand(e))
 
 export function Workout({ session }: { session: SessionRow }) {
   const { plan, profile, settings } = useApp()
@@ -1162,7 +1159,8 @@ export function Workout({ session }: { session: SessionRow }) {
           <Keypad
             open={pad === 'kg'}
             title={exercise(current.exerciseId).load === 'reps' ? 'Added weight' : 'Weight'}
-            unit={weightUnit(exercise(current.exerciseId), units)}
+            unit={unitOf(exercise(current.exerciseId), units).shown}
+            spokenUnit={unitOf(exercise(current.exerciseId), units).spoken}
             initial={toDisplayWeight(valuesFor(current).kg ?? 0, units)}
             decimals
             max={units === 'metric' ? 1000 : 2200}
@@ -1527,7 +1525,7 @@ function SetPanel({
 }) {
   const e = exercise(item.exerciseId)
   const step = loadStep(e, units)
-  const unit = weightUnit(e, units)
+  const unit = unitOf(e, units)
   const plates = standardBar(e) && values.kg !== null ? platesPerSide(values.kg, units) : null
   const showKg = e.load === 'weight' || (e.load === 'time' && values.kg !== null)
   const maxKg = fromDisplayWeight(units === 'metric' ? LIMIT.kgMetric : LIMIT.kgImperial, units)
@@ -1561,7 +1559,8 @@ function SetPanel({
         <Stepper
           label="Weight"
           display={values.kg === null ? '—' : String(toDisplayWeight(values.kg, units))}
-          unit={unit}
+          unit={unit.shown}
+          spokenUnit={unit.spoken}
           onStep={(dir) => {
             onChange({ ...values, kg: Math.min(maxKg, Math.max(0, (values.kg ?? 0) + dir * step)) })
           }}
@@ -1764,7 +1763,8 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
           <Stepper
             label="Weight"
             display={String(toDisplayWeight(kg ?? 0, units))}
-            unit={weightUnit(e, units)}
+            unit={unitOf(e, units).shown}
+            spokenUnit={unitOf(e, units).spoken}
             onStep={(dir) => {
               setKg(Math.min(LIMITS.kg, Math.max(0, (kg ?? 0) + dir * step)))
             }}
@@ -1807,7 +1807,8 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
         <Keypad
           open={pad === 'kg'}
           title="Weight"
-          unit={weightUnit(e, units)}
+          unit={unitOf(e, units).shown}
+          spokenUnit={unitOf(e, units).spoken}
           initial={toDisplayWeight(kg ?? 0, units)}
           decimals
           max={units === 'metric' ? 1000 : 2200}

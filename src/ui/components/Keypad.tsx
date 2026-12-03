@@ -3,6 +3,7 @@ import { haptic } from '../../platform/haptics.ts'
 import { Button } from './Button.tsx'
 import { Icon } from './Icon.tsx'
 import { Sheet } from './Sheet.tsx'
+import { Spoken } from './Spoken.tsx'
 import styles from './Keypad.module.css'
 
 /**
@@ -13,6 +14,7 @@ export function Keypad({
   open,
   title,
   unit,
+  spokenUnit,
   initial,
   decimals,
   max,
@@ -23,6 +25,8 @@ export function Keypad({
   open: boolean
   title: string
   unit: string
+  /** How a screen reader says the unit, when not as shown ("kg per hand" for "kg/haath"). */
+  spokenUnit?: string
   initial: number | null
   decimals: boolean
   max: number
@@ -35,6 +39,7 @@ export function Keypad({
       {open ? (
         <Pad
           unit={unit}
+          spokenUnit={spokenUnit ?? unit}
           initial={initial}
           decimals={decimals}
           max={max}
@@ -48,6 +53,7 @@ export function Keypad({
 
 function Pad({
   unit,
+  spokenUnit,
   initial,
   decimals,
   max,
@@ -55,6 +61,7 @@ function Pad({
   extra,
 }: {
   unit: string
+  spokenUnit: string
   initial: number | null
   decimals: boolean
   max: number
@@ -114,7 +121,9 @@ function Pad({
     <div ref={root}>
       <p className={styles.display} aria-live="polite">
         <span className={styles.value}>{shown}</span>
-        <span className={styles.unit}>{unit}</span>
+        <span className={styles.unit}>
+          <Spoken shown={unit} spoken={spokenUnit} />
+        </span>
       </p>
       <div className={styles.grid}>
         {keys.map((k, i) =>

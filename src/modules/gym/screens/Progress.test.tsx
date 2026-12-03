@@ -424,7 +424,7 @@ test('records wall: top lifts by e1RM, each with how much stronger since the sta
   expect(squat.getAttribute('href')).toBe(`#/progress/exercise/${SQUAT}`)
 })
 
-test('records wall: compound lifts headline; a heavy isolation stack waits; dumbbells read /hand', async () => {
+test('records wall: compound lifts headline; a heavy isolation stack waits; dumbbells read /haath, heard per hand', async () => {
   await seedAt([
     {
       at: addDays(today(), -3),
@@ -445,12 +445,19 @@ test('records wall: compound lifts headline; a heavy isolation stack waits; dumb
   const names = tiles.map((a) => a.textContent)
   expect(names[0]).toMatch(/Barbell Back Squat/)
   expect(names[1]).toMatch(/Dumbbell Bench Press/)
-  expect(names[1]).toMatch(/kg\/hand per hand e1RM/) // shown "/hand", read "per hand"
+  expect(names[1]).toMatch(/kg\/haath per hand e1RM/) // shown "/haath", read "per hand"
+  // Heard: the link's name leaves the shown mark out.
+  expect(screen.getByRole('link', { name: /Dumbbell Bench Press.*kg ?per hand e1RM/ })).toBeTruthy()
   expect(names[2]).toMatch(/Reverse Pec Deck/)
   expect(names[3]).toMatch(/Pallof Press/)
   cleanup()
   await open('#/progress/exercise/db-bench-press')
-  expect((await screen.findAllByText(/kg\/hand/, {}, { timeout: 5000 })).length).toBeGreaterThan(0)
+  // The strength curve's headline: "kg/haath" shown, "kg per hand" read (the scrubber's own
+  // words are checked in StrengthChart.test.tsx).
+  const shown = await screen.findAllByText('kg/haath', {}, { timeout: 5000 })
+  expect(shown.length).toBeGreaterThan(0)
+  for (const el of shown) expect(el.getAttribute('aria-hidden')).toBe('true')
+  expect(screen.getAllByText('kg per hand').length).toBe(shown.length)
 })
 
 test('imperial: the wall and the strength curve say the same "% stronger", from unrounded kg', async () => {

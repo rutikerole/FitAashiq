@@ -168,12 +168,15 @@ export function Stepper({
   label,
   display,
   unit,
+  spokenUnit = unit,
   onStep,
   onEdit,
 }: {
   label: string
   display: string
   unit: string
+  /** How a screen reader says the unit, when not as shown ("kg per hand" for "kg/haath"). */
+  spokenUnit?: string
   onStep: (dir: 1 | -1) => void
   onEdit: () => void
 }) {
@@ -193,7 +196,7 @@ export function Stepper({
       <button
         type="button"
         className={styles.stepValue}
-        aria-label={`${label}: ${display} ${unit}. Tap to type`}
+        aria-label={`${label}: ${display} ${spokenUnit}. Tap to type`}
         onClick={onEdit}
       >
         <span className={styles.stepNumber}>{display}</span>
