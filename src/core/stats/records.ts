@@ -149,22 +149,39 @@ export function liftRecord(exerciseId: string, series: LiftSeries): LiftRecord |
 export const byId = (a: { exerciseId: string }, b: { exerciseId: string }) =>
   a.exerciseId < b.exerciseId ? -1 : a.exerciseId > b.exerciseId ? 1 : 0
 
-/** e1RM lifts first, then lifts shown by their heaviest weight, then reps and holds. */
-const GROUP: Record<Metric, number> = { e1rm: 0, kg: 1, reps: 2, sec: 2 }
+/**
+ * The wall's tiers, best first (ADR-030, revised in v2 P3):
+ * 0 compound lifts measured by estimated 1RM, 1 compound lifts measured by their heaviest weight,
+ * 2 isolation lifts by estimated 1RM, 3 isolation lifts by heaviest weight, 4 rep and hold work.
+ * A big multi-joint lift is what "strongest" means. A machine or cable isolation stack (a Pallof
+ * press at 100 kg, a reverse pec deck at 110 kg) is not comparable with it, so isolation lifts only
+ * fill the wall when there are fewer compound lifts than tiles. Each tier holds one measure: an
+ * estimate and a heaviest weight are never ranked against each other.
+ */
+export function wallTier(r: Pick<LiftRecord, 'metric'>, compound: boolean): number {
+  if (r.metric === 'reps' || r.metric === 'sec') return 4
+  return (compound ? 0 : 2) + (r.metric === 'e1rm' ? 0 : 1)
+}
 
 /**
- * The records wall: the top lifts by estimated 1RM; then lifts whose curve shows the heaviest
- * weight instead (under-18s, high-rep work), by that weight; then, to fill the wall for
- * bodyweight training, the most-trained rep and hold exercises. A heaviest weight is never
- * ranked against an estimate. Ties go to the lift trained more often, then by id.
+ * The records wall: the top lifts by tier (wallTier), then by the tier's measure; rep and hold
+ * exercises by how often they were trained, to fill the wall for bodyweight training. Ties go to
+ * the lift trained more often, then by id. `isCompound` comes from the exercise library's
+ * `mechanic`; without it every lift counts as compound (e1RM lifts, then heaviest weights).
  */
-export function rankRecords(records: readonly LiftRecord[], limit = 5): LiftRecord[] {
+export function rankRecords(
+  records: readonly LiftRecord[],
+  limit = 5,
+  isCompound: (exerciseId: string) => boolean = () => true,
+): LiftRecord[] {
+  const tier = new Map(records.map((r) => [r.exerciseId, wallTier(r, isCompound(r.exerciseId))]))
+  const of = (r: LiftRecord) => tier.get(r.exerciseId) ?? 4
   return [...records]
     .filter((r) => r.best > 0)
     .sort((a, b) => {
-      const g = GROUP[a.metric] - GROUP[b.metric]
+      const g = of(a) - of(b)
       if (g !== 0) return g
-      if (GROUP[a.metric] < 2) return b.best - a.best || b.sessions - a.sessions || byId(a, b)
+      if (of(a) < 4) return b.best - a.best || b.sessions - a.sessions || byId(a, b)
       return b.sessions - a.sessions || (b.gain ?? -1) - (a.gain ?? -1) || byId(a, b)
     })
     .slice(0, limit)
