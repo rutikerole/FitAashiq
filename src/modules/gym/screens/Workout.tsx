@@ -526,6 +526,21 @@ export function Workout({ session }: { session: SessionRow }) {
     byPerson.current = true
     if (resting) setOpenFor(restStart)
   }
+  // Deleting the set a rest began from moves the rest's anchor to the set before it. A logger the
+  // person had open stays open across that (pass 88): the delete is theirs, and the render that
+  // sees the new anchor carries `openFor` over, so the dock never folds under them.
+  // The anchor of the rest that was open when the person deleted a set (null: none pending).
+  const [carryFrom, setCarryFrom] = useState<number | null>(null)
+  if (
+    carryFrom !== null &&
+    resting &&
+    setsLoaded &&
+    openFor === carryFrom &&
+    restStart !== carryFrom
+  ) {
+    setCarryFrom(null)
+    setOpenFor(restStart)
+  }
   // Latched during render (React's "adjust state while rendering"), not in an effect. The last
   // 10 s open the logger by themselves ("Taiyaar?"), but only once the rest controls have been
   // left alone for REST_HOLD_MS: a thumb mashing −15 across 10 s must not find the logger's
@@ -605,6 +620,7 @@ export function Workout({ session }: { session: SessionRow }) {
     if (!item || !setsLoaded || isCooling()) return
     if (lastTap.current?.slotId === item.slotId && lastTap.current.sets === sets) return
     lastTap.current = { slotId: item.slotId, sets }
+    setCarryFrom(null) // a new set starts a new rest: nothing to carry from an earlier delete
     const picks = userPicks.current
     byPerson.current = true
     cool()
@@ -1341,6 +1357,9 @@ export function Workout({ session }: { session: SessionRow }) {
           onClose={() => {
             setSheet(null)
           }}
+          onDeleted={() => {
+            if (resting && openFor === restStart) setCarryFrom(restStart)
+          }}
         />
       ) : null}
       <Sheet
@@ -1844,7 +1863,17 @@ function RestPanel({
   )
 }
 
-function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: () => void }) {
+function EditSet({
+  set,
+  units,
+  onClose,
+  onDeleted,
+}: {
+  set: SetLog
+  units: Units
+  onClose: () => void
+  onDeleted: () => void
+}) {
   const e = exercise(set.exerciseId)
   const [kg, setKg] = useState(set.kg)
   const [value, setValue] = useState(e.load === 'time' ? (set.sec ?? 0) : (set.reps ?? 0))
@@ -1895,7 +1924,14 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
         >
           Save karo
         </Button>
-        <Button variant="danger" block onClick={() => void deleteSet(set.id).then(onClose)}>
+        <Button
+          variant="danger"
+          block
+          onClick={() => {
+            onDeleted()
+            void deleteSet(set.id).then(onClose)
+          }}
+        >
           <Icon name="trash" size={18} /> Delete set
         </Button>
         <Keypad

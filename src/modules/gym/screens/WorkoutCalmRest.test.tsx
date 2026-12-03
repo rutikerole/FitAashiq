@@ -425,3 +425,47 @@ test(
     expect(localStorage.getItem('fa:rest-open')).toBeNull()
   },
 )
+
+test(
+  'deleting the last set mid-rest keeps the logger the person opened (pass 88)',
+  { timeout: 30_000 },
+  async () => {
+    const profile = makeProfile({ nickname: 'Rutu', sessionMinutes: 60 })
+    const plan = await saveProfileAndPlan(profile)
+    const s = await startSession({ plan, profile, units: 'metric' }, db, Date.now() - 120_000)
+    const item = s.items[0]
+    if (!item) throw new Error('empty day')
+    await logSet(
+      s,
+      item,
+      { kg: 20, reps: 8, sec: null, rir: null },
+      'work',
+      db,
+      Date.now() - 60_000,
+    )
+    await logSet(
+      s,
+      item,
+      { kg: 20, reps: 8, sec: null, rir: null },
+      'work',
+      db,
+      Date.now() - 30_000,
+    )
+    await setRest(s.id, Date.now() + 60_000)
+    window.location.hash = '#/workout'
+    render(<App />)
+    await tapWhenReady(row)
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 4000 })
+    await wait(1000)
+    const edit = screen.getAllByRole('button', { name: /set 2 done, tap to edit/ })[0]
+    if (!edit) throw new Error('no set 2')
+    fireEvent.click(edit)
+    fireEvent.click(await screen.findByRole('button', { name: /Delete set/ }, { timeout: 4000 }))
+    await waitFor(async () => {
+      expect(await db.sets.count()).toBe(1)
+    })
+    await wait(REST_SETTLE_MS + 500)
+    expect(screen.queryByRole('button', { name: /Agla:/ })).toBeNull()
+    expect((await db.sessions.toArray())[0]?.restEndsAt).not.toBeNull() // the rest goes on
+  },
+)
