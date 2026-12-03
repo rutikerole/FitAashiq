@@ -27,7 +27,10 @@ test('the end credits play, a tap skips them, and the story card downloads as a 
 
   await page.getByRole('button', { name: 'Story share karo' }).click()
   const sheet = page.getByRole('dialog', { name: 'Story card' })
-  await expect(sheet.getByRole('status')).toHaveText(/1080 × 1920 PNG/, { timeout: 15_000 })
+  // The card's own status line: the app's toast region also lives in the open sheet (pass 87).
+  await expect(sheet.locator('p[role="status"]')).toHaveText(/1080 × 1920 PNG/, {
+    timeout: 15_000,
+  })
   expect(assets.some((u) => u.includes('StorySheet'))).toBe(true)
   await expect(sheet.getByRole('img', { name: /^Story card: Full body A, / })).toBeVisible()
 

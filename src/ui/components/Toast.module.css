@@ -2,6 +2,16 @@
   position: fixed;
   left: 50%;
   top: calc(var(--safe-top) + var(--space-3));
+  /* A manual popover (Toast.tsx): none of the browser's popover box (centred, bordered, white). */
+  right: auto;
+  bottom: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
   transform: translateX(-50%);
   z-index: var(--z-toast);
   width: min(520px, calc(100% - 2 * var(--space-4)));
