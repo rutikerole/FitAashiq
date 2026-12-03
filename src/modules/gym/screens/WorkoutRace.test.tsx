@@ -118,6 +118,10 @@ test(
       await screen.findByText(/Naya tu jeeta: \+1 rep vs last time\./, {}, { timeout: 5000 }),
     ).toBeTruthy()
     expect(screen.getByText('Naya tu jeeta')).toBeTruthy()
+    // Set 2 of the same exercise comes next: the pill pops on the button that logged the win.
+    expect(
+      screen.getByText('Naya tu jeeta').closest('[data-place]')?.getAttribute('data-place'),
+    ).toBe('button')
     const card = screen.getByRole('region', { name })
     expect(
       within(card).getByRole('button', {

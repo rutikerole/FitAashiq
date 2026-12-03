@@ -57,6 +57,12 @@
   z-index: 2;
   animation: hold 2600ms linear both;
 }
+/* The button now logs another exercise (a superset's partner): the pill pops just above the
+   dock, over the foot of the list, so "Set done" and the logger naming that exercise stay in
+   plain sight. Nothing is resting there (no rest between the halves of a superset). */
+.above {
+  bottom: calc(100% + var(--space-3));
+}
 .chip {
   position: relative;
   display: inline-flex;

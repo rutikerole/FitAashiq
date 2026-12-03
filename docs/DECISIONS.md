@@ -500,7 +500,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 ### 3. The moments
 
 - **Naya tu jeeta.** A set that beats its ghost gets four things:
-  - a "Naya tu jeeta" pill for 2.6 s, popped on the button that logged the set, its sparks flattened sideways along it (P2: it used to sit above the panel, over the list and the rest line);
+  - a "Naya tu jeeta" pill for 2.6 s, popped on the button that logged the set, its sparks flattened sideways along it (P2: it used to sit above the panel, over the list and the rest line). **Never over a button that has moved on** (device pass 83): in a superset the logger goes straight to the partner with no rest, so for those 2.6 s "Set done" logs A2 (or B1), and a tap under the pill logged it unseen. Whenever the button no longer logs this exercise (a superset's partner, or the next exercise after the last set) the pill pops just above the dock, over the foot of the list, with the same pop, sparks and heartbeat; "Set done" and the logger naming its exercise stay in plain sight, and the double-tap guard is unchanged (`WorkoutSupersetPill.test.tsx`);
   - a row that glows and carries a "Naya tu" tag for the rest of the day (worked out from the data, so it survives a reload);
   - a line from the new `ghost_beat` copy moment in the rest panel;
   - its own clause in the screen-reader announcement.

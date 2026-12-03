@@ -57,10 +57,18 @@ const RAYS = Array.from({ length: 10 }, (_, i) => (i * 360) / 10)
  * logged it (the bottom row of the set panel) and its sparks fan out sideways along that row, so
  * it covers neither the list, the plate label nor the rest line. Screen readers hear it with the
  * rest announcement instead.
+ *
+ * `above`: that button now logs another exercise (a superset's partner, with no rest between, or
+ * the next exercise). Then the pill pops just above the dock, over the list, and never covers
+ * "Set done" or the logger that names the exercise it will log (device pass 83).
  */
-export function NayaTu({ gain }: { gain: string }) {
+export function NayaTu({ gain, above = false }: { gain: string; above?: boolean }) {
   return (
-    <div className={styles.nayaTu} aria-hidden="true">
+    <div
+      className={`${styles.nayaTu} ${above ? styles.above : ''}`}
+      data-place={above ? 'above' : 'button'}
+      aria-hidden="true"
+    >
       <span className={styles.rays}>
         {RAYS.map((deg) => (
           <span

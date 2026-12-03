@@ -209,7 +209,10 @@ export function Workout({ session }: { session: SessionRow }) {
   // Each counted "Set done" tap: its number and when. The hearts belong to that moment only, never
   // to a logger that mounts again later (opening after a calm rest must not replay them).
   const [burst, setBurst] = useState({ n: 0, at: 0 })
-  const [nayaTu, setNayaTu] = useState<{ key: string; gain: string } | null>(null)
+  // `above`: the logger moved on to another exercise (a superset's partner, the next exercise), so
+  // the pill sits above the dock instead of on "Set done": it must never hide which exercise that
+  // button now logs (device pass 83).
+  const [nayaTu, setNayaTu] = useState<{ key: string; gain: string; above: boolean } | null>(null)
   const [restNote, setRestNote] = useState<{
     setId: string
     outcome: 'beat' | 'under'
@@ -659,7 +662,10 @@ export function Workout({ session }: { session: SessionRow }) {
     if (rival && outcome === 'beat') {
       const h = liveHint(set, rival, e.load, { noEstimate })
       const gain = h.kind === 'ahead' ? gainText(h, e.load, units) : ''
-      setNayaTu({ key: set.id, gain })
+      // Does "Set done" still log this exercise once the set is in? Mid-superset it is the
+      // partner's (no rest between them), after the last set the next exercise's.
+      const stays = flow.next !== null ? flow.next === item.slotId : !lastOfExercise
+      setNayaTu({ key: set.id, gain, above: !stays })
       won = ` Naya tu jeeta: ${gain} vs last time.`
     }
     if (outcome === 'beat' || outcome === 'under')
@@ -1070,7 +1076,7 @@ export function Workout({ session }: { session: SessionRow }) {
         tabIndex={-1}
         className={`${styles.dock} ${resting ? styles.dockResting : ''}`}
       >
-        {nayaTu ? <NayaTu key={nayaTu.key} gain={nayaTu.gain} /> : null}
+        {nayaTu ? <NayaTu key={nayaTu.key} gain={nayaTu.gain} above={nayaTu.above} /> : null}
         {resting ? (
           <RestPanel
             calm={folded}
