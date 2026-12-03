@@ -173,12 +173,11 @@ export async function importBackup(
   // A backup made before Khana (no diet section) of this same history leaves the diet on the
   // phone alone: restoring it must not wipe meals it never knew about. Another history's backup
   // replaces everything, diet included, as before (ADR-033).
-  const firstInFile = data.sessions
-    .filter((s) => s.status === 'done')
-    .reduce<number | null>(
-      (min, s) => (min === null || s.startedAt < min ? s.startedAt : min),
-      null,
-    )
+  // A backup holds finished workouts only.
+  const firstInFile = data.sessions.reduce<number | null>(
+    (min, s) => (min === null || s.startedAt < min ? s.startedAt : min),
+    null,
+  )
   const keepDiet = !data.diet && firstInFile === firstBefore
   const gymTables = [
     d.profile,
