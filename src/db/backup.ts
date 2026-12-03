@@ -7,19 +7,21 @@ import { db as defaultDb, weekOf, type AppDB } from './db.ts'
 import { dayKey, weekKey } from '../core/dates.ts'
 import { cleanNickname, cleanText } from '../core/text.ts'
 
-export const BACKUP_FORMAT = 2
+export const BACKUP_FORMAT = 3
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
 
 export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
-  const [profile, settings, plans, sessions, sets, bodyweights, weekFlags] = await Promise.all([
-    d.profile.get('me'),
-    d.settings.get('me'),
-    d.plans.toArray(),
-    d.sessions.where('status').equals('done').toArray(),
-    d.sets.toArray(),
-    d.bodyweights.toArray(),
-    d.weekFlags.toArray(),
-  ])
+  const [profile, settings, plans, sessions, sets, bodyweights, weekFlags, diet] =
+    await Promise.all([
+      d.profile.get('me'),
+      d.settings.get('me'),
+      d.plans.toArray(),
+      d.sessions.where('status').equals('done').toArray(),
+      d.sets.toArray(),
+      d.bodyweights.toArray(),
+      d.weekFlags.toArray(),
+      exportDiet(d),
+    ])
   const done = new Set(sessions.map((s) => s.id))
   const file = {
     app: 'fitaashiq' as const,
@@ -41,6 +43,7 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
             .map((f) => [weekOf(f), { ...f, week: weekOf(f) }]),
         ).values(),
       ],
+      diet,
     },
   }
   // The file holds exactly what an import of it will read (the import cleans every string), so
@@ -52,6 +55,19 @@ export async function exportData(d: AppDB = defaultDb, now = Date.now()) {
       nickname: cleanNickname(read.data.profile.nickname),
     }
   return read
+}
+
+/** Khana's tables (ADR-033). Always written, empty when diet was never used. */
+async function exportDiet(d: AppDB) {
+  const [profile, foodLogs, recipes, customFoods, dayTypes, water] = await Promise.all([
+    d.dietProfile.get('me'),
+    d.foodLogs.toArray(),
+    d.recipes.toArray(),
+    d.customFoods.toArray(),
+    d.dayTypes.toArray(),
+    d.water.toArray(),
+  ])
+  return { profile: profile ?? null, foodLogs, recipes, customFoods, dayTypes, water }
 }
 
 export function backupFileName(now = Date.now()): string {
@@ -97,8 +113,16 @@ export async function parseBackup(text: string, size = text.length) {
 /**
  * Old backup formats are upgraded before validation (pure, like the DB migrations).
  * v1 → v2: paused weeks were timestamps, now local 'YYYY-MM-DD' keys.
+ * v2 → v3: Khana adds an optional `diet` section; a format-2 file has none and is otherwise
+ * unchanged.
  */
 export function migrate(raw: unknown): unknown {
+  const v2 = migrate1to2(raw)
+  if (typeof v2 !== 'object' || v2 === null || !('format' in v2) || v2.format !== 2) return v2
+  return { ...v2, format: 3 }
+}
+
+function migrate1to2(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null || !('format' in raw) || raw.format !== 1) return raw
   if (!('data' in raw) || typeof raw.data !== 'object' || raw.data === null) return raw
   const data = raw.data as Record<string, unknown>
@@ -155,6 +179,12 @@ export async function importBackup(
     d.bodyweights,
     d.weekFlags,
     d.copyState,
+    d.dietProfile,
+    d.foodLogs,
+    d.recipes,
+    d.customFoods,
+    d.dayTypes,
+    d.water,
   ]
   await d.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()))
@@ -175,6 +205,16 @@ export async function importBackup(
     await d.sets.bulkPut(data.sets)
     await d.bodyweights.bulkPut(data.bodyweights)
     await d.weekFlags.bulkPut(data.weekFlags)
+    // Diet is replaced like everything else: a backup made before Khana restores none (ADR-033).
+    const diet = data.diet
+    if (diet) {
+      if (diet.profile) await d.dietProfile.put(diet.profile)
+      await d.foodLogs.bulkPut(diet.foodLogs)
+      await d.recipes.bulkPut(diet.recipes)
+      await d.customFoods.bulkPut(diet.customFoods)
+      await d.dayTypes.bulkPut(diet.dayTypes)
+      await d.water.bulkPut(diet.water)
+    }
   })
   // Another history's letter and ceremony state go with it. Restoring your own backup keeps
   // them: the ceremony already seen and the letter put away must not come back (pass 79). A
