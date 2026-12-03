@@ -124,10 +124,13 @@ test(
         name: /set 1 done, tap to edit\. Naya tu jeeta: last time 40 × 8$/,
       }),
     ).toBeTruthy()
-    // The rest speaks to the win.
-    await waitFor(() => {
-      expect(lines('ghost_beat').some((l) => document.body.textContent.includes(l))).toBe(true)
-    })
+    // The rest speaks to the win, once it has settled and has the screen (REST_SETTLE_MS).
+    await waitFor(
+      () => {
+        expect(lines('ghost_beat').some((l) => document.body.textContent.includes(l))).toBe(true)
+      },
+      { timeout: 5000 },
+    )
 
     // The glow is worked out from the data: it survives the app being closed.
     first.unmount()
@@ -167,10 +170,13 @@ test(
     await setValue('Reps', 7)
     await tapWhenReady(setDone)
     await screen.findByRole('timer', {}, { timeout: 5000 })
-    // A gentle line from the ghost_under bank, and no celebration.
-    await waitFor(() => {
-      expect(lines('ghost_under').some((l) => document.body.textContent.includes(l))).toBe(true)
-    })
+    // A gentle line from the ghost_under bank once the rest settles, and no celebration.
+    await waitFor(
+      () => {
+        expect(lines('ghost_under').some((l) => document.body.textContent.includes(l))).toBe(true)
+      },
+      { timeout: 5000 },
+    )
     expect(screen.queryByText('Naya tu jeeta')).toBeNull()
     expect(within(card).getByRole('button', { name: /set 2 done, tap to edit$/ })).toBeTruthy()
   },
@@ -189,9 +195,12 @@ test(
     await tapWhenReady(setDone)
     await screen.findByRole('timer', {}, { timeout: 5000 })
     const won = () => lines('ghost_beat').some((l) => document.body.textContent.includes(l))
-    await waitFor(() => {
-      expect(won()).toBe(true)
-    })
+    await waitFor(
+      () => {
+        expect(won()).toBe(true)
+      },
+      { timeout: 5000 },
+    )
     // The set is edited down to 40 × 7 (as the edit sheet saves it): it no longer beats 40 × 8.
     const active = await getActiveSession()
     const logged = (await db.sets.toArray()).find(
@@ -210,11 +219,11 @@ test('a first-ever exercise has no ghost: the calibrate line shows instead', asy
   await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', daysPerWeek: 1 }))
   render(<App />)
   await startWorkout()
-  expect(within(panel()).getByText(/Pehli baar: start light/)).toBeTruthy()
+  expect(within(panel()).getByText(/Pehli baar: halka shuru karo/)).toBeTruthy()
   // Give the (empty) history time to load: still no ghost.
   await new Promise((r) => setTimeout(r, 300))
   expect(within(panel()).queryByText('Purana tu')).toBeNull()
-  expect(within(panel()).getByText(/Pehli baar: start light/)).toBeTruthy()
+  expect(within(panel()).getByText(/Pehli baar: halka shuru karo/)).toBeTruthy()
 })
 
 test('a deload week races nobody', { timeout: 30_000 }, async () => {

@@ -22,14 +22,7 @@ import {
   type GhostSet,
 } from '../../../core/stats/ghost.ts'
 import type { PR } from '../../../core/stats/pr.ts'
-import { regionSets } from '../../../core/stats/volume.ts'
-import {
-  EFFORT_RIR,
-  type Effort,
-  type ExerciseDef,
-  type RegionId,
-  type SetLog,
-} from '../../../core/types.ts'
+import { EFFORT_RIR, type Effort, type ExerciseDef, type SetLog } from '../../../core/types.ts'
 import {
   formatWeight,
   fromDisplayWeight,
@@ -72,13 +65,13 @@ import { Keypad } from '../../../ui/components/Keypad.tsx'
 import { LoveLine } from '../../../ui/components/Layout.tsx'
 import { Sheet } from '../../../ui/components/Sheet.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
-import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
 import { AlternativesSheet } from '../components/AlternativesSheet.tsx'
 import { ExerciseSheet } from '../components/ExerciseSheet.tsx'
 import { PRCelebration } from '../components/PRCelebration.tsx'
 import { Barbell } from '../components/workout/Barbell.tsx'
 import { HeartBurst, NayaTu } from '../components/workout/Bursts.tsx'
 import { GhostGlyph, GhostLine, type GhostView } from '../components/workout/Ghost.tsx'
+import { READY_MS } from '../components/workout/rest.ts'
 import { Saans } from '../components/workout/Saans.tsx'
 import { formatClock, useNow } from '../hooks.ts'
 import { rxLabel } from '../labels.ts'
@@ -97,8 +90,15 @@ export const NAYA_TU_MS = 2600
 export const VOICE_STALE_MS = 5000
 /** With the chime on, the voice coach waits this long so it doesn't talk over it. */
 const VOICE_AFTER_CHIME_MS = 500
+/** How long the hearts from "Set done" fly (longest heart: delay + flight, with room to spare). */
+const HEARTS_MS = 1400
 /** A set logged this recently stamps in (its row animates once). */
 const STAMP_MS = 1600
+/**
+ * After a set the logger stays open this long (the hearts, the row's stamp, the ghost's verdict),
+ * then the rest takes the screen: the logger folds into one "Agla" row (ADR-028).
+ */
+export const REST_SETTLE_MS = 2000
 
 const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'easy', label: 'Aasaan' },
@@ -191,7 +191,9 @@ export function Workout({ session }: { session: SessionRow }) {
   const noEstimate = (profile?.age ?? 18) < 18 // no estimated 1RMs for under-18s (ADR-010)
   const gentle = gentleFor(profile)
   // The moments around a logged set: hearts from the button, "Naya tu jeeta", the rest's line.
-  const [burst, setBurst] = useState(0)
+  // Each counted "Set done" tap: its number and when. The hearts belong to that moment only, never
+  // to a logger that mounts again later (opening after a calm rest must not replay them).
+  const [burst, setBurst] = useState({ n: 0, at: 0 })
   const [nayaTu, setNayaTu] = useState<{ key: string; gain: string } | null>(null)
   const [restNote, setRestNote] = useState<{
     setId: string
@@ -275,6 +277,19 @@ export function Workout({ session }: { session: SessionRow }) {
       : null
     return outcome === restNote.outcome ? restNote.text : null
   })()
+  // The rest line is scoped by a small kicker to the set it follows ("Set 1 · 7 vs 8 reps"), so
+  // a verdict on that set never reads as one on the set about to be lifted.
+  const restKicker = (() => {
+    if (!lastWork) return null
+    const e = exercise(lastWork.exerciseId)
+    const place = work({ slotId: lastWork.slotId, exerciseId: lastWork.exerciseId }).findIndex(
+      (x) => x.id === lastWork.id,
+    )
+    const rival = raceNote ? ghostSet(ghostOf(lastWork.exerciseId), place) : null
+    return rival
+      ? `Set ${String(place + 1)} · ${versus(lastWork, rival, e, units)}`
+      : `Set ${String(place + 1)} ho gaya · ${setText(lastWork, e, units)}`
+  })()
   // A repeated message ("Rest 90 seconds." twice) must still be read out: alternate a trailing
   // no-break space so the live region's text really changes.
   const [announce, setAnnounce] = useState({ text: '', n: 0 })
@@ -329,25 +344,10 @@ export function Workout({ session }: { session: SessionRow }) {
     (lastItem ?? current)?.prescription.restSec ??
     90
   const restTotalMs = restTotalState ?? restTotal * 1000
-
-  // The header map lights up as you train: this session's sets against a per-session share.
-  const lastSet = sets.reduce<SetLog | undefined>(
-    (a, b) => (!a || b.doneAt > a.doneAt ? b : a),
-    undefined,
-  )
-  const sessionHeat = useMemo(() => {
-    const load = regionSets(sets)
-    const out: Partial<Record<RegionId, number>> = {}
-    for (const [r, v] of Object.entries(load) as [RegionId, number][]) {
-      const weekly = plan?.targets[r] ?? 4
-      out[r] = v / Math.max(1, weekly / Math.max(1, plan?.daysPerWeek ?? 3))
-    }
-    return out
-  }, [sets, plan])
-  const justTrained = useMemo<RegionId[]>(
-    () => (lastSet ? (Object.keys(exercise(lastSet.exerciseId).targets) as RegionId[]) : []),
-    [lastSet],
-  )
+  // The breath is anchored to when this rest began (the set that started it), so a reload or a
+  // ±15 keeps its rhythm.
+  const restStart =
+    lastWork?.doneAt ?? (session.restEndsAt === null ? now : session.restEndsAt - restTotalMs)
 
   const ctx: EngineContext | null = profile
     ? session.atHome
@@ -458,6 +458,48 @@ export function Workout({ session }: { session: SessionRow }) {
   // control was in the set panel and has been REMOVED, focus returns to the panel. If the
   // control is still on the page, the user moved away on purpose and focus stays where it is.
   const lastFocused = useRef<{ el: Element; inDock: boolean } | null>(null)
+  const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
+  const cool = () => {
+    setCooling(true)
+    guard.arm(() => {
+      setCooling(false)
+    })
+  }
+
+  // The calm rest (ADR-028): once a rest has settled, the logger folds into one "Agla" row and the
+  // breathing ring has the screen. It opens again on a tap on that row, by itself for the last
+  // READY_MS of the rest, and when the rest ends or is skipped. A rest the logger was opened for
+  // (a tap on the row, a step, the keypad, a picked set, or the last 10 s) stays open, even after
+  // a +15: it never folds away under someone using it.
+  const [openFor, setOpenFor] = useState<number | null>(null)
+  const folded =
+    resting &&
+    setsLoaded &&
+    current !== undefined &&
+    openFor !== restStart &&
+    now - restStart >= REST_SETTLE_MS &&
+    remaining > READY_MS
+  const keepOpen = () => {
+    if (resting) setOpenFor(restStart)
+  }
+  // Latched during render (React's "adjust state while rendering"), not in an effect.
+  if (resting && remaining <= READY_MS && openFor !== restStart) setOpenFor(restStart)
+  // The dock changes shape under the thumb when it folds or opens. Taps on its buttons are ignored
+  // for a moment (the same guard as after "Set done"), and so are ± steps, which otherwise stay
+  // live: a tap meant for +15 must not land as a step on the logger that just opened.
+  const shiftedAt = useRef(-Infinity)
+  const wasFolded = useRef(folded)
+  // When the logger opens from the row, focus goes to the logger itself (not to "Set done").
+  const focusLogger = useRef(false)
+  useLayoutEffect(() => {
+    if (wasFolded.current === folded) return
+    wasFolded.current = folded
+    shiftedAt.current = performance.now()
+    if (!folded) focusLogger.current = true
+    cool()
+    // cool() and the guard are stable for this screen's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folded])
   useEffect(() => {
     const onIn = (ev: FocusEvent) => {
       if (ev.target instanceof Element)
@@ -484,16 +526,14 @@ export function Workout({ session }: { session: SessionRow }) {
   useLayoutEffect(() => {
     const active = document.activeElement
     const last = lastFocused.current
-    if ((active === null || active === document.body) && last?.inDock && !last.el.isConnected)
-      focusDock()
+    const toLogger = focusLogger.current
+    focusLogger.current = false
+    if ((active === null || active === document.body) && last?.inDock && !last.el.isConnected) {
+      const logger = toLogger ? dock.current?.querySelector<HTMLElement>('[data-logger]') : null
+      if (logger) logger.focus()
+      else focusDock()
+    }
   })
-  const [guard] = useState(() => createTapGuard(DOUBLE_TAP_MS))
-  const cool = () => {
-    setCooling(true)
-    guard.arm(() => {
-      setCooling(false)
-    })
-  }
   const isCooling = () => guard.active()
   function onSetDone() {
     const item = current
@@ -503,7 +543,7 @@ export function Workout({ session }: { session: SessionRow }) {
     const picks = userPicks.current
     cool()
     // Only a tap that counts gets the hearts: a ghost tap returned above.
-    setBurst((n) => n + 1)
+    setBurst((b) => ({ n: b.n + 1, at: Date.now() }))
     if (settings.voice === true) primeSpeech() // iOS speaks later only if a tap started it
     writes.current = writes.current
       .then(() => logOne(item, picks))
@@ -723,12 +763,9 @@ export function Workout({ session }: { session: SessionRow }) {
       was: setText(rival, e, units),
       line: hintParts(hint, e.load, units),
       ahead: hint.kind === 'ahead',
+      setNo: work(item).length + 1,
     }
   }
-  // The breath is anchored to when this rest began (the set that started it), so a reload or a
-  // ±15 keeps its rhythm.
-  const restStart =
-    lastWork?.doneAt ?? (session.restEndsAt === null ? now : session.restEndsAt - restTotalMs)
 
   if (!plan || !profile || !ctx) return null
   const elapsed = now - session.startedAt
@@ -745,6 +782,12 @@ export function Workout({ session }: { session: SessionRow }) {
             {session.deload ? ' · deload' : ` · week ${String(session.week + 1)}`}
             {session.atHome ? ' · ghar pe' : ''}
           </p>
+          <SessionProgress
+            parts={session.items.map((i) => ({
+              done: Math.min(work(i).length, planned(i)),
+              planned: planned(i),
+            }))}
+          />
         </div>
         {/* Right after the heading (where focus lands on a new screen) and before every other
               control: every card's buttons come before the set panel, so skip straight to it. */}
@@ -756,14 +799,8 @@ export function Workout({ session }: { session: SessionRow }) {
             focusDock()
           }}
         >
-          Skip to the set panel
+          Seedha set panel pe jao
         </a>
-        <MuscleMap
-          heat={sessionHeat}
-          size="sm"
-          highlight={justTrained}
-          label="Muscles trained so far today"
-        />
         <Button
           variant="secondary"
           // Until the logged sets have loaded, the finish sheet would think there are none and
@@ -824,7 +861,18 @@ export function Workout({ session }: { session: SessionRow }) {
                     {String(idx + 1).padStart(2, '0')} · {regionInfo(item.region).label}
                     {tag ? <span className={styles.pairTag}> · Superset {tag}</span> : null}
                   </span>
-                  <span className={styles.name}>{e.name}</span>
+                  <span className={styles.name}>
+                    {/* The title row opens the exercise's sheet; the chip only says so. It sits
+                        in the name's end padding, so it never wraps onto a line of its own. */}
+                    <span className={styles.nameText}>
+                      {/* First in the flow: a placeholder after the name would be a line break
+                          opportunity of its own. Placed at the end of the last line by CSS. */}
+                      <span className={styles.infoChip} aria-hidden="true">
+                        <Icon name="info" size={16} />
+                      </span>
+                      {e.name}
+                    </span>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -853,7 +901,7 @@ export function Workout({ session }: { session: SessionRow }) {
               </p>
               {item.graduatedFrom ? (
                 <p className={styles.warm}>
-                  Promotion! You graduated from {exercise(item.graduatedFrom).name}.
+                  Promotion! {exercise(item.graduatedFrom).name} se graduate ho gaye.
                 </p>
               ) : null}
               {sets.some(
@@ -861,7 +909,7 @@ export function Workout({ session }: { session: SessionRow }) {
                   x.slotId === item.slotId && x.exerciseId !== item.exerciseId && x.kind === 'work',
               ) ? (
                 <p className={styles.warm}>
-                  Earlier today:{' '}
+                  Aaj pehle:{' '}
                   {[
                     ...new Set(
                       sets
@@ -913,6 +961,7 @@ export function Workout({ session }: { session: SessionRow }) {
                           else {
                             userPicks.current += 1
                             setFocus(item.slotId)
+                            keepOpen() // a set picked mid-rest is a set about to be adjusted
                           }
                         }}
                         aria-label={
@@ -992,12 +1041,16 @@ export function Workout({ session }: { session: SessionRow }) {
         {nayaTu ? <NayaTu key={nayaTu.key} gain={nayaTu.gain} /> : null}
         {resting ? (
           <RestPanel
+            calm={folded}
             remaining={remaining}
             total={restTotalMs}
             anchor={restStart}
             sinceStart={now - restStart}
-            // After a race won or lost, the rest speaks to it; otherwise the usual rest line.
-            line={raceNote ?? restLine}
+            // After a race won or lost, the rest speaks to it; otherwise the usual rest line. It
+            // shows only while the rest has the screen: one love line at a time, never beside the
+            // logger or the finish line.
+            kicker={restKicker}
+            line={folded ? (raceNote ?? restLine) : null}
             effortFor={effortTarget ? exercise(effortTarget.exerciseId).name : null}
             onEffort={(eff) => {
               saveEffort(eff)
@@ -1017,7 +1070,21 @@ export function Workout({ session }: { session: SessionRow }) {
             cooling={cooling}
           />
         ) : null}
-        {current && setsLoaded ? (
+        {current && setsLoaded && folded ? (
+          <NextRow
+            item={current}
+            values={valuesFor(current)}
+            setNo={work(current).length + 1}
+            total={planned(current)}
+            tag={supersetTag(session.items, current.slotId)}
+            units={units}
+            cooling={cooling}
+            onOpen={() => {
+              if (isCooling()) return
+              setOpenFor(restStart)
+            }}
+          />
+        ) : current && setsLoaded ? (
           <SetPanel
             item={current}
             values={valuesFor(current)}
@@ -1025,17 +1092,22 @@ export function Workout({ session }: { session: SessionRow }) {
             total={planned(current)}
             tag={supersetTag(session.items, current.slotId)}
             ghost={ghostView(current)}
-            burst={burst}
+            burst={now - burst.at < HEARTS_MS ? burst.n : 0}
             cooling={cooling}
             line={lastLine?.slotId === current.slotId && onLastSet ? lastLine.text : null}
             units={units}
             // ± steps stay live: a stray step is visible and undone with one tap. Opening the
-            // keypad (an overlay) is what a ghost tap must not do.
+            // keypad (an overlay) is what a ghost tap must not do. Only the moment the dock
+            // changes shape (the logger folding or opening) ignores steps too.
             onChange={(v) => {
+              if (performance.now() - shiftedAt.current < DOUBLE_TAP_MS) return
+              keepOpen()
               setDraft((d) => ({ ...d, [current.slotId]: v }))
             }}
             onPad={(which) => {
-              if (!isCooling()) setPad(which)
+              if (isCooling()) return
+              keepOpen()
+              setPad(which)
             }}
             onDone={() => {
               onSetDone()
@@ -1288,7 +1360,7 @@ export function Workout({ session }: { session: SessionRow }) {
                 setConfirmDiscard(true)
               }}
             >
-              Discard this workout…
+              Yeh workout discard karo…
             </button>
           )}
         </div>
@@ -1315,6 +1387,96 @@ function setText(s: GhostSet, e: ExerciseDef, units: Units): string {
   if (e.load === 'reps')
     return `${String(s.reps ?? 0)} reps${s.kg ? ` +${String(toDisplayWeight(s.kg, units))}` : ''}`
   return `${String(toDisplayWeight(s.kg ?? 0, units))} × ${String(s.reps ?? 0)}`
+}
+
+/** Today's set against last time's, short: "7 vs 8 reps" at the same weight, else both in full. */
+function versus(a: GhostSet, b: GhostSet, e: ExerciseDef, units: Units): string {
+  const sameKg = Math.abs((a.kg ?? 0) - (b.kg ?? 0)) < 0.03
+  if (!sameKg) return `${setText(a, e, units)} vs ${setText(b, e, units)}`
+  if (e.load === 'time') return `${String(a.sec ?? 0)} vs ${String(b.sec ?? 0)} s`
+  return `${String(a.reps ?? 0)} vs ${String(b.reps ?? 0)} reps`
+}
+
+/**
+ * The header's session progress: one thin segment per exercise, each filled by its share of sets
+ * done. It replaces the header's muscle maps; screen readers get the same as words.
+ */
+function SessionProgress({ parts }: { parts: { done: number; planned: number }[] }) {
+  const done = parts.reduce((n, p) => n + p.done, 0)
+  const planned = parts.reduce((n, p) => n + p.planned, 0)
+  const finished = parts.filter((p) => p.done >= p.planned).length
+  return (
+    <div
+      className={styles.progress}
+      role="progressbar"
+      aria-label="Aaj ka workout"
+      aria-valuemin={0}
+      aria-valuemax={planned}
+      aria-valuenow={done}
+      aria-valuetext={`${String(done)} of ${String(planned)} sets done, ${String(finished)} of ${String(parts.length)} exercises`}
+    >
+      {parts.map((p, i) => (
+        <span key={i} className={styles.segment}>
+          <span
+            className={styles.segmentFill}
+            style={{ transform: `scaleX(${String(p.planned > 0 ? p.done / p.planned : 0)})` }}
+          />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The calm rest's folded logger: one row with the next set ("Agla: 32.5 × 7 · Set 3/3"). A tap
+ * opens the logger; the row shares the double-tap guard, since it lands where "Set done" was.
+ */
+function NextRow({
+  item,
+  values,
+  setNo,
+  total,
+  tag,
+  units,
+  cooling,
+  onOpen,
+}: {
+  item: SessionItem
+  values: Values
+  setNo: number
+  total: number
+  tag: string | null
+  units: Units
+  cooling: boolean
+  onOpen: () => void
+}) {
+  const e = exercise(item.exerciseId)
+  return (
+    <button
+      type="button"
+      className={styles.nextRow}
+      aria-expanded={false}
+      aria-disabled={cooling}
+      data-primary
+      onClick={onOpen}
+    >
+      <span className={styles.nextText}>
+        <span className={styles.nextName}>
+          {tag ? `${tag} · ` : ''}
+          {e.name}
+        </span>
+        <span className={styles.nextSet}>
+          Agla: <span className="num">{setText(setValues(e, values), e, units)}</span>
+          <span className={styles.nextOf}>
+            {' '}
+            · Set {setNo}/{total}
+          </span>
+        </span>
+      </span>
+      <span className="visually-hidden">. Badalne ke liye kholo</span>
+      <Icon name="next" size={20} />
+    </button>
+  )
 }
 
 const LIMIT = { kgMetric: 1000, kgImperial: 2200, reps: 200, sec: 3600 }
@@ -1361,7 +1523,14 @@ function SetPanel({
   const maxValue = e.load === 'time' ? LIMIT.sec : LIMIT.reps
   const missingKg = e.load === 'weight' && (values.kg === null || values.kg <= 0)
   return (
-    <div className={styles.setPanel}>
+    <div
+      className={styles.setPanel}
+      id="set-logger"
+      role="group"
+      aria-label={`${e.name}: set ${String(setNo)} of ${String(total)}`}
+      tabIndex={-1}
+      data-logger
+    >
       <p className={styles.panelHead}>
         <span className={styles.panelName}>{e.name}</span>
         <span className="num">
@@ -1373,7 +1542,9 @@ function SetPanel({
       {ghost ? (
         <GhostLine view={ghost} />
       ) : item.target.rule === 'calibrate' && e.load !== 'reps' ? (
-        <p className={styles.calibrate}>Pehli baar: start light, we calibrate from here.</p>
+        <p className={styles.calibrate}>
+          Pehli baar: halka shuru karo, yahin se calibrate karenge.
+        </p>
       ) : null}
       {showKg ? (
         <Stepper
@@ -1472,14 +1643,17 @@ function EffortAsk({
 }
 
 /**
- * Rest bar: "Saans", the breathing ring, beside the rest line and controls. It sits above the set
- * panel, so the next set can be adjusted while resting.
+ * The rest: "Saans", the breathing ring, with −15 / +15 / Skip. Calm (the logger folded into its
+ * row): the ring is big and centred, the rest line under it with its kicker, the controls in one
+ * row. Beside an open logger: a compact ring with the controls, and no line.
  */
 function RestPanel({
+  calm,
   remaining,
   total,
   anchor,
   sinceStart,
+  kicker,
   line,
   effortFor,
   onEffort,
@@ -1487,11 +1661,14 @@ function RestPanel({
   onSkip,
   cooling,
 }: {
+  calm: boolean
   remaining: number
   total: number
   /** When this rest began: a new rest restarts the breath. */
   anchor: number
   sinceStart: number
+  /** Which set the line speaks to ("Set 1 · 7 vs 8 reps"). */
+  kicker: string | null
   line: string | null
   cooling: boolean
   effortFor: string | null
@@ -1499,50 +1676,75 @@ function RestPanel({
   onAdjust: (sec: number) => void
   onSkip: () => void
 }) {
+  const controls = (
+    <div className={styles.restControls}>
+      <button
+        type="button"
+        className={styles.adjust}
+        aria-disabled={cooling}
+        onClick={() => {
+          if (!cooling) onAdjust(-15)
+        }}
+        aria-label="−15: rest 15 seconds less"
+      >
+        −15
+      </button>
+      <button
+        type="button"
+        className={styles.adjust}
+        aria-disabled={cooling}
+        onClick={() => {
+          if (!cooling) onAdjust(15)
+        }}
+        aria-label="+15: rest 15 seconds more"
+      >
+        +15
+      </button>
+      <button
+        type="button"
+        className={styles.skip}
+        aria-disabled={cooling}
+        onClick={() => {
+          if (!cooling) onSkip()
+        }}
+        aria-label="Skip: end rest now"
+      >
+        Skip
+      </button>
+    </div>
+  )
   return (
-    <div className={styles.restPanel}>
+    <div className={`${styles.restPanel} ${calm ? styles.restCalm : ''}`}>
       {effortFor ? <EffortAsk name={effortFor} onEffort={onEffort} cooling={cooling} /> : null}
-      <div className={styles.restRow}>
-        <Saans key={anchor} remaining={remaining} total={total} sinceStart={sinceStart} />
-        <div className={styles.restSide}>
-          {!effortFor && line ? <p className={styles.restLine}>{line}</p> : null}
-          <div className={styles.restControls}>
-            <button
-              type="button"
-              className={styles.adjust}
-              aria-disabled={cooling}
-              onClick={() => {
-                if (!cooling) onAdjust(-15)
-              }}
-              aria-label="−15: rest 15 seconds less"
-            >
-              −15
-            </button>
-            <button
-              type="button"
-              className={styles.adjust}
-              aria-disabled={cooling}
-              onClick={() => {
-                if (!cooling) onAdjust(15)
-              }}
-              aria-label="+15: rest 15 seconds more"
-            >
-              +15
-            </button>
-            <button
-              type="button"
-              className={styles.skip}
-              aria-disabled={cooling}
-              onClick={() => {
-                if (!cooling) onSkip()
-              }}
-              aria-label="Skip: end rest now"
-            >
-              Skip
-            </button>
-          </div>
+      {calm ? (
+        <>
+          <Saans
+            key={anchor}
+            size="hero"
+            remaining={remaining}
+            total={total}
+            sinceStart={sinceStart}
+          />
+          {!effortFor && line ? (
+            <div className={styles.restWords}>
+              {kicker ? <p className={`${styles.restKicker} num`}>{kicker}</p> : null}
+              <p className={styles.restLine}>{line}</p>
+            </div>
+          ) : null}
+          {controls}
+        </>
+      ) : (
+        <div className={styles.restRow}>
+          <Saans
+            key={anchor}
+            size="compact"
+            remaining={remaining}
+            total={total}
+            sinceStart={sinceStart}
+          />
+          {controls}
         </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -1554,7 +1756,7 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
   const [pad, setPad] = useState<null | 'kg' | 'value'>(null)
   const step = loadStep(e, units)
   return (
-    <Sheet open onClose={onClose} title="Edit set">
+    <Sheet open onClose={onClose} title="Set badlo">
       <div className={styles.sheetStack}>
         {e.load !== 'reps' || (kg ?? 0) > 0 ? (
           <Stepper
@@ -1595,7 +1797,7 @@ function EditSet({ set, units, onClose }: { set: SetLog; units: Units; onClose: 
             ).then(onClose)
           }}
         >
-          Save
+          Save karo
         </Button>
         <Button variant="danger" block onClick={() => void deleteSet(set.id).then(onClose)}>
           <Icon name="trash" size={18} /> Delete set

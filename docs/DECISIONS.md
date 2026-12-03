@@ -498,7 +498,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 ### 3. The moments
 
 - **Naya tu jeeta.** A set that beats its ghost gets four things:
-  - a pink pill with sparks above the set panel, for 2.6 s;
+  - a "Naya tu jeeta" pill for 2.6 s, popped on the button that logged the set, its sparks flattened sideways along it (P2: it used to sit above the panel, over the list and the rest line);
   - a row that glows and carries a "Naya tu" tag for the rest of the day (worked out from the data, so it survives a reload);
   - a line from the new `ghost_beat` copy moment in the rest panel;
   - its own clause in the screen-reader announcement.
@@ -506,11 +506,11 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
   - **A tap before the ghost has loaded** waits for that read (after the set is saved and the rest has started), so the pill, the announcement and the row's tag always agree.
   - **The rest's race line follows the set.** The `ghost_beat` / `ghost_under` line shows only while the last set still beats (or trails) its ghost. If the set is edited so the race changes, the usual rest line returns.
 - **Tie:** nothing special. **Under:** a kind `ghost_under` line in the rest panel ("Aaj ka din alag hai, koi baat nahi"). `ghost_under` is a kind moment: no savage lines (copy test).
-- **Set done.** Hearts rise from the button and the new row stamps in. The hearts are rendered only for a tap that passed the existing guards (`isCooling`, same-state check). They are `aria-hidden` and `pointer-events: none`, and nothing is awaited for them. The logging path and its tests are unchanged.
+- **Set done.** Hearts burst from the button's top edge and skate outwards along it, lifting at most 6 px, so they stay below the stepper row and never cover the plate label (P2), and the new row stamps in. They play only for the tap that logged the set: a logger that mounts again later (opening after a calm rest) does not replay them. The hearts are rendered only for a tap that passed the existing guards (`isCooling`, same-state check). They are `aria-hidden` and `pointer-events: none`, and nothing is awaited for them. The logging path and its tests are unchanged.
 
 ### 4. Saans (the rest ring)
 
-- **Decision.** The rest ring breathes in for **4 s** and out for **6 s** (`src/core/breath.ts`), with the countdown large in the centre and the phase in words ("Saans lo" / "Chhodo").
+- **Decision.** The rest ring breathes in for **4 s** and out for **6 s** (`src/core/breath.ts`), with the countdown large in the centre and one calm word: "Saans lo" through the rest, "Taiyaar?" for the last 10 s (`READY_MS`), "Chalo!" in gold when it is over. (P2 dropped "Chhodo" for the out-breath: it reads as "quit".)
   - The last 3 seconds beat like a heart, with `haptic('timer')` at 3, 2 and 1. Zero keeps the existing buzz and chime. Overtime turns gold.
   - The breath is anchored to when the rest began (the set that started it): the CSS animation starts at a negative delay computed once per rest, so a reload or ±15 keeps the rhythm.
   - Reduced motion shows a still ring whose arc and words still count down.
@@ -538,7 +538,19 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - **iOS.** Speech is primed from a tap: the More switch says a sample line, and Set done speaks a silent empty line once per page.
 - **Data.** `voice?: boolean` is optional in the settings row. Rows and backups from before it read as off. The import schema accepts it as optional (round-trip and old-backup tests in `src/db/voiceSetting.test.ts`).
 
-### 7. Keyboard
+### 7. The calm rest (P2 polish)
+
+A design review found the screen busiest exactly when it should be simplest: during rest, at arm's length.
+
+- **Fold.** `REST_SETTLE_MS` (2 s) after a set, the logger folds into one 56 px row, "Agla: 32.5 × 7 · Set 3/3 ›", and the rest has the screen: a 140 px ring with the digits centred, the rest line under it, −15 / +15 / Skip in one row. The 2 s let the set's moment (hearts, stamp, verdict) play where the thumb was, and keep the old "Set done stays put, then cools" contract for a moment (the e2e ghost-tap specs rely on it). A rest already under way when the screen opens is calm at once.
+- **Open.** A tap on the row opens the logger; so do the last 10 s, the rest ending, and Skip. A rest the logger was opened for stays open, even after a +15, and a step, the keypad or a picked set in the first 2 s count as opening it: it never folds away under someone using it. Logging mid-rest is therefore one tap on the row, then "Set done".
+- **No mis-taps.** Folding or opening changes the dock under the thumb, so that moment arms the 350 ms double-tap guard ("Set done", the row and the rest controls are `aria-disabled`) and ignores ± steps, which otherwise stay live. The row lands where "Set done" was and shares the guard.
+- **Keyboard and screen readers.** The row is a button (`aria-expanded="false"`) named by its text. When it folds away "Set done", focus moves to the row; when the row opens the logger, focus moves to the logger, a named group ("Bench Press: set 2 of 3"), not to "Set done".
+- **One love line.** At most one Instrument Serif line on screen: the list's opening line until the first set, the rest line only while the rest has the screen. The set's hint ("Aakhri set…") is plain 14 px text. The rest line carries a kicker naming the set it follows ("Set 1 · 7 vs 8 reps", or "Set 1 ho gaya · 32.5 × 7"), and the ghost line's right side names the set it targets ("Set 2 ka target", "Set 2 vs purana tu"), so a verdict on one set never reads as one on the other.
+- **Header.** The two 30 px muscle maps became a thin progress bar, one segment per exercise filled by its sets (`role="progressbar"`, "5 of 24 sets done, 1 of 8 exercises"). The exercise title lost its link-style underline; the pressable title row ends in a small "i".
+- **Measured** (production build, 6× CPU, 360 × 740, big data, DrawFrame intervals): the set-done burst and the fold, median 16.7 ms, p95 21.1 ms (before: 16.7 / 19.8); the calm ring, 16.7 / 18.6 (before 16.7 / 18.5); across the auto-open, 16.7 / 19.8 (before 16.7 / 19.3).
+
+### 8. Keyboard
 
 - The in-app keypad takes a hardware keyboard: digits, `.` or `,`, Backspace and Enter for Done. Enter on one of the pad's own keys stays that key's press. Esc still closes without saving.
 
@@ -549,6 +561,7 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - **Not done.**
   - The ghost does not look past the last session (no "best of the last 4 weeks"). That is deliberate: one rival you can see on screen.
   - The voice line is not localised beyond Hinglish in Latin script.
+- **P2 polish.** Workout chunk 15,074 → 16,030 B gzip (its CSS 4,633 → 5,074 B); initial JS unchanged (157,822 → 157,827 B, chunk-name noise). The workout screen's visible English lines became Hinglish with the same meaning ("Yeh workout discard karo…", "Set badlo", "Aaj pehle:"); "Set done", "Finish", "Delete set" and the screen-reader announcements are unchanged.
 
 ## ADR-029 · Date poori hui: the summary as end credits, and a story card to share
 

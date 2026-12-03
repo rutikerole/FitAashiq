@@ -3,7 +3,14 @@ import styles from './Ghost.module.css'
 /** What the logger shows about the set's ghost (ADR-028). */
 export type GhostView =
   /** Racing last time: its numbers, and the live line ("+2.5 kg" / "vs last time"). */
-  | { kind: 'race'; was: string; line: { main: string; sub: string } | null; ahead: boolean }
+  | {
+      kind: 'race'
+      was: string
+      line: { main: string; sub: string } | null
+      ahead: boolean
+      /** The set being raced (1-based): the right side is scoped to it, never to the last one. */
+      setNo: number
+    }
   /** A set past last time's last one. */
   | { kind: 'bonus' }
   /** Deload weeks are light on purpose: no race. */
@@ -51,10 +58,16 @@ export function GhostLine({ view }: { view: GhostView }) {
         <span className={`${styles.value} num`}>{view.was}</span>
       </p>
       {view.line ? (
+        // Scoped to the set about to be lifted ("Set 2 ka target"), so it can't read as a verdict
+        // on the set just done, which the rest line speaks to. Screen readers keep the full words.
         <p key={view.line.main} className={styles.delta}>
           <span className="visually-hidden">. </span>
-          <span className={`${styles.main} num`}>{view.line.main}</span>{' '}
-          <span className={styles.sub}>{view.line.sub}</span>
+          <span className={styles.kicker}>
+            Set {view.setNo} {view.ahead ? 'vs purana tu' : 'ka target'}
+          </span>
+          <span className="visually-hidden">: </span>
+          <span className={`${styles.main} num`}>{view.line.main}</span>
+          <span className="visually-hidden"> {view.line.sub}</span>
         </p>
       ) : null}
     </div>
