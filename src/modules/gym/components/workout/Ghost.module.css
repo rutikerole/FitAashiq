@@ -60,9 +60,12 @@
   font-weight: var(--fw-bold);
   white-space: nowrap;
 }
-.sub {
+.kicker {
+  font-size: 0.6875rem;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
 }
 /* Ahead of the ghost: the line warms to pink and the gain pops. */
@@ -80,7 +83,8 @@
 .ahead .glyph circle {
   fill: var(--accent-soft);
 }
-.ahead .main {
+.ahead .main,
+.ahead .kicker {
   color: var(--accent-soft);
 }
 .ahead .delta {
