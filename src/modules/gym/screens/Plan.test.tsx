@@ -98,7 +98,7 @@ test('plan days are cards: only the next day is open; a header opens and closes 
   }
 })
 
-test('closing a day fades its list out first (transform and opacity), then hides it', async () => {
+test('closing a day fades its list out first (transform and opacity), inert, then hides it', async () => {
   await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', daysPerWeek: 3 }))
   window.location.hash = '#/plan'
   render(<App />)
@@ -106,13 +106,20 @@ test('closing a day fades its list out first (transform and opacity), then hides
   if (!open) throw new Error('no open day')
   const list = document.getElementById(open.getAttribute('aria-controls') ?? '') as HTMLElement
   expect(list.dataset.state).toBe('open')
+  expect(list.hasAttribute('inert')).toBe(false)
   fireEvent.click(open)
   expect(list.dataset.state).toBe('closing')
   expect(list.hidden).toBe(false)
+  // Still painted for its fade, but closed: nothing in it can be tapped or focused.
+  expect(list.hasAttribute('inert')).toBe(true)
   await waitFor(() => {
     expect(list.hidden).toBe(true)
   })
   expect(list.dataset.state).toBe('closed')
+  // Opened again, it is live.
+  fireEvent.click(open)
+  expect(list.dataset.state).toBe('open')
+  expect(list.hasAttribute('inert')).toBe(false)
 })
 
 test('"I\'m better now" that fails to save says so and can be pressed again', async () => {

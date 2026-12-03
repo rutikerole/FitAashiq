@@ -319,7 +319,8 @@ const CLOSE_MS = 180
  * One plan day as a card (v2 P3): a header row (name, "8 ex · ~68 min", a mini heat map, NEXT)
  * that opens and closes the day's exercises. The list stays in the page while closed (hidden), so
  * every swap button and its sheet work exactly as before; it fades and slides in on open and out
- * on close (transform and opacity only), and simply appears or goes under reduced motion.
+ * on close (transform and opacity only), and simply appears or goes under reduced motion. While it
+ * fades out it is inert: a tap on a swap button in those 180 ms does nothing.
  */
 function DayCard({
   name,
@@ -400,6 +401,9 @@ function DayCard({
         className={styles.dayBody}
         data-state={state}
         hidden={state === 'closed'}
+        // Fading out, it is still painted but already closed: nothing in it can be tapped,
+        // focused or read until the day opens again.
+        inert={state === 'closing'}
       >
         {children}
       </div>
