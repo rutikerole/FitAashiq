@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { Fragment, useDeferredValue, useMemo, useState } from 'react'
 import { useApp } from '../../../app/context.ts'
 import { navigate } from '../../../app/router.ts'
 import { useCopyLine } from '../../../app/useCopy.ts'
@@ -258,12 +258,6 @@ export function Progress() {
   )
 }
 
-/** "Nov 2025" (the year only when it isn't this year's). */
-function monthName(m: MonthGroup<SessionRow>, thisYear: number): string {
-  const name = MONTHS[m.month] ?? ''
-  return m.year === thisYear ? name : `${name} ${String(m.year)}`
-}
-
 /** "1.8 lakh kg", "41.2K lb", or "1,240 reps" for bodyweight training; null while counting. */
 function volumeText(kg: number | null, reps: number | null, units: Units): string | null {
   if (kg === null || reps === null) return null
@@ -299,60 +293,70 @@ function HistoryByMonth({
         const open = isOpen(m, i)
         const total = volumeText(m.kg, m.reps, units)
         return (
-          <details
-            key={m.key}
-            className={styles.month}
-            open={open}
-            onToggle={(e) => {
-              const next = e.currentTarget.open
-              if (next !== open) setToggled((t) => new Map(t).set(m.key, next))
-            }}
-          >
-            <summary className={styles.monthHead}>
-              <span className={styles.monthName}>{monthName(m, thisYear)}</span>
-              <span className={styles.monthMeta}>
-                <span className="num">{m.sessions.length}</span>{' '}
-                {m.sessions.length === 1 ? 'date' : 'dates'}
-                {total ? (
-                  <>
-                    {' · '}
-                    <span className="num">{total}</span>
-                  </>
-                ) : null}
-              </span>
-              <span className={styles.allChevron} aria-hidden="true">
-                <Icon name="next" size={18} />
-              </span>
-            </summary>
-            {open ? (
-              <ul className={`${styles.rows} ${styles.monthRows}`}>
-                {m.sessions.map((s) => {
-                  const v = volumes?.get(s.id)
-                  const vol = v ? volumeText(v.kg, v.reps, units) : null
-                  return (
-                    <li key={s.id}>
-                      <a className={styles.row} href={`#/progress/session/${s.id}`}>
-                        <span className={styles.rowText}>
-                          <span className={styles.rowName}>{DAY_NAMES[s.kind]}</span>
-                          <span className={styles.sub}>
-                            {new Date(s.startedAt).toLocaleDateString('en-IN', {
-                              weekday: 'short',
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                            {s.deload ? ' · deload' : ''}
-                            {s.atHome ? ' · ghar pe' : ''}
-                          </span>
-                        </span>
-                        {vol ? <span className={`${styles.rowVol} num`}>{vol}</span> : null}
-                        <Icon name="next" size={18} />
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
+          <Fragment key={m.key}>
+            {m.year !== thisYear && months[i - 1]?.year !== m.year ? (
+              <p className={styles.yearRow} aria-hidden="true">
+                {m.year}
+              </p>
             ) : null}
-          </details>
+            <details
+              className={styles.month}
+              open={open}
+              onToggle={(e) => {
+                const next = e.currentTarget.open
+                if (next !== open) setToggled((t) => new Map(t).set(m.key, next))
+              }}
+            >
+              <summary className={styles.monthHead}>
+                <span className={styles.monthName}>
+                  {MONTHS[m.month]}
+                  {/* The year is a divider above its months; a screen reader hears it here. */}
+                  {m.year === thisYear ? null : <span className="visually-hidden"> {m.year}</span>}
+                </span>
+                <span className={styles.monthMeta}>
+                  <span className="num">{m.sessions.length}</span>{' '}
+                  {m.sessions.length === 1 ? 'date' : 'dates'}
+                  {total ? (
+                    <>
+                      {' · '}
+                      <span className="num">{total}</span>
+                    </>
+                  ) : null}
+                </span>
+                <span className={styles.allChevron} aria-hidden="true">
+                  <Icon name="next" size={18} />
+                </span>
+              </summary>
+              {open ? (
+                <ul className={`${styles.rows} ${styles.monthRows}`}>
+                  {m.sessions.map((s) => {
+                    const v = volumes?.get(s.id)
+                    const vol = v ? volumeText(v.kg, v.reps, units) : null
+                    return (
+                      <li key={s.id}>
+                        <a className={styles.row} href={`#/progress/session/${s.id}`}>
+                          <span className={styles.rowText}>
+                            <span className={styles.rowName}>{DAY_NAMES[s.kind]}</span>
+                            <span className={styles.sub}>
+                              {new Date(s.startedAt).toLocaleDateString('en-IN', {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                              })}
+                              {s.deload ? ' · deload' : ''}
+                              {s.atHome ? ' · ghar pe' : ''}
+                            </span>
+                          </span>
+                          {vol ? <span className={`${styles.rowVol} num`}>{vol}</span> : null}
+                          <Icon name="next" size={18} />
+                        </a>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : null}
+            </details>
+          </Fragment>
         )
       })}
     </div>

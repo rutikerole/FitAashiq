@@ -83,6 +83,10 @@
   font-size: var(--fs-d2);
   font-weight: var(--fw-black);
 }
+/* The number and its "/hand" stay together. */
+.amount {
+  white-space: nowrap;
+}
 /* A dumbbell pair: the weight is one of the two dumbbells (perHand.ts). */
 .hand {
   font-size: var(--fs-sm);

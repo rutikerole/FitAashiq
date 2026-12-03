@@ -221,7 +221,7 @@ export function More() {
         </Card>
       </Section>
 
-      <Section title="Your data">
+      <Section title="Tumhara data">
         <Card className={styles.settings}>
           <p className={styles.text}>{SAFETY.privacy}</p>
           <p className={styles.fine}>
@@ -506,7 +506,12 @@ function ProfileCard({
   const dates = stats?.done.length
   const stale = lastBackupAt === null || now - lastBackupAt > BACKUP_STALE_MS
   return (
-    <section className={styles.profile} aria-labelledby="profile-name">
+    <section
+      className={styles.profile}
+      // Saat Janam, the top level: the card wears the earned gold (ADR-031).
+      data-top={r?.next === null || undefined}
+      aria-labelledby="profile-name"
+    >
       <div className={styles.who}>
         <span className={styles.heart}>
           <LiquidHeart

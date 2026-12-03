@@ -243,8 +243,17 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
-.month + .month {
+.months > * + * {
   border-top: 1px solid var(--line-hair);
+}
+/* A year's divider above its months (this year's months have none). */
+.yearRow {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  background: var(--bg);
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-label);
 }
 .monthHead {
   display: flex;

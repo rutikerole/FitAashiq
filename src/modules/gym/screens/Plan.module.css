@@ -85,12 +85,23 @@
 .dayHead:active {
   background: var(--surface-2);
 }
+/* Name and NEXT on the first line, the count and time under them; the maps line up. */
 .dayText {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: 2px;
   min-width: 0;
+}
+.dayMeta {
+  grid-column: 1 / -1;
+}
+.dayNext {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: start;
 }
 .dayName {
   font-family: var(--font-display);

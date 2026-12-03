@@ -29,6 +29,14 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
+.profile[data-top] {
+  border-color: var(--gold-line);
+  background: var(--card-gold);
+  box-shadow: var(--shadow-card), var(--gold-halo);
+}
+.profile[data-top] .levelName {
+  color: var(--gold-soft);
+}
 .who {
   display: flex;
   align-items: center;

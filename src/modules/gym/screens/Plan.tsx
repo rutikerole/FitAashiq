@@ -378,17 +378,18 @@ function DayCard({
               <span className="visually-hidden">, </span>
               {meta}
             </span>
+            {/* Shown beside the name (CSS grid), read after the count and time. */}
+            {next ? (
+              <span className={`${styles.next} ${styles.dayNext}`}>
+                <span className="visually-hidden">, </span>
+                Next
+              </span>
+            ) : null}
           </span>
           {/* Decorative here: the open list names every muscle the day trains. */}
           <span className={styles.dayMap} aria-hidden="true">
             <MuscleMap heat={heat} size="sm" view="both" label={`Muscles in ${name}`} />
           </span>
-          {next ? (
-            <span className={styles.next}>
-              <span className="visually-hidden">, </span>
-              Next
-            </span>
-          ) : null}
           <span className={styles.dayChevron} aria-hidden="true">
             <Icon name="next" size={18} />
           </span>

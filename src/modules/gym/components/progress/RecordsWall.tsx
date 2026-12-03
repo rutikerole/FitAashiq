@@ -140,13 +140,15 @@ export function RecordsWall({ records, units }: { records: readonly LiftRecord[]
                   <span className={styles.name}>{e.name}</span>
                 </span>
                 <span className={styles.value}>
-                  <span className={`${styles.n} num`}>{v.n}</span>
-                  {hand ? (
-                    <span className={styles.hand}>
-                      <span aria-hidden="true">/hand</span>
-                      <span className="visually-hidden"> per hand</span>
-                    </span>
-                  ) : null}{' '}
+                  <span className={styles.amount}>
+                    <span className={`${styles.n} num`}>{v.n}</span>
+                    {hand ? (
+                      <span className={styles.hand}>
+                        <span aria-hidden="true">/hand</span>
+                        <span className="visually-hidden"> per hand</span>
+                      </span>
+                    ) : null}
+                  </span>{' '}
                   <span className={styles.tag}>{v.tag}</span>
                   {v.from ? <span className={styles.from}>{v.from}</span> : null}
                 </span>
