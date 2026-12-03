@@ -445,6 +445,18 @@ Older weeks' letter keys are removed whenever this week's are written. Where `lo
 - Badges and letters judge by local time. A workout logged while travelling counts at the hour it was on the phone.
 - The ceremony auto-dismisses (like a PR's), which helps a hands-free gym and the existing e2e and screens specs. A screenshot can be retaken from the sheet's replay.
 
+**Revision (v2 polish, design critique #1 and #10).** Home stops opening on zeros and puts the Rishta first.
+
+- **Order:** today's card, the Rishta card, this week's letter, this week. The letter is a 72 px row (a 56 × 40 envelope, "Tumhari Chest ne chitthi likhi hai · Kholo").
+- **Streak pill:** at 0 it shows the best run ("Best 12 hafte", no flame). With no kept week ever, there is no pill. The label still reads "Streak: 0 weeks. Best 12."
+- **This week:** with no session, one row (dots and "Is hafte ki pehli date baaki hai"). With sessions, the count and the map, centred and at most 180 px tall.
+- **Body weight:** always on Progress. On Home only once a weight has been logged.
+- **Heart:** the fill is the share of the heart's area (the waterline per 10 % of area is measured from the heart's path), from 18 % at 0 progress to full at the next level, so a new level never looks empty. The wave on Home and in the sheet is slow (4 s); the ceremony keeps its own. Under reduced motion it is still. The line under the name reads "110 pyaar → Dating" (read out "110 pyaar to Dating").
+- **Sheet:** the weekly-goal rule is one Hinglish line; "Kaise?" opens the engine's exact words, kept-week count included.
+- **Loading:** the card's placeholder is its skeleton (heart, name, Yaadein row) at its exact height, before and after the chunk arrives.
+- **Yaadein:** each kind of badge has its own gold edge: a rosette for showing up, a plate for what was lifted, a star for records, a calendar tile for kept weeks, sun rays for the hour, a shield for the journey.
+- **Initial JS** 157,822 → 158,109 B gzip (+287 B: the week card's two states, the skeleton and the body-weight rule). Initial CSS 8,595 → 9,054 B.
+
 ## ADR-028 · Purana Tu vs Naya Tu: the workout races your past self
 
 - **Status.** Accepted (v2 "Ishq Mode", W2).

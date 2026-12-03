@@ -1,13 +1,10 @@
 import type { CSSProperties } from 'react'
+import { shownFill, SURFACE, waterline } from './heartFill.ts'
 import styles from './LiquidHeart.module.css'
 
 // One heart, drawn in a 100 × 92 box; its body runs from y = 4 to y = 88.
 const HEART =
   'M50 88C50 88 4 62 4 31C4 15 15 4 29 4C38 4 45 9 50 17C55 9 62 4 71 4C85 4 96 15 96 31C96 62 50 88 50 88Z'
-const TIP = 88
-// The wave's crest sits 6 units above its line: at full the line is above the lobes' top (4).
-const SPAN = 96
-
 /** Seconds per beat, by level: the heart beats faster as the rishta deepens. */
 const BEAT_SECONDS = [1.7, 1.5, 1.35, 1.2, 1.05, 0.92, 0.8] as const
 
@@ -23,19 +20,22 @@ export function LiquidHeart({
   size = 96,
   gold = false,
   label,
+  calm = false,
 }: {
-  /** 0..1 */
+  /** Progress to the next level, 0..1. Shown as area, never below MIN_FILL. */
   fill: number
   level: number
   size?: number
   gold?: boolean
   /** Shown in the middle (the level number). */
   label?: string
+  /** A slow, sleepy wave (Home and the sheet); the ceremony keeps its lively one. */
+  calm?: boolean
 }) {
   const k = size / 100
-  // Never quite empty: a little pool in the tip says what the heart is for.
-  const f = Math.min(1, Math.max(0.1, fill))
-  const top = (TIP - f * SPAN) * k
+  const f = shownFill(fill)
+  // Full: lift the waves clear of the lobes, so no trough shows at the top.
+  const top = (f >= 1 ? -8 : waterline(f) - SURFACE) * k
   const style = {
     width: `${String(size)}px`,
     height: `${String(92 * k)}px`,
@@ -45,7 +45,7 @@ export function LiquidHeart({
   } as CSSProperties
   return (
     <span
-      className={`${styles.heart} ${gold ? styles.gold : ''} ${f > 0.6 ? styles.full : ''}`}
+      className={`${styles.heart} ${gold ? styles.gold : ''} ${f > 0.6 ? styles.full : ''} ${calm ? styles.calm : ''}`}
       style={style}
       aria-hidden="true"
     >

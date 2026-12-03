@@ -150,9 +150,9 @@ export function Chitthi({
           </span>
         </span>
         <span className={styles.address}>
-          <span className={styles.kicker}>Chitthi aayi hai</span>
-          <span className={styles.from}>{letter.signoff}</span>
-          <span className={styles.tap}>Kholo, padho</span>
+          <span className="visually-hidden">Chitthi aayi hai. </span>
+          <span className={styles.from}>{letter.signoff} ne chitthi likhi hai</span>
+          <span className={styles.tap}>Kholo</span>
         </span>
       </button>
       <button type="button" className={styles.dismiss} aria-label="Chitthi hatao" onClick={dismiss}>

@@ -6,6 +6,12 @@ import { LiquidHeart } from './LiquidHeart.tsx'
 import { CountUp } from '../progress/CountUp.tsx'
 import styles from './RishtaSheet.module.css'
 
+/**
+ * The weekly-goal rule in one Hinglish line; "Kaise?" opens the engine's exact words (with how
+ * many weeks an earlier plan's goal judged), so every point stays explainable (ADR-027).
+ */
+const WEEK_GOAL_LINE = 'Har hafta jab vaada poora hua. Naya plan kamaaya hafta waapas nahi leta.'
+
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 const date = (t: number) =>
   new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -37,6 +43,7 @@ export function RishtaSheet({
           level={r.level}
           gold={top}
           size={104}
+          calm
           label={String(r.level)}
         />
         <div className={styles.heroText}>
@@ -85,7 +92,17 @@ export function RishtaSheet({
             <tr key={b.id} className={b.count === 0 ? styles.zero : undefined}>
               <th scope="row">
                 <span className={styles.rule}>{b.label}</span>
-                <span className={styles.how}>{b.how}</span>
+                {b.id === 'week_goal' ? (
+                  <>
+                    <span className={styles.how}>{WEEK_GOAL_LINE}</span>
+                    <details className={styles.kaise}>
+                      <summary>Kaise?</summary>
+                      <span className={styles.how}>{b.how}</span>
+                    </details>
+                  </>
+                ) : (
+                  <span className={styles.how}>{b.how}</span>
+                )}
               </th>
               <td className={`${styles.times} num`}>
                 {n(b.count)} × {b.each}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../../../../app/context.ts'
 import type { SessionRow } from '../../../../db/db.ts'
 import { Chitthi } from './Chitthi.tsx'
@@ -9,13 +9,15 @@ import { markSeen, seenLevel } from './seen.ts'
 import { useHistory } from './useHistory.ts'
 
 /**
- * Everything Rishta on Home (ADR-027), loaded as one chunk after Home itself: this week's letter,
- * the meter, its breakdown sheet, and the level-up ceremony when a new level is reached.
+ * Everything Rishta on Home (ADR-027), loaded as one chunk after Home itself: the meter, then
+ * this week's letter, the meter's breakdown sheet, and the level-up ceremony when a new level is
+ * reached.
  */
 export function RishtaHome({
   done,
   deload,
   gentle,
+  placeholder,
 }: {
   /** Finished sessions, as Home's stats already have them. */
   done: readonly SessionRow[]
@@ -23,6 +25,8 @@ export function RishtaHome({
   deload: boolean
   /** Back from being ill or injured, or a health or age mode: no "we miss you" letter. */
   gentle: boolean
+  /** Home's skeleton of the meter, until the history is read. */
+  placeholder?: ReactNode
 }) {
   const { active } = useApp()
   const history = useHistory(done)
@@ -40,6 +44,15 @@ export function RishtaHome({
 
   return (
     <>
+      <RishtaMeter
+        history={history}
+        buttonRef={meterButton}
+        placeholder={placeholder}
+        onOpen={() => {
+          setSheetUsed(true)
+          setSheetOpen(true)
+        }}
+      />
       {history ? (
         <Chitthi
           facts={history.facts}
@@ -51,14 +64,6 @@ export function RishtaHome({
           }}
         />
       ) : null}
-      <RishtaMeter
-        history={history}
-        buttonRef={meterButton}
-        onOpen={() => {
-          setSheetUsed(true)
-          setSheetOpen(true)
-        }}
-      />
       {history && sheetUsed ? (
         <RishtaSheet
           open={sheetOpen}

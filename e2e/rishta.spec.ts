@@ -17,7 +17,7 @@ test('the first workout is a Pehli Date: celebrated once, explained, remembered'
   // Before any workout: a Crush, 10 pyaar from Pehli Date, no ceremony.
   const meter = page.getByRole('button', { name: /^Rishta · level/ })
   await expect(meter).toContainText('Crush')
-  await expect(meter).toContainText('10 pyaar to Pehli Date')
+  await expect(meter).toHaveAccessibleName(/10 pyaar to Pehli Date/) // drawn as "10 pyaar → Pehli Date"
 
   await quickWorkout(page, 1)
   await page.getByRole('button', { name: 'Shukriya. Ghar chalo.' }).click()
@@ -30,7 +30,8 @@ test('the first workout is a Pehli Date: celebrated once, explained, remembered'
   await expect(ceremony).toBeHidden()
 
   await expect(meter).toContainText('Pehli Date')
-  await expect(meter).toContainText('110 pyaar to Dating')
+  await expect(meter).toHaveAccessibleName(/110 pyaar to Dating/)
+  await expect(meter).toContainText('110 pyaar →')
   await meter.click()
   await sheetSettled(page)
   const sheet = page.getByRole('dialog', { name: 'Rishta ka hisaab' })
