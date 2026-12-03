@@ -66,6 +66,13 @@
   opacity: 0.5;
   animation: slide 4.2s linear infinite reverse;
 }
+/* Everyday hearts (Home, the sheet): a slow swell, about one wave every 4 s. */
+.calm .front {
+  animation-duration: 4s;
+}
+.calm .back {
+  animation-duration: 6.5s;
+}
 /* Shade towards the tip and a soft light on the top-left lobe: the glass has depth. */
 .depth {
   position: absolute;

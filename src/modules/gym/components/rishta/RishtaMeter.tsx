@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Icon } from '../../../../ui/components/Icon.tsx'
 import { LiquidHeart } from './LiquidHeart.tsx'
 import type { History } from './useHistory.ts'
@@ -12,14 +12,18 @@ export function RishtaMeter({
   history,
   onOpen,
   buttonRef,
+  placeholder,
 }: {
   history: History | undefined
   onOpen: () => void
   buttonRef?: Ref<HTMLButtonElement>
+  /** Home's skeleton of this card, shown while the history loads (the same one as before the chunk). */
+  placeholder?: ReactNode
 }) {
   if (!history)
     return (
-      <div className={`${styles.card} ${styles.loading}`} aria-busy="true">
+      <div aria-busy="true">
+        {placeholder}
         <span className="visually-hidden">Loading your Rishta</span>
       </div>
     )
@@ -27,13 +31,10 @@ export function RishtaMeter({
   const levels = r.reachedAt.length
   const top = r.next === null
   const got = badges.filter((b) => b.unlockedAt !== null).length
-  const next = r.next
-    ? `${(r.toNext ?? 0).toLocaleString('en-IN')} pyaar to ${r.next.name}`
-    : 'Saat janam ka saath'
   return (
     <section className={`${styles.card} ${top ? styles.top : ''}`} aria-label="Rishta">
       <button ref={buttonRef} type="button" className={styles.meter} onClick={onOpen}>
-        <LiquidHeart fill={r.progress} level={r.level} gold={top} size={84} />
+        <LiquidHeart fill={r.progress} level={r.level} gold={top} size={84} calm />
         <span className={styles.text}>
           <span className={styles.kicker}>
             Rishta ·{' '}
@@ -56,7 +57,21 @@ export function RishtaMeter({
             ))}
           </span>
           <span className={styles.next}>
-            <span className="num">{next}</span>
+            {r.next ? (
+              <>
+                <span className={`${styles.pyaar} num`}>
+                  {(r.toNext ?? 0).toLocaleString('en-IN')}
+                </span>{' '}
+                pyaar{' '}
+                <span className={styles.arrow} aria-hidden="true">
+                  →
+                </span>
+                <span className="visually-hidden">to</span>{' '}
+                <span className={styles.nextName}>{r.next.name}</span>
+              </>
+            ) : (
+              'Saat janam ka saath'
+            )}
             <span className="visually-hidden">
               . {r.points.toLocaleString('en-IN')} pyaar so far. Show how it adds up.
             </span>
