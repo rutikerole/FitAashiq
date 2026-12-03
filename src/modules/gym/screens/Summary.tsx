@@ -10,6 +10,7 @@ import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { funEquivalent } from '../../../core/fun/equivalents.ts'
 import { Spoken } from '../../../ui/components/Spoken.tsx'
 import { perHand, withHand, type Said } from '../../../core/perHand.ts'
+import { GAIN_WORD, shortDate } from '../../../core/stats/duel.ts'
 import { detectPR, type PR } from '../../../core/stats/pr.ts'
 import { regionSets } from '../../../core/stats/volume.ts'
 import type { RegionId } from '../../../core/types.ts'
@@ -23,7 +24,9 @@ import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Header, Kicker, Screen } from '../../../ui/components/Layout.tsx'
 import { useToast } from '../../../ui/components/toastContext.ts'
 import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
+import { DuelButton } from '../../../ui/share/DuelButton.tsx'
 import { FunIcon } from '../../../ui/share/FunIcon.tsx'
+import { readSummaryDuel } from '../../../ui/share/summaryDuel.ts'
 import type { StorySheetProps } from '../../../ui/share/StorySheet.tsx'
 import type { StoryInput } from '../../../ui/share/story.ts'
 import { formatClock, useStats } from '../hooks.ts'
@@ -206,6 +209,9 @@ function Credits({
   const pickLine = useCopyPicker()
   const { session, sets, prs } = data
   const units = settings.units
+  // Purana Tu vs Naya Tu (ADR-035): a lift of today's that beat itself from 6+ months ago.
+  const youthNow = plan?.modes.youth === true
+  const duel = useLiveQuery(() => readSummaryDuel(session.id, youthNow), [session.id, youthNow])
 
   const duration = (session.endedAt ?? session.startedAt) - session.startedAt
   const volume = sets.reduce((sum, s) => sum + (s.kg ?? 0) * (s.reps ?? 0), 0)
@@ -549,6 +555,27 @@ function Credits({
             </Button>
           ) : null}
         </div>
+
+        {duel && hasExercise(duel.exerciseId) ? (
+          <Card className={styles.stage} style={at(timeline.cta)}>
+            <Kicker>Purana Tu vs Naya Tu</Kicker>
+            <div className={styles.actions}>
+              <p>
+                {exercise(duel.exerciseId).name}:{' '}
+                <span className={`${styles.prValue} num`}>+{duel.duel.gain}%</span>{' '}
+                {GAIN_WORD[duel.duel.metric]} than {shortDate(duel.duel.then.at)} wala tu
+              </p>
+              <DuelButton
+                exerciseId={duel.exerciseId}
+                duel={duel.duel}
+                units={units}
+                variant="gold"
+              >
+                Duel card banao
+              </DuelButton>
+            </div>
+          </Card>
+        ) : null}
 
         <Card>
           <Kicker>Exercises</Kicker>
