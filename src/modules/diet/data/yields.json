@@ -1,0 +1,142 @@
+{
+  "rice": {
+    "raw": "sr:169756",
+    "cooked": "sr:169757",
+    "waterRaw": 11.62,
+    "waterCooked": 68.44,
+    "factor": 2.800380228136882
+  },
+  "brownRice": {
+    "raw": "sr:169703",
+    "cooked": "sr:169704",
+    "waterRaw": 11.8,
+    "waterCooked": 70.27,
+    "factor": 2.9667003027245205
+  },
+  "chickpea": {
+    "raw": "sr:173756",
+    "cooked": "sr:173757",
+    "waterRaw": 7.68,
+    "waterCooked": 60.21,
+    "factor": 2.3201809499874337
+  },
+  "rajma": {
+    "raw": "sr:173744",
+    "cooked": "sr:175194",
+    "waterRaw": 11.75,
+    "waterCooked": 66.94,
+    "factor": 2.669388989715668
+  },
+  "moong": {
+    "raw": "sr:174256",
+    "cooked": "sr:174257",
+    "waterRaw": 9.05,
+    "waterCooked": 72.66,
+    "factor": 3.3266276517922453
+  },
+  "lentil": {
+    "raw": "sr:172420",
+    "cooked": "sr:172421",
+    "waterRaw": 8.26,
+    "waterCooked": 69.64,
+    "factor": 3.0217391304347827
+  },
+  "urad": {
+    "raw": "sr:174259",
+    "cooked": "sr:172427",
+    "waterRaw": 10.8,
+    "waterCooked": 72.51,
+    "factor": 3.2448162968352134
+  },
+  "lobia": {
+    "raw": "sr:173758",
+    "cooked": "sr:173759",
+    "waterRaw": 11.95,
+    "waterCooked": 70.04,
+    "factor": 2.9389185580774373
+  },
+  "moth": {
+    "raw": "sr:172425",
+    "cooked": "sr:172426",
+    "waterRaw": 9.68,
+    "waterCooked": 69.23,
+    "factor": 2.9353266168345793
+  },
+  "soy": {
+    "raw": "sr:174270",
+    "cooked": "sr:174271",
+    "waterRaw": 8.54,
+    "waterCooked": 62.55,
+    "factor": 2.4421895861148197
+  },
+  "pasta": {
+    "raw": "sr:168927",
+    "cooked": "sr:168928",
+    "waterRaw": 9.9,
+    "waterCooked": 62.13,
+    "factor": 2.3791919725376287
+  },
+  "oats": {
+    "raw": "sr:173904",
+    "cooked": "sr:173905",
+    "waterRaw": 10.84,
+    "waterCooked": 83.61,
+    "factor": 5.439902379499695
+  },
+  "daliya": {
+    "raw": "sr:170688",
+    "cooked": "sr:170287",
+    "waterRaw": 9,
+    "waterCooked": 77.76,
+    "factor": 4.091726618705037
+  },
+  "millet": {
+    "raw": "sr:169702",
+    "cooked": "sr:168871",
+    "waterRaw": 8.67,
+    "waterCooked": 71.41,
+    "factor": 3.1944735921650924
+  },
+  "potato": {
+    "raw": "sr:170026",
+    "cooked": "sr:170438",
+    "waterRaw": 79.25,
+    "waterCooked": 76.98,
+    "factor": 0.9013900955690706
+  },
+  "chickenBreast": {
+    "raw": "sr:171077",
+    "cooked": "sr:171140",
+    "waterRaw": 73.9,
+    "waterCooked": 65.32,
+    "factor": 0.7525951557093422
+  },
+  "chicken": {
+    "raw": "sr:171052",
+    "cooked": "sr:171451",
+    "waterRaw": 75.46,
+    "waterCooked": 66.81,
+    "factor": 0.7393793311238327
+  },
+  "mutton": {
+    "raw": "sr:175303",
+    "cooked": "sr:175304",
+    "waterRaw": 75.84,
+    "waterCooked": 68.21,
+    "factor": 0.7599874174268635
+  },
+  "egg": {
+    "raw": "sr:171287",
+    "cooked": "sr:173424",
+    "waterRaw": 76.15,
+    "waterCooked": 74.62,
+    "factor": 0.9397163120567376
+  },
+  "roti": {
+    "raw": "cofid:11-895",
+    "cooked": "cofid:11-459",
+    "waterRaw": 11.2,
+    "waterCooked": 45.8,
+    "factor": 1.6383763837638374
+  }
+}

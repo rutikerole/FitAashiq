@@ -67,9 +67,35 @@ export function noticesText(): string {
 
 export const OUT = join(root, 'public', 'licenses')
 
+/**
+ * Attribution for Khana's food data (ADR-032), word for word from R1 §6.6. USDA FoodData Central is
+ * CC0 (attribution requested, not required); UK CoFID is under the Open Government Licence v3.0,
+ * which requires this statement. Shipped as public/licenses/food-data-notices.txt.
+ */
+export const FOOD_DATA_NOTICES = `Food data in FitAashiq
+
+Ingredient nutrient values
+U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human
+Nutrition Research Center. FoodData Central: SR Legacy (April 2018), Foundation
+Foods (October 2026) and FNDDS 2021-2023 (October 2024). https://fdc.nal.usda.gov/
+Public domain, published under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/).
+USDA does not endorse FitAashiq.
+
+Contains public sector information licensed under the Open Government Licence v3.0
+(https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+Source: McCance and Widdowson's The Composition of Foods Integrated Dataset 2021,
+Public Health England.
+
+Dishes, recipes, cooked yields and portion sizes
+FitAashiq's own estimates, calculated from the ingredient values above.
+All values are approximate.
+`
+
 if (process.argv[1]?.endsWith('notices.ts')) {
   mkdirSync(OUT, { recursive: true })
   writeFileSync(join(OUT, 'third-party-notices.txt'), noticesText())
+  writeFileSync(join(OUT, 'food-data-notices.txt'), FOOD_DATA_NOTICES)
   for (const f of FONTS) copyFileSync(join(root, 'src', 'ui', 'fonts', f), join(OUT, f))
   console.log(`wrote ${OUT}`)
 }

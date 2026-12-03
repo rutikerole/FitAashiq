@@ -1,0 +1,2449 @@
+[
+  {
+    "id": "atta",
+    "name": "Atta (gehun ka aata)",
+    "aliases": ["aata", "atta", "whole wheat flour", "chakki atta", "gehun atta", "gehu ka atta"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 332, "protein": 10.3, "carbs": 73, "fat": 1.9, "fibre": 7.9 },
+    "portions": [
+      { "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:11-895"]
+  },
+  {
+    "id": "maida",
+    "name": "Maida (refined flour)",
+    "aliases": ["maida", "meda", "all purpose flour", "refined flour", "white flour", "mayda"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 364, "protein": 10.3, "carbs": 73.6, "fat": 1, "fibre": 2.7 },
+    "portions": [
+      { "unit": "katori", "grams": 106, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169761"]
+  },
+  {
+    "id": "chawal",
+    "name": "Chawal, kaccha (white rice, raw)",
+    "aliases": ["rice raw", "chawal", "chaval", "kacha chawal", "basmati", "sona masoori", "arisi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 365, "protein": 7.1, "carbs": 78.7, "fat": 0.7, "fibre": 1.3 },
+    "portions": [
+      { "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" },
+      { "unit": "handful", "grams": 40, "label": "1 mutthi (≈40 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169756"]
+  },
+  {
+    "id": "brown-rice",
+    "name": "Brown rice, kaccha",
+    "aliases": ["brown chawal", "brown rice", "bhura chawal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 367, "protein": 7.5, "carbs": 72.7, "fat": 3.2, "fibre": 3.6 },
+    "portions": [{ "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169703"]
+  },
+  {
+    "id": "poha",
+    "name": "Poha (chivda, flattened rice)",
+    "aliases": [
+      "poha",
+      "pohe",
+      "chivda",
+      "chiwda",
+      "aval",
+      "avalakki",
+      "chura",
+      "flattened rice",
+      "beaten rice"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 374, "protein": 7.5, "carbs": 79.1, "fat": 1, "fibre": 1.8 },
+    "portions": [{ "unit": "katori", "grams": 84, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:169758"]
+  },
+  {
+    "id": "murmura",
+    "name": "Murmura (puffed rice)",
+    "aliases": [
+      "murmura",
+      "mamra",
+      "kurmura",
+      "puffed rice",
+      "pori",
+      "muri",
+      "churmuri",
+      "mandakki"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 365, "protein": 7.1, "carbs": 78.7, "fat": 0.7, "fibre": 1.3 },
+    "portions": [{ "unit": "katori", "grams": 14, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:169756"]
+  },
+  {
+    "id": "suji",
+    "name": "Suji / rava (semolina)",
+    "aliases": ["suji", "sooji", "rava", "rawa", "semolina", "bombay rava"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 360, "protein": 12.7, "carbs": 68.9, "fat": 1.1, "fibre": 3.9 },
+    "portions": [
+      { "unit": "katori", "grams": 140, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 11, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:168933"]
+  },
+  {
+    "id": "besan",
+    "name": "Besan (chana flour)",
+    "aliases": ["besan", "gram flour", "chickpea flour", "chana atta", "kadalai maavu", "beshan"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 387, "protein": 22.4, "carbs": 47, "fat": 6.7, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 78, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 6, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:174288"]
+  },
+  {
+    "id": "rice-flour",
+    "name": "Chawal ka aata (rice flour)",
+    "aliases": ["rice flour", "chawal atta", "arisi maavu", "akki hittu"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 366, "protein": 6, "carbs": 77.7, "fat": 1.4, "fibre": 2.4 },
+    "portions": [
+      { "unit": "katori", "grams": 134, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 10, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169714"]
+  },
+  {
+    "id": "makki-atta",
+    "name": "Makki ka aata (maize flour)",
+    "aliases": ["makki atta", "makai ka atta", "maize flour", "cornmeal", "makka atta"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 362, "protein": 8.1, "carbs": 69.6, "fat": 3.6, "fibre": 7.3 },
+    "portions": [{ "unit": "katori", "grams": 103, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169697"]
+  },
+  {
+    "id": "bajra",
+    "name": "Bajra (pearl millet)",
+    "aliases": ["bajra", "bajri", "kambu", "sajje", "pearl millet", "millet"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
+    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169702"]
+  },
+  {
+    "id": "ragi",
+    "name": "Ragi / nachni (finger millet)",
+    "aliases": ["ragi", "nachni", "nachani", "mandua", "kezhvaragu", "finger millet"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
+    "portions": [{ "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:169702"]
+  },
+  {
+    "id": "jowar",
+    "name": "Jowar atta (sorghum flour)",
+    "aliases": ["jowar", "jwari", "jola", "cholam", "sorghum"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 359, "protein": 8.4, "carbs": 70, "fat": 3.3, "fibre": 6.6 },
+    "portions": [{ "unit": "katori", "grams": 102, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168943"]
+  },
+  {
+    "id": "kuttu",
+    "name": "Kuttu ka aata (buckwheat flour)",
+    "aliases": ["kuttu", "kuttu atta", "kootu", "buckwheat", "phapar"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 335, "protein": 12.6, "carbs": 60.6, "fat": 3.1, "fibre": 10 },
+    "portions": [{ "unit": "katori", "grams": 101, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170687"]
+  },
+  {
+    "id": "rajgira",
+    "name": "Rajgira / ramdana (amaranth)",
+    "aliases": ["rajgira", "ramdana", "chaulai dana", "amaranth", "rajgeera"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 371, "protein": 13.6, "carbs": 58.6, "fat": 7, "fibre": 6.7 },
+    "portions": [{ "unit": "katori", "grams": 163, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170682"]
+  },
+  {
+    "id": "samak",
+    "name": "Samak chawal (barnyard millet)",
+    "aliases": ["samak", "sama ke chawal", "vrat ke chawal", "moraiyo", "bhagar", "sanwa"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
+    "portions": [{ "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:169702"]
+  },
+  {
+    "id": "sabudana",
+    "name": "Sabudana (sago pearls)",
+    "aliases": ["sabudana", "sago", "saboodana", "javvarisi", "tapioca pearls", "sabudaana"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 358, "protein": 0.2, "carbs": 87.8, "fat": 0, "fibre": 0.9 },
+    "portions": [{ "unit": "katori", "grams": 128, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169717"]
+  },
+  {
+    "id": "oats",
+    "name": "Oats (jai)",
+    "aliases": ["oats", "jai", "rolled oats", "oatmeal", "otas"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 379, "protein": 13.2, "carbs": 57.6, "fat": 6.5, "fibre": 10.1 },
+    "portions": [
+      { "unit": "katori", "grams": 69, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 5, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:173904"]
+  },
+  {
+    "id": "daliya",
+    "name": "Daliya (broken wheat)",
+    "aliases": ["daliya", "dalia", "lapsi", "broken wheat", "godhuma rava", "bulgur"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 342, "protein": 12.3, "carbs": 63.4, "fat": 1.3, "fibre": 12.5 },
+    "portions": [{ "unit": "katori", "grams": 118, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170688"]
+  },
+  {
+    "id": "sevai",
+    "name": "Sevai / vermicelli",
+    "aliases": ["sevai", "seviyan", "semiya", "vermicelli", "sewai", "pasta"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 371, "protein": 13, "carbs": 71.5, "fat": 1.5, "fibre": 3.2 },
+    "portions": [{ "unit": "katori", "grams": 70, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168927"]
+  },
+  {
+    "id": "bread",
+    "name": "Bread / pav (white)",
+    "aliases": ["bread", "double roti", "pav", "pao", "bun", "white bread", "bred"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 266, "protein": 8.9, "carbs": 46.7, "fat": 3.3, "fibre": 2.7 },
+    "portions": [
+      { "unit": "slice", "grams": 25, "label": "1 slice" },
+      { "unit": "piece", "grams": 40, "label": "1 pav" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:174924"]
+  },
+  {
+    "id": "brown-bread",
+    "name": "Brown bread (atta bread)",
+    "aliases": ["brown bread", "wheat bread", "atta bread", "whole wheat bread"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 252, "protein": 12.5, "carbs": 36.7, "fat": 3.5, "fibre": 6 },
+    "portions": [{ "unit": "slice", "grams": 32, "label": "1 slice" }],
+    "source": "usda",
+    "refs": ["fdc:172688"]
+  },
+  {
+    "id": "instant-noodles",
+    "name": "Instant noodles (dry)",
+    "aliases": ["maggi", "noodles", "instant noodles", "ramen", "nudels", "maggie"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 440, "protein": 10.2, "carbs": 57.4, "fat": 17.6, "fibre": 2.9 },
+    "portions": [{ "unit": "piece", "grams": 70, "label": "1 packet (≈70 g)" }],
+    "source": "usda",
+    "refs": ["fdc:171177"]
+  },
+  {
+    "id": "cornflakes",
+    "name": "Makai ke flakes (corn flakes)",
+    "aliases": ["cornflakes", "corn flakes", "cornflex"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 370, "protein": 7.1, "carbs": 75.6, "fat": 1.8, "fibre": 3.9 },
+    "portions": [{ "unit": "katori", "grams": 24, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:168929"]
+  },
+  {
+    "id": "biscuit-marie",
+    "name": "Marie biscuit",
+    "aliases": ["marie", "marie biscuit", "biskut", "biscuit", "chai biscuit"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 406, "protein": 7.1, "carbs": 67, "fat": 10.6, "fibre": 3.5 },
+    "portions": [{ "unit": "piece", "grams": 7, "label": "1 biscuit (≈7 g)" }],
+    "source": "usda",
+    "refs": ["fdc:171867"]
+  },
+  {
+    "id": "popcorn",
+    "name": "Popcorn (bina makhan)",
+    "aliases": ["popcorn", "makai ke phool", "pop corn"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 387, "protein": 12.9, "carbs": 63.3, "fat": 4.5, "fibre": 14.5 },
+    "portions": [{ "unit": "katori", "grams": 7, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:167959"]
+  },
+  {
+    "id": "toor-dal",
+    "name": "Toor / arhar dal, kacchi",
+    "aliases": [
+      "toor dal",
+      "arhar dal",
+      "tuvar dal",
+      "tur dal",
+      "toovar",
+      "pappu",
+      "paruppu",
+      "togari bele",
+      "red gram dal"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 324, "protein": 21.8, "carbs": 58.6, "fat": 1.9, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:13-104", "fdc:174284"]
+  },
+  {
+    "id": "moong-dal",
+    "name": "Moong dal (dhuli), kacchi",
+    "aliases": [
+      "moong dal",
+      "mung dal",
+      "mong dal",
+      "pesarapappu",
+      "yellow moong",
+      "payaru",
+      "hesaru bele"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 291, "protein": 26.8, "carbs": 46.3, "fat": 1.1, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:13-098", "fdc:174284"]
+  },
+  {
+    "id": "moong-whole",
+    "name": "Sabut moong (green gram)",
+    "aliases": [
+      "sabut moong",
+      "hari moong",
+      "green moong",
+      "whole moong",
+      "mung beans",
+      "green gram",
+      "pacha payaru"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 347, "protein": 23.9, "carbs": 46.3, "fat": 1.2, "fibre": 16.3 },
+    "portions": [{ "unit": "katori", "grams": 175, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:174256"]
+  },
+  {
+    "id": "moong-sprouts",
+    "name": "Moong sprouts (ankurit moong)",
+    "aliases": [
+      "sprouts",
+      "moong sprouts",
+      "ankurit moong",
+      "sprouted moong",
+      "mung sprouts",
+      "spouts"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 30, "protein": 3, "carbs": 4.1, "fat": 0.2, "fibre": 1.8 },
+    "portions": [
+      { "unit": "katori", "grams": 88, "label": "1 katori (200 ml)" },
+      { "unit": "handful", "grams": 40, "label": "1 mutthi (≈40 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169957"]
+  },
+  {
+    "id": "masoor-dal",
+    "name": "Masoor dal (lal), kacchi",
+    "aliases": ["masoor dal", "masur dal", "lal dal", "red lentils", "musur dal", "mysore dal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 358, "protein": 23.9, "carbs": 52.3, "fat": 2.2, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 162, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:174284"]
+  },
+  {
+    "id": "masoor-whole",
+    "name": "Sabut masoor (whole lentils)",
+    "aliases": ["sabut masoor", "kali masoor", "whole masoor", "brown lentils"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 352, "protein": 24.6, "carbs": 52.7, "fat": 1.1, "fibre": 10.7 },
+    "portions": [{ "unit": "katori", "grams": 162, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:172420"]
+  },
+  {
+    "id": "urad-dal",
+    "name": "Urad dal (dhuli), kacchi",
+    "aliases": [
+      "urad dal",
+      "udad dal",
+      "urid dal",
+      "white urad",
+      "minapappu",
+      "ulundu",
+      "uddina bele"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 298, "protein": 27.2, "carbs": 44, "fat": 1.4, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:13-060", "fdc:174284"]
+  },
+  {
+    "id": "urad-whole",
+    "name": "Sabut urad (kali dal)",
+    "aliases": ["sabut urad", "kali dal", "maa ki dal", "whole urad", "black gram", "ma di dal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 341, "protein": 25.2, "carbs": 40.7, "fat": 1.6, "fibre": 18.3 },
+    "portions": [{ "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:174259"]
+  },
+  {
+    "id": "chana-dal",
+    "name": "Chana dal, kacchi",
+    "aliases": [
+      "chana dal",
+      "chane ki dal",
+      "bengal gram dal",
+      "kadalai paruppu",
+      "senagapappu",
+      "channa dal"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 325, "protein": 22.7, "carbs": 49.6, "fat": 5.4, "fibre": 10.8 },
+    "portions": [
+      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:13-076", "fdc:174284"]
+  },
+  {
+    "id": "kabuli-chana",
+    "name": "Kabuli chana (chole), kaccha",
+    "aliases": [
+      "kabuli chana",
+      "chole",
+      "chhole",
+      "chickpeas",
+      "safed chana",
+      "garbanzo",
+      "channa"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 378, "protein": 20.5, "carbs": 50.8, "fat": 6, "fibre": 12.2 },
+    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:173756"]
+  },
+  {
+    "id": "kala-chana",
+    "name": "Kala chana, kaccha",
+    "aliases": [
+      "kala chana",
+      "kale chane",
+      "black chana",
+      "desi chana",
+      "brown chickpeas",
+      "kadala"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 378, "protein": 20.5, "carbs": 50.8, "fat": 6, "fibre": 12.2 },
+    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "source": "proxy",
+    "refs": ["fdc:173756"]
+  },
+  {
+    "id": "rajma",
+    "name": "Rajma, kaccha",
+    "aliases": ["rajma", "rajmah", "razma", "kidney beans", "red beans", "rajma beans"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 337, "protein": 22.5, "carbs": 46.1, "fat": 1.1, "fibre": 15.2 },
+    "portions": [{ "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:173744"]
+  },
+  {
+    "id": "lobia",
+    "name": "Lobia / chawli (black-eyed beans)",
+    "aliases": ["lobia", "lobhia", "chawli", "rongi", "karamani", "black eyed peas", "alsande"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 336, "protein": 23.5, "carbs": 49.4, "fat": 1.3, "fibre": 10.6 },
+    "portions": [{ "unit": "katori", "grams": 141, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:173758"]
+  },
+  {
+    "id": "moth",
+    "name": "Moth / matki",
+    "aliases": ["moth", "matki", "math", "moth beans", "mat beans", "matki usal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 343, "protein": 22.9, "carbs": 50.9, "fat": 1.6, "fibre": 10.6 },
+    "portions": [{ "unit": "katori", "grams": 166, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:172425", "fdc:173758"]
+  },
+  {
+    "id": "soybean",
+    "name": "Soyabean, kaccha",
+    "aliases": ["soyabean", "soybean", "soya bean", "bhat"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 446, "protein": 36.5, "carbs": 20.9, "fat": 19.9, "fibre": 9.3 },
+    "portions": [{ "unit": "katori", "grams": 157, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:174270"]
+  },
+  {
+    "id": "soya-chunks",
+    "name": "Soya chunks / badi (sukhi)",
+    "aliases": [
+      "soya chunks",
+      "soya badi",
+      "soya nuggets",
+      "soy chunks",
+      "soya bari",
+      "soya granules"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 366, "protein": 51.1, "carbs": 15.4, "fat": 3.3, "fibre": 17.5 },
+    "portions": [
+      { "unit": "katori", "grams": 40, "label": "1 katori (200 ml)" },
+      { "unit": "handful", "grams": 25, "label": "1 mutthi (≈25 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:2707451"]
+  },
+  {
+    "id": "tofu",
+    "name": "Tofu (soya paneer)",
+    "aliases": ["tofu", "soya paneer", "soy paneer", "bean curd"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 144, "protein": 17.3, "carbs": 0.5, "fat": 8.7, "fibre": 2.3 },
+    "portions": [
+      { "unit": "g", "grams": 100, "label": "100 g" },
+      { "unit": "katori", "grams": 120, "label": "1 katori (200 ml)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:172475"]
+  },
+  {
+    "id": "peanuts",
+    "name": "Moongphali (peanuts)",
+    "aliases": [
+      "moongphali",
+      "mungfali",
+      "shengdana",
+      "groundnut",
+      "peanuts",
+      "kadalai",
+      "singdana",
+      "nilakadalai"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 567, "protein": 25.8, "carbs": 7.6, "fat": 49.2, "fibre": 8.5 },
+    "portions": [
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" },
+      { "unit": "katori", "grams": 123, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 9, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:172430"]
+  },
+  {
+    "id": "peanut-butter",
+    "name": "Peanut butter",
+    "aliases": ["peanut butter", "pb", "peanut butte"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 598, "protein": 22.2, "carbs": 17.3, "fat": 51.4, "fibre": 5 },
+    "portions": [
+      { "unit": "tbsp", "grams": 16, "label": "1 tbsp (bada chammach)" },
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:172470"]
+  },
+  {
+    "id": "milk-whole",
+    "name": "Doodh (cow, full)",
+    "aliases": ["doodh", "dudh", "milk", "cow milk", "gaay ka doodh", "paal", "haalu"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 61, "protein": 3.2, "carbs": 4.8, "fat": 3.3, "fibre": 0 },
+    "portions": [
+      { "unit": "glass", "grams": 258, "label": "1 glass (250 ml)" },
+      { "unit": "cup", "grams": 155, "label": "1 cup (150 ml)" },
+      { "unit": "tbsp", "grams": 15, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:172217"]
+  },
+  {
+    "id": "milk-skim",
+    "name": "Skimmed doodh",
+    "aliases": ["skimmed milk", "skim milk", "fat free milk"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 35, "protein": 3.4, "carbs": 4.9, "fat": 0.2, "fibre": 0 },
+    "portions": [{ "unit": "glass", "grams": 259, "label": "1 glass (250 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:173432"]
+  },
+  {
+    "id": "milk-buffalo",
+    "name": "Bhains ka doodh (buffalo milk)",
+    "aliases": ["buffalo milk", "bhains ka doodh", "bhais doodh", "full cream milk"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 97, "protein": 3.8, "carbs": 5.2, "fat": 6.9, "fibre": 0 },
+    "portions": [{ "unit": "glass", "grams": 258, "label": "1 glass (250 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:171280"]
+  },
+  {
+    "id": "milk-powder",
+    "name": "Milk powder (skimmed)",
+    "aliases": ["milk powder", "doodh powder", "skimmed milk powder", "smp"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 362, "protein": 36.2, "carbs": 52, "fat": 0.8, "fibre": 0 },
+    "portions": [{ "unit": "tbsp", "grams": 5, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170877"]
+  },
+  {
+    "id": "dahi",
+    "name": "Dahi (full-fat curd)",
+    "aliases": ["dahi", "curd", "yogurt", "yoghurt", "doi", "thayir", "mosaru", "perugu", "dahee"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 61, "protein": 3.5, "carbs": 4.7, "fat": 3.3, "fibre": 0 },
+    "portions": [
+      { "unit": "katori", "grams": 207, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 16, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171284"]
+  },
+  {
+    "id": "dahi-lowfat",
+    "name": "Dahi (toned / low-fat)",
+    "aliases": ["low fat dahi", "toned dahi", "low fat curd", "low fat yogurt"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 63, "protein": 5.3, "carbs": 7, "fat": 1.6, "fibre": 0 },
+    "portions": [{ "unit": "katori", "grams": 206, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170886"]
+  },
+  {
+    "id": "greek-yogurt",
+    "name": "Hung curd / Greek yogurt",
+    "aliases": ["greek yogurt", "hung curd", "chakka", "greek dahi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 61, "protein": 10.3, "carbs": 3.6, "fat": 0.4, "fibre": 0 },
+    "portions": [{ "unit": "katori", "grams": 210, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:330137"]
+  },
+  {
+    "id": "paneer",
+    "name": "Paneer",
+    "aliases": ["paneer", "panner", "panir", "cottage cheese", "chhena", "paner", "paneeer"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 328, "protein": 26, "carbs": 0.9, "fat": 24.5, "fibre": 0 },
+    "portions": [
+      { "unit": "g", "grams": 100, "label": "100 g" },
+      { "unit": "piece", "grams": 25, "label": "1 tukda (≈25 g)" },
+      { "unit": "katori", "grams": 120, "label": "1 katori cubes (200 ml)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:12-495"]
+  },
+  {
+    "id": "ghee",
+    "name": "Ghee",
+    "aliases": ["ghee", "ghi", "desi ghee", "clarified butter", "neyyi", "tuppa"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 878, "protein": 0.1, "carbs": 0, "fat": 97.6, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (≈4.5 g)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (≈14 g)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:17-640"]
+  },
+  {
+    "id": "butter",
+    "name": "Makhan (butter)",
+    "aliases": ["butter", "makhan", "makkhan", "white butter", "vennai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 717, "protein": 0.9, "carbs": 0.1, "fat": 81.1, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:173410"]
+  },
+  {
+    "id": "cream",
+    "name": "Malai / cream",
+    "aliases": ["malai", "cream", "fresh cream", "balai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain", "vrat"],
+    "per100": { "kcal": 195, "protein": 3, "carbs": 3.7, "fat": 19.1, "fibre": 0 },
+    "portions": [{ "unit": "tbsp", "grams": 15, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170857"]
+  },
+  {
+    "id": "cheese",
+    "name": "Cheese (slice / processed)",
+    "aliases": ["cheese", "cheese slice", "processed cheese", "chees"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain"],
+    "per100": { "kcal": 371, "protein": 18.1, "carbs": 3.7, "fat": 31.8, "fibre": 0 },
+    "portions": [{ "unit": "slice", "grams": 20, "label": "1 slice (≈20 g)" }],
+    "source": "usda",
+    "refs": ["fdc:171290"]
+  },
+  {
+    "id": "condensed-milk",
+    "name": "Condensed milk (meetha)",
+    "aliases": ["condensed milk", "sweetened condensed milk", "mithai doodh"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain"],
+    "per100": { "kcal": 321, "protein": 7.9, "carbs": 54.4, "fat": 8.7, "fibre": 0 },
+    "portions": [{ "unit": "tbsp", "grams": 19, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:171275"]
+  },
+  {
+    "id": "whey-powder",
+    "name": "Whey protein powder",
+    "aliases": ["whey", "whey protein", "protein powder", "protien", "wey", "protein shake"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain"],
+    "per100": { "kcal": 352, "protein": 78.1, "carbs": 3.2, "fat": 1.6, "fibre": 3.1 },
+    "portions": [{ "unit": "scoop", "grams": 30, "label": "1 scoop (≈30 g)" }],
+    "source": "proxy",
+    "refs": ["fdc:173180"]
+  },
+  {
+    "id": "egg",
+    "name": "Anda (whole egg)",
+    "aliases": ["anda", "ande", "egg", "eggs", "anday", "mutta", "motte", "dim", "egg raw"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["egg", "nonveg"],
+    "per100": { "kcal": 148, "protein": 12.4, "carbs": 1, "fat": 10, "fibre": 0 },
+    "portions": [{ "unit": "piece", "grams": 50, "label": "1 anda (≈50 g)" }],
+    "source": "usda",
+    "refs": ["fdc:748967"]
+  },
+  {
+    "id": "egg-white",
+    "name": "Ande ki safedi (egg white)",
+    "aliases": ["egg white", "anda safedi", "safed anda", "egg whites", "white of egg"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["egg", "nonveg"],
+    "per100": { "kcal": 55, "protein": 10.7, "carbs": 2.4, "fat": 0, "fibre": 0 },
+    "portions": [{ "unit": "piece", "grams": 33, "label": "1 ande ki safedi (≈33 g)" }],
+    "source": "usda",
+    "refs": ["fdc:747997"]
+  },
+  {
+    "id": "egg-yolk",
+    "name": "Ande ki zardi (yolk)",
+    "aliases": ["egg yolk", "zardi", "peela", "yolk"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["egg", "nonveg"],
+    "per100": { "kcal": 334, "protein": 16.2, "carbs": 1, "fat": 28.8, "fibre": 0 },
+    "portions": [{ "unit": "piece", "grams": 17, "label": "1 zardi (≈17 g)" }],
+    "source": "usda",
+    "refs": ["fdc:748236"]
+  },
+  {
+    "id": "chicken-breast",
+    "name": "Chicken breast, kaccha (boneless)",
+    "aliases": [
+      "chicken breast",
+      "breast",
+      "boneless chicken",
+      "murgh breast",
+      "chiken breast",
+      "chicken brest"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 120, "protein": 22.5, "carbs": 0, "fat": 2.6, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kaccha" }],
+    "source": "usda",
+    "refs": ["fdc:171077"]
+  },
+  {
+    "id": "chicken",
+    "name": "Chicken (curry cut, bina skin), kaccha",
+    "aliases": ["chicken", "murgh", "murga", "kozhi", "koli", "chiken", "chikan"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 119, "protein": 21.4, "carbs": 0, "fat": 3.1, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kaccha (bina haddi)" }],
+    "source": "usda",
+    "refs": ["fdc:171052"]
+  },
+  {
+    "id": "mutton",
+    "name": "Mutton (bakra), kaccha",
+    "aliases": ["mutton", "gosht", "bakra", "goat meat", "lamb", "mattan", "meat"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 109, "protein": 20.6, "carbs": 0, "fat": 2.3, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kaccha (bina haddi)" }],
+    "source": "usda",
+    "refs": ["fdc:175303"]
+  },
+  {
+    "id": "fish-rohu",
+    "name": "Machli: rohu / katla (carp)",
+    "aliases": ["rohu", "katla", "machli", "machhi", "fish", "mach", "meen", "carp"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 127, "protein": 17.8, "carbs": 0, "fat": 5.6, "fibre": 0 },
+    "portions": [
+      { "unit": "piece", "grams": 75, "label": "1 tukda (≈75 g)" },
+      { "unit": "g", "grams": 100, "label": "100 g" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171952"]
+  },
+  {
+    "id": "fish-pomfret",
+    "name": "Pomfret (paplet)",
+    "aliases": ["pomfret", "paplet", "vavval", "avoli", "pomphret"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 164, "protein": 18.5, "carbs": 0, "fat": 9.5, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "source": "proxy",
+    "refs": ["fdc:173682"]
+  },
+  {
+    "id": "fish-surmai",
+    "name": "Surmai (king fish)",
+    "aliases": ["surmai", "king fish", "kingfish", "seer fish", "vanjaram", "neymeen"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 105, "protein": 20.3, "carbs": 0, "fat": 2, "fibre": 0 },
+    "portions": [{ "unit": "piece", "grams": 80, "label": "1 slice (≈80 g)" }],
+    "source": "usda",
+    "refs": ["fdc:175122"]
+  },
+  {
+    "id": "fish-bangda",
+    "name": "Bangda (mackerel)",
+    "aliases": ["bangda", "bangude", "ayala", "mackerel", "aiyla"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 158, "protein": 20.1, "carbs": 0, "fat": 7.9, "fibre": 0 },
+    "portions": [{ "unit": "piece", "grams": 90, "label": "1 machli (≈90 g khaane layak)" }],
+    "source": "usda",
+    "refs": ["fdc:173672"]
+  },
+  {
+    "id": "fish-basa",
+    "name": "Basa (catfish fillet)",
+    "aliases": ["basa", "pangasius", "catfish", "basa fish"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 119, "protein": 15.2, "carbs": 0, "fat": 5.9, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "source": "proxy",
+    "refs": ["fdc:175165"]
+  },
+  {
+    "id": "fish-tilapia",
+    "name": "Tilapia",
+    "aliases": ["tilapia", "jilebi fish", "tilapiya"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 96, "protein": 20.1, "carbs": 0, "fat": 1.7, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "source": "usda",
+    "refs": ["fdc:175176"]
+  },
+  {
+    "id": "prawns",
+    "name": "Jhinga (prawns)",
+    "aliases": ["prawns", "prawn", "jhinga", "chingri", "kolambi", "eral", "shrimp"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 85, "protein": 20.1, "carbs": 0, "fat": 0.5, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "source": "usda",
+    "refs": ["fdc:175179"]
+  },
+  {
+    "id": "tuna",
+    "name": "Tuna (tin, paani mein)",
+    "aliases": ["tuna", "canned tuna", "tuna tin"],
+    "kind": "ingredient",
+    "state": "cooked",
+    "tags": ["nonveg"],
+    "per100": { "kcal": 116, "protein": 25.5, "carbs": 0, "fat": 0.8, "fibre": 0 },
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "source": "usda",
+    "refs": ["fdc:171986"]
+  },
+  {
+    "id": "onion",
+    "name": "Pyaaz (onion)",
+    "aliases": ["pyaz", "pyaaz", "kanda", "onion", "vengayam", "ulli", "piyaz"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 40, "protein": 1.1, "carbs": 7.6, "fat": 0.1, "fibre": 1.7 },
+    "portions": [{ "unit": "piece", "grams": 110, "label": "1 pyaaz (medium)" }],
+    "source": "usda",
+    "refs": ["fdc:170000"]
+  },
+  {
+    "id": "tomato",
+    "name": "Tamatar (tomato)",
+    "aliases": ["tamatar", "tomato", "tameta", "thakkali", "tamater"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 18, "protein": 0.9, "carbs": 2.7, "fat": 0.2, "fibre": 1.2 },
+    "portions": [{ "unit": "piece", "grams": 123, "label": "1 tamatar (medium)" }],
+    "source": "usda",
+    "refs": ["fdc:170457"]
+  },
+  {
+    "id": "potato",
+    "name": "Aloo (potato)",
+    "aliases": ["aloo", "alu", "batata", "potato", "urulai", "aaloo", "potatoes"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 77, "protein": 2.1, "carbs": 15.4, "fat": 0.1, "fibre": 2.1 },
+    "portions": [{ "unit": "piece", "grams": 150, "label": "1 aloo (medium)" }],
+    "source": "usda",
+    "refs": ["fdc:170026"]
+  },
+  {
+    "id": "sweet-potato",
+    "name": "Shakarkandi (sweet potato)",
+    "aliases": ["shakarkandi", "shakarkand", "sweet potato", "ratalu", "genasu"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 86, "protein": 1.6, "carbs": 17.1, "fat": 0.1, "fibre": 3 },
+    "portions": [{ "unit": "piece", "grams": 130, "label": "1 shakarkandi (medium)" }],
+    "source": "usda",
+    "refs": ["fdc:168482"]
+  },
+  {
+    "id": "arbi",
+    "name": "Arbi (colocasia)",
+    "aliases": ["arbi", "arvi", "colocasia", "taro", "chamadumpa", "seppankizhangu", "kachu"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 112, "protein": 1.5, "carbs": 22.4, "fat": 0.2, "fibre": 4.1 },
+    "portions": [{ "unit": "katori", "grams": 88, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169308"]
+  },
+  {
+    "id": "kaccha-kela",
+    "name": "Kaccha kela (raw banana)",
+    "aliases": ["kaccha kela", "raw banana", "plantain", "vazhakkai", "kela sabzi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 152, "protein": 1.3, "carbs": 34.5, "fat": 0.1, "fibre": 2.2 },
+    "portions": [{ "unit": "piece", "grams": 150, "label": "1 kaccha kela" }],
+    "source": "usda",
+    "refs": ["fdc:168215"]
+  },
+  {
+    "id": "peas",
+    "name": "Matar (green peas)",
+    "aliases": ["matar", "mattar", "peas", "green peas", "hara matar", "pattani", "vatana"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 81, "protein": 5.4, "carbs": 8.8, "fat": 0.4, "fibre": 5.7 },
+    "portions": [{ "unit": "katori", "grams": 123, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170419"]
+  },
+  {
+    "id": "cauliflower",
+    "name": "Gobhi (cauliflower)",
+    "aliases": ["gobhi", "gobi", "phool gobhi", "cauliflower", "flower", "phulkopi", "cauli"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 25, "protein": 1.9, "carbs": 3, "fat": 0.3, "fibre": 2 },
+    "portions": [{ "unit": "katori", "grams": 90, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169986"]
+  },
+  {
+    "id": "cabbage",
+    "name": "Patta gobhi (cabbage)",
+    "aliases": ["patta gobhi", "band gobhi", "cabbage", "kobi", "muttaikose", "bandh gobi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 25, "protein": 1.3, "carbs": 3.3, "fat": 0.1, "fibre": 2.5 },
+    "portions": [{ "unit": "katori", "grams": 75, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169975"]
+  },
+  {
+    "id": "spinach",
+    "name": "Palak (spinach)",
+    "aliases": ["palak", "spinach", "pasalai", "palakura", "paalak", "saag"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 23, "protein": 2.9, "carbs": 1.4, "fat": 0.4, "fibre": 2.2 },
+    "portions": [{ "unit": "katori", "grams": 25, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168462"]
+  },
+  {
+    "id": "methi",
+    "name": "Methi (fenugreek leaves)",
+    "aliases": ["methi", "fenugreek leaves", "menthi", "vendhaya keerai", "methi patta"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 35, "protein": 4.6, "carbs": 4.8, "fat": 0.2, "fibre": 2.2 },
+    "portions": [{ "unit": "katori", "grams": 30, "label": "1 katori (200 ml)" }],
+    "source": "cofid",
+    "refs": ["cofid:13-243", "fdc:168462"]
+  },
+  {
+    "id": "sarson",
+    "name": "Sarson (mustard greens)",
+    "aliases": ["sarson", "sarson ka saag", "mustard greens", "sarso"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 27, "protein": 2.9, "carbs": 1.5, "fat": 0.4, "fibre": 3.2 },
+    "portions": [{ "unit": "katori", "grams": 47, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169256"]
+  },
+  {
+    "id": "chaulai",
+    "name": "Chaulai (amaranth leaves)",
+    "aliases": ["chaulai", "cholai", "amaranth leaves", "thotakura", "keerai", "lal saag"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 23, "protein": 2.5, "carbs": 1.8, "fat": 0.3, "fibre": 2.2 },
+    "portions": [{ "unit": "katori", "grams": 24, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168385", "fdc:168462"]
+  },
+  {
+    "id": "okra",
+    "name": "Bhindi (okra)",
+    "aliases": ["bhindi", "bindi", "okra", "ladies finger", "vendakkai", "bendekayi", "dharos"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 33, "protein": 1.9, "carbs": 4.3, "fat": 0.2, "fibre": 3.2 },
+    "portions": [{ "unit": "katori", "grams": 85, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169260"]
+  },
+  {
+    "id": "brinjal",
+    "name": "Baingan (brinjal)",
+    "aliases": [
+      "baingan",
+      "baigan",
+      "brinjal",
+      "eggplant",
+      "vangi",
+      "kathirikai",
+      "begun",
+      "vankaya"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 25, "protein": 1, "carbs": 2.9, "fat": 0.2, "fibre": 3 },
+    "portions": [
+      { "unit": "katori", "grams": 69, "label": "1 katori (200 ml)" },
+      { "unit": "piece", "grams": 250, "label": "1 bada baingan" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169228"]
+  },
+  {
+    "id": "lauki",
+    "name": "Lauki / ghiya (bottle gourd)",
+    "aliases": ["lauki", "ghiya", "dudhi", "bottle gourd", "sorakaya", "churakka", "lau", "doodhi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 14, "protein": 0.6, "carbs": 2.9, "fat": 0, "fibre": 0.5 },
+    "portions": [{ "unit": "katori", "grams": 98, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169232"]
+  },
+  {
+    "id": "turai",
+    "name": "Turai / tori (ridge gourd)",
+    "aliases": ["turai", "tori", "toriya", "ridge gourd", "beerakaya", "peerkangai", "dodka"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 20, "protein": 1.2, "carbs": 3.2, "fat": 0.2, "fibre": 1.1 },
+    "portions": [{ "unit": "katori", "grams": 80, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168414"]
+  },
+  {
+    "id": "karela",
+    "name": "Karela (bitter gourd)",
+    "aliases": ["karela", "karla", "bitter gourd", "pavakkai", "kakarakaya", "uchhe"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 17, "protein": 1, "carbs": 0.9, "fat": 0.2, "fibre": 2.8 },
+    "portions": [{ "unit": "katori", "grams": 79, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168393"]
+  },
+  {
+    "id": "tinda",
+    "name": "Tinda (round gourd)",
+    "aliases": ["tinda", "tinde", "dhemse", "round gourd", "apple gourd"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 21, "protein": 1.4, "carbs": 3.6, "fat": 0.2, "fibre": 0.5 },
+    "portions": [{ "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" }],
+    "source": "cofid",
+    "refs": ["cofid:13-256", "fdc:169232"]
+  },
+  {
+    "id": "pumpkin",
+    "name": "Kaddu / sitaphal (pumpkin)",
+    "aliases": [
+      "kaddu",
+      "kaddoo",
+      "pumpkin",
+      "sitaphal sabzi",
+      "kashiphal",
+      "parangikai",
+      "lal kaddu"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 26, "protein": 1, "carbs": 6, "fat": 0.1, "fibre": 0.5 },
+    "portions": [{ "unit": "katori", "grams": 98, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168448"]
+  },
+  {
+    "id": "carrot",
+    "name": "Gajar (carrot)",
+    "aliases": ["gajar", "gajjar", "carrot", "carrots", "gajor"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 41, "protein": 0.9, "carbs": 6.8, "fat": 0.2, "fibre": 2.8 },
+    "portions": [
+      { "unit": "piece", "grams": 61, "label": "1 gajar (medium)" },
+      { "unit": "katori", "grams": 108, "label": "1 katori (200 ml)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170393"]
+  },
+  {
+    "id": "beetroot",
+    "name": "Chukandar (beetroot)",
+    "aliases": ["chukandar", "beetroot", "beet", "beetroot salad"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 43, "protein": 1.6, "carbs": 6.8, "fat": 0.2, "fibre": 2.8 },
+    "portions": [{ "unit": "piece", "grams": 100, "label": "1 chukandar (chhota)" }],
+    "source": "usda",
+    "refs": ["fdc:169145"]
+  },
+  {
+    "id": "mooli",
+    "name": "Mooli (radish)",
+    "aliases": ["mooli", "muli", "radish", "mullangi", "mula"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 18, "protein": 0.6, "carbs": 2.5, "fat": 0.1, "fibre": 1.6 },
+    "portions": [{ "unit": "katori", "grams": 98, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168451"]
+  },
+  {
+    "id": "capsicum",
+    "name": "Shimla mirch (capsicum)",
+    "aliases": ["shimla mirch", "capsicum", "bell pepper", "simla mirchi", "kodai milagai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 20, "protein": 0.9, "carbs": 2.9, "fat": 0.2, "fibre": 1.7 },
+    "portions": [{ "unit": "piece", "grams": 119, "label": "1 shimla mirch" }],
+    "source": "usda",
+    "refs": ["fdc:170427"]
+  },
+  {
+    "id": "beans",
+    "name": "French beans",
+    "aliases": ["beans", "french beans", "farasbi", "green beans", "beans sabzi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 31, "protein": 1.8, "carbs": 4.3, "fat": 0.2, "fibre": 2.7 },
+    "portions": [{ "unit": "katori", "grams": 85, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169961"]
+  },
+  {
+    "id": "cucumber",
+    "name": "Kheera (cucumber)",
+    "aliases": ["kheera", "khira", "cucumber", "kakdi", "vellarikka", "kakadi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 15, "protein": 0.7, "carbs": 3.1, "fat": 0.1, "fibre": 0.5 },
+    "portions": [
+      { "unit": "piece", "grams": 301, "label": "1 kheera" },
+      { "unit": "katori", "grams": 88, "label": "1 katori (200 ml)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:168409"]
+  },
+  {
+    "id": "mushroom",
+    "name": "Mushroom (khumb)",
+    "aliases": ["mushroom", "mushrooms", "khumb", "khumbi", "kalan"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 22, "protein": 3.1, "carbs": 2.3, "fat": 0.3, "fibre": 1 },
+    "portions": [{ "unit": "katori", "grams": 59, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169251"]
+  },
+  {
+    "id": "corn",
+    "name": "Bhutta / sweet corn",
+    "aliases": ["bhutta", "butta", "sweet corn", "corn", "makai", "challi", "american corn"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 86, "protein": 3.3, "carbs": 16.7, "fat": 1.4, "fibre": 2 },
+    "portions": [
+      { "unit": "katori", "grams": 123, "label": "1 katori (200 ml)" },
+      { "unit": "piece", "grams": 100, "label": "1 bhutta (dane ≈100 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169998"]
+  },
+  {
+    "id": "drumstick",
+    "name": "Sahjan / drumstick",
+    "aliases": ["drumstick", "sahjan", "saijan", "moringa", "murungakkai", "shevga", "nugge"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 37, "protein": 2.1, "carbs": 5.3, "fat": 0.2, "fibre": 3.2 },
+    "portions": [{ "unit": "piece", "grams": 30, "label": "1 phali (khaane layak ≈30 g)" }],
+    "source": "usda",
+    "refs": ["fdc:170483"]
+  },
+  {
+    "id": "jackfruit",
+    "name": "Kathal (jackfruit)",
+    "aliases": ["kathal", "kathhal", "jackfruit", "chakka", "phanas", "echor"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 95, "protein": 1.7, "carbs": 21.8, "fat": 0.6, "fibre": 1.5 },
+    "portions": [{ "unit": "katori", "grams": 139, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:174687"]
+  },
+  {
+    "id": "colocasia-leaves",
+    "name": "Arbi ke patte (colocasia leaves)",
+    "aliases": ["arbi patta", "patra", "alu vadi", "colocasia leaves", "pathrode"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 42, "protein": 5, "carbs": 3, "fat": 0.7, "fibre": 3.7 },
+    "portions": [{ "unit": "piece", "grams": 30, "label": "1 patta" }],
+    "source": "usda",
+    "refs": ["fdc:168487"]
+  },
+  {
+    "id": "lettuce",
+    "name": "Salad patta (lettuce)",
+    "aliases": ["lettuce", "salad leaves", "iceberg"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 14, "protein": 0.9, "carbs": 1.8, "fat": 0.1, "fibre": 1.2 },
+    "portions": [{ "unit": "katori", "grams": 61, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169248"]
+  },
+  {
+    "id": "green-chilli",
+    "name": "Hari mirch (green chilli)",
+    "aliases": ["hari mirch", "green chilli", "mirchi", "chili", "pachai milagai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 40, "protein": 2, "carbs": 8, "fat": 0.2, "fibre": 1.5 },
+    "portions": [{ "unit": "piece", "grams": 45, "label": "1 mirch" }],
+    "source": "usda",
+    "refs": ["fdc:170497"]
+  },
+  {
+    "id": "ginger",
+    "name": "Adrak (ginger)",
+    "aliases": ["adrak", "ginger", "inji", "allam", "ada"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 80, "protein": 1.8, "carbs": 15.8, "fat": 0.8, "fibre": 2 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:169231"]
+  },
+  {
+    "id": "garlic",
+    "name": "Lahsun (garlic)",
+    "aliases": ["lahsun", "lehsun", "garlic", "poondu", "vellulli", "lasun"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 149, "protein": 6.4, "carbs": 31, "fat": 0.5, "fibre": 2.1 },
+    "portions": [{ "unit": "piece", "grams": 3, "label": "1 kali" }],
+    "source": "usda",
+    "refs": ["fdc:169230"]
+  },
+  {
+    "id": "coriander-leaves",
+    "name": "Hara dhaniya (coriander leaves)",
+    "aliases": ["dhaniya", "hara dhaniya", "coriander", "cilantro", "kothimbir", "kothamalli"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 23, "protein": 2.1, "carbs": 0.9, "fat": 0.5, "fibre": 2.8 },
+    "portions": [{ "unit": "tbsp", "grams": 4, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:169997"]
+  },
+  {
+    "id": "mint",
+    "name": "Pudina (mint)",
+    "aliases": ["pudina", "podina", "mint", "pudhina"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 70, "protein": 3.8, "carbs": 6.9, "fat": 0.9, "fibre": 8 },
+    "portions": [{ "unit": "tbsp", "grams": 2, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:173474"]
+  },
+  {
+    "id": "lemon",
+    "name": "Nimbu ras (lemon juice)",
+    "aliases": ["nimbu", "neembu", "lemon", "lime", "nimbu ras", "lemon juice", "elumichai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 22, "protein": 0.4, "carbs": 6.6, "fat": 0.2, "fibre": 0.3 },
+    "portions": [
+      { "unit": "tbsp", "grams": 15, "label": "1 tbsp (bada chammach)" },
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:167747"]
+  },
+  {
+    "id": "tamarind",
+    "name": "Imli (tamarind)",
+    "aliases": ["imli", "tamarind", "puli", "chinch", "hunase"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 239, "protein": 2.8, "carbs": 57.4, "fat": 0.6, "fibre": 5.1 },
+    "portions": [{ "unit": "tbsp", "grams": 17, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:167763"]
+  },
+  {
+    "id": "coconut",
+    "name": "Nariyal (fresh coconut)",
+    "aliases": ["nariyal", "coconut", "thengai", "kobbari", "narkel", "naral", "fresh coconut"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 354, "protein": 3.3, "carbs": 6.2, "fat": 33.5, "fibre": 9 },
+    "portions": [
+      { "unit": "katori", "grams": 68, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 5, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170169"]
+  },
+  {
+    "id": "coconut-dry",
+    "name": "Sukha nariyal / copra (desiccated)",
+    "aliases": ["sukha nariyal", "copra", "kopra", "desiccated coconut", "khopra", "dry coconut"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 660, "protein": 6.9, "carbs": 7.3, "fat": 64.5, "fibre": 16.3 },
+    "portions": [{ "unit": "tbsp", "grams": 5, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170170"]
+  },
+  {
+    "id": "coconut-milk",
+    "name": "Nariyal ka doodh (coconut milk)",
+    "aliases": ["coconut milk", "nariyal doodh", "thengai paal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 230, "protein": 2.3, "carbs": 3.3, "fat": 23.8, "fibre": 2.2 },
+    "portions": [
+      { "unit": "katori", "grams": 203, "label": "1 katori (200 ml)" },
+      { "unit": "tbsp", "grams": 15, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170172"]
+  },
+  {
+    "id": "banana",
+    "name": "Kela (banana)",
+    "aliases": ["kela", "banana", "kele", "vazhaipazham", "arati pandu", "bananna", "keli"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 89, "protein": 1.1, "carbs": 20.2, "fat": 0.3, "fibre": 2.6 },
+    "portions": [
+      { "unit": "piece", "grams": 118, "label": "1 kela (medium)" },
+      { "unit": "piece", "grams": 101, "label": "1 kela (chhota)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:173944"]
+  },
+  {
+    "id": "apple",
+    "name": "Seb (apple)",
+    "aliases": ["seb", "saib", "apple", "safarchand", "aapel"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 52, "protein": 0.3, "carbs": 11.4, "fat": 0.2, "fibre": 2.4 },
+    "portions": [{ "unit": "piece", "grams": 182, "label": "1 seb (medium)" }],
+    "source": "usda",
+    "refs": ["fdc:171688"]
+  },
+  {
+    "id": "mango",
+    "name": "Aam (mango)",
+    "aliases": ["aam", "mango", "aamba", "mampazham", "alphonso", "hapus", "langda"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 60, "protein": 0.8, "carbs": 13.4, "fat": 0.4, "fibre": 1.6 },
+    "portions": [
+      { "unit": "piece", "grams": 336, "label": "1 aam (bina guthli)" },
+      { "unit": "katori", "grams": 139, "label": "1 katori (200 ml)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169910"]
+  },
+  {
+    "id": "papaya",
+    "name": "Papita (papaya)",
+    "aliases": ["papita", "papaya", "papayi", "boppayi", "pappali"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 43, "protein": 0.5, "carbs": 9.1, "fat": 0.3, "fibre": 1.7 },
+    "portions": [{ "unit": "katori", "grams": 123, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169926"]
+  },
+  {
+    "id": "guava",
+    "name": "Amrood (guava)",
+    "aliases": ["amrood", "amrud", "peru", "guava", "koyya", "jamphal", "perakka"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 68, "protein": 2.6, "carbs": 8.9, "fat": 1, "fibre": 5.4 },
+    "portions": [{ "unit": "piece", "grams": 55, "label": "1 amrood" }],
+    "source": "usda",
+    "refs": ["fdc:173044"]
+  },
+  {
+    "id": "orange",
+    "name": "Santra (orange)",
+    "aliases": ["santra", "santara", "orange", "narangi", "kamla", "mosambi", "sweet lime"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 47, "protein": 0.9, "carbs": 9.4, "fat": 0.1, "fibre": 2.4 },
+    "portions": [{ "unit": "piece", "grams": 96, "label": "1 santra" }],
+    "source": "usda",
+    "refs": ["fdc:169097"]
+  },
+  {
+    "id": "grapes",
+    "name": "Angoor (grapes)",
+    "aliases": ["angoor", "angur", "grapes", "draksha", "drakshai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 69, "protein": 0.7, "carbs": 17.2, "fat": 0.2, "fibre": 0.9 },
+    "portions": [{ "unit": "katori", "grams": 128, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:174683"]
+  },
+  {
+    "id": "watermelon",
+    "name": "Tarbooz (watermelon)",
+    "aliases": ["tarbooz", "tarbuj", "watermelon", "kalingad", "tarbuz"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 30, "protein": 0.6, "carbs": 7.2, "fat": 0.2, "fibre": 0.4 },
+    "portions": [
+      { "unit": "katori", "grams": 128, "label": "1 katori (200 ml)" },
+      { "unit": "slice", "grams": 286, "label": "1 phaank" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:167765"]
+  },
+  {
+    "id": "pomegranate",
+    "name": "Anaar (pomegranate)",
+    "aliases": ["anar", "anaar", "pomegranate", "dalimb", "mathulai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 83, "protein": 1.7, "carbs": 14.7, "fat": 1.2, "fibre": 4 },
+    "portions": [{ "unit": "katori", "grams": 147, "label": "1 katori daane" }],
+    "source": "usda",
+    "refs": ["fdc:169134"]
+  },
+  {
+    "id": "chikoo",
+    "name": "Chikoo (sapota)",
+    "aliases": ["chikoo", "chiku", "sapota", "sapodilla", "sapota fruit"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 83, "protein": 0.4, "carbs": 14.7, "fat": 1.1, "fibre": 5.3 },
+    "portions": [{ "unit": "piece", "grams": 100, "label": "1 chikoo (bina beej)" }],
+    "source": "usda",
+    "refs": ["fdc:167759"]
+  },
+  {
+    "id": "pineapple",
+    "name": "Ananas (pineapple)",
+    "aliases": ["ananas", "pineapple", "annachi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 50, "protein": 0.5, "carbs": 11.7, "fat": 0.1, "fibre": 1.4 },
+    "portions": [{ "unit": "katori", "grams": 139, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169124"]
+  },
+  {
+    "id": "muskmelon",
+    "name": "Kharbooja (muskmelon)",
+    "aliases": ["kharbooja", "kharbuja", "muskmelon", "cantaloupe", "kharbuj"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 34, "protein": 0.8, "carbs": 7.3, "fat": 0.2, "fibre": 0.9 },
+    "portions": [{ "unit": "katori", "grams": 135, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169092"]
+  },
+  {
+    "id": "pear",
+    "name": "Nashpati (pear)",
+    "aliases": ["nashpati", "nashpaati", "pear", "naspati"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 57, "protein": 0.4, "carbs": 12.1, "fat": 0.1, "fibre": 3.1 },
+    "portions": [{ "unit": "piece", "grams": 178, "label": "1 nashpati" }],
+    "source": "usda",
+    "refs": ["fdc:169118"]
+  },
+  {
+    "id": "litchi",
+    "name": "Litchi",
+    "aliases": ["litchi", "lichi", "lychee"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 66, "protein": 0.8, "carbs": 15.2, "fat": 0.4, "fibre": 1.3 },
+    "portions": [{ "unit": "piece", "grams": 10, "label": "1 litchi" }],
+    "source": "usda",
+    "refs": ["fdc:169086"]
+  },
+  {
+    "id": "jamun",
+    "name": "Jamun",
+    "aliases": ["jamun", "jambul", "java plum", "naval pazham", "kala jamun fruit"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 60, "protein": 0.7, "carbs": 14.2, "fat": 0.2, "fibre": 1.4 },
+    "portions": [{ "unit": "katori", "grams": 114, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:168150", "fdc:169949"]
+  },
+  {
+    "id": "sitaphal",
+    "name": "Sitaphal / sharifa (custard apple)",
+    "aliases": ["sitaphal", "sharifa", "custard apple", "seetha pazham", "sugar apple"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 94, "protein": 2.1, "carbs": 19.2, "fat": 0.3, "fibre": 4.4 },
+    "portions": [{ "unit": "piece", "grams": 100, "label": "1 sitaphal (gooda ≈100 g)" }],
+    "source": "usda",
+    "refs": ["fdc:168175"]
+  },
+  {
+    "id": "kiwi",
+    "name": "Kiwi",
+    "aliases": ["kiwi", "kiwifruit", "kivi", "kiwi phal"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 61, "protein": 1.1, "carbs": 11.7, "fat": 0.5, "fibre": 3 },
+    "portions": [{ "unit": "piece", "grams": 69, "label": "1 kiwi" }],
+    "source": "usda",
+    "refs": ["fdc:168153"]
+  },
+  {
+    "id": "strawberry",
+    "name": "Strawberry",
+    "aliases": ["strawberry", "strawberries", "stobery"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 32, "protein": 0.7, "carbs": 5.7, "fat": 0.3, "fibre": 2 },
+    "portions": [{ "unit": "katori", "grams": 122, "label": "1 katori (200 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:167762"]
+  },
+  {
+    "id": "plum",
+    "name": "Aloo bukhara (plum)",
+    "aliases": ["aloo bukhara", "alubukhara", "plum", "plums"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 46, "protein": 0.7, "carbs": 10, "fat": 0.3, "fibre": 1.4 },
+    "portions": [{ "unit": "piece", "grams": 66, "label": "1 aloo bukhara" }],
+    "source": "usda",
+    "refs": ["fdc:169949"]
+  },
+  {
+    "id": "peach",
+    "name": "Aadu (peach)",
+    "aliases": ["aadu", "aaru", "peach"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 39, "protein": 0.9, "carbs": 8, "fat": 0.3, "fibre": 1.5 },
+    "portions": [{ "unit": "piece", "grams": 150, "label": "1 aadu" }],
+    "source": "usda",
+    "refs": ["fdc:169928"]
+  },
+  {
+    "id": "orange-juice",
+    "name": "Santre / mosambi ka juice (fresh)",
+    "aliases": [
+      "orange juice",
+      "mosambi juice",
+      "santre ka juice",
+      "sweet lime juice",
+      "fresh juice",
+      "oj"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 45, "protein": 0.7, "carbs": 10.2, "fat": 0.2, "fibre": 0.2 },
+    "portions": [{ "unit": "glass", "grams": 262, "label": "1 glass (250 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:169098"]
+  },
+  {
+    "id": "coconut-water",
+    "name": "Nariyal paani",
+    "aliases": [
+      "nariyal pani",
+      "coconut water",
+      "daab",
+      "elaneer",
+      "tender coconut",
+      "nariyal paani"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 19, "protein": 0.7, "carbs": 2.6, "fat": 0.2, "fibre": 1.1 },
+    "portions": [{ "unit": "glass", "grams": 254, "label": "1 glass (250 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:170174"]
+  },
+  {
+    "id": "dates",
+    "name": "Khajoor (dates)",
+    "aliases": ["khajoor", "khajur", "dates", "pericham pazham", "kharik", "dates fruit"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 282, "protein": 2.5, "carbs": 67, "fat": 0.4, "fibre": 8 },
+    "portions": [{ "unit": "piece", "grams": 7, "label": "1 khajoor" }],
+    "source": "usda",
+    "refs": ["fdc:171726"]
+  },
+  {
+    "id": "raisins",
+    "name": "Kishmish (raisins)",
+    "aliases": ["kishmish", "kismis", "raisins", "manuka", "drakshi", "dry grapes"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 299, "protein": 3.3, "carbs": 74.8, "fat": 0.3, "fibre": 4.5 },
+    "portions": [
+      { "unit": "tbsp", "grams": 10, "label": "1 tbsp (bada chammach)" },
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:168165"]
+  },
+  {
+    "id": "anjeer",
+    "name": "Anjeer (dried figs)",
+    "aliases": ["anjeer", "anjir", "figs", "dried figs", "atti"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 249, "protein": 3.3, "carbs": 54.1, "fat": 0.9, "fibre": 9.8 },
+    "portions": [{ "unit": "piece", "grams": 8, "label": "1 anjeer" }],
+    "source": "usda",
+    "refs": ["fdc:174665"]
+  },
+  {
+    "id": "almonds",
+    "name": "Badam (almonds)",
+    "aliases": ["badam", "badaam", "almonds", "almond", "baadam"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 579, "protein": 21.2, "carbs": 9.1, "fat": 49.9, "fibre": 12.5 },
+    "portions": [
+      { "unit": "piece", "grams": 1, "label": "1 badam" },
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" },
+      { "unit": "tbsp", "grams": 9, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170567"]
+  },
+  {
+    "id": "cashews",
+    "name": "Kaju (cashews)",
+    "aliases": ["kaju", "cashew", "cashews", "kaaju", "mundiri"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 553, "protein": 18.2, "carbs": 26.9, "fat": 43.9, "fibre": 3.3 },
+    "portions": [
+      { "unit": "piece", "grams": 2, "label": "1 kaju" },
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170162"]
+  },
+  {
+    "id": "walnuts",
+    "name": "Akhrot (walnuts)",
+    "aliases": ["akhrot", "akrot", "walnut", "walnuts"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 654, "protein": 15.2, "carbs": 7, "fat": 65.2, "fibre": 6.7 },
+    "portions": [
+      { "unit": "piece", "grams": 4, "label": "1 akhrot (aadha giri ≈4 g)" },
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170187"]
+  },
+  {
+    "id": "pistachios",
+    "name": "Pista (pistachios)",
+    "aliases": ["pista", "pistachio", "pistachios"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 560, "protein": 20.2, "carbs": 16.6, "fat": 45.3, "fibre": 10.6 },
+    "portions": [
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" },
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170184"]
+  },
+  {
+    "id": "makhana",
+    "name": "Makhana (fox nuts)",
+    "aliases": ["makhana", "makhane", "phool makhana", "fox nuts", "lotus seeds", "makhanay"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 332, "protein": 15.4, "carbs": 52.3, "fat": 2, "fibre": 12.2 },
+    "portions": [
+      { "unit": "katori", "grams": 14, "label": "1 katori (200 ml)" },
+      { "unit": "handful", "grams": 10, "label": "1 mutthi (≈10 g)" }
+    ],
+    "source": "proxy",
+    "refs": ["fdc:170149", "fdc:173756"]
+  },
+  {
+    "id": "sesame",
+    "name": "Til (sesame seeds)",
+    "aliases": ["til", "sesame", "ellu", "nuvvulu", "gingelly seeds"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 573, "protein": 17.7, "carbs": 11.6, "fat": 49.7, "fibre": 11.8 },
+    "portions": [{ "unit": "tbsp", "grams": 9, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170150"]
+  },
+  {
+    "id": "flaxseed",
+    "name": "Alsi (flaxseed)",
+    "aliases": ["alsi", "flaxseed", "flax seeds", "javas", "agase"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 534, "protein": 18.3, "carbs": 1.6, "fat": 42.2, "fibre": 27.3 },
+    "portions": [{ "unit": "tbsp", "grams": 10, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:169414"]
+  },
+  {
+    "id": "chia",
+    "name": "Chia seeds",
+    "aliases": ["chia", "chia seeds", "sabja"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 486, "protein": 16.5, "carbs": 7.7, "fat": 30.7, "fibre": 34.4 },
+    "portions": [{ "unit": "tbsp", "grams": 12, "label": "1 tbsp (≈12 g)" }],
+    "source": "usda",
+    "refs": ["fdc:170554"]
+  },
+  {
+    "id": "pumpkin-seeds",
+    "name": "Kaddu ke beej (pumpkin seeds)",
+    "aliases": ["pumpkin seeds", "kaddu ke beej", "magaj"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 559, "protein": 30.2, "carbs": 4.7, "fat": 49.1, "fibre": 6 },
+    "portions": [
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" },
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:170556"]
+  },
+  {
+    "id": "sunflower-seeds",
+    "name": "Surajmukhi ke beej (sunflower seeds)",
+    "aliases": ["sunflower seeds", "surajmukhi beej", "sunflower beej", "surajmukhi"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 584, "protein": 20.8, "carbs": 11.4, "fat": 51.5, "fibre": 8.6 },
+    "portions": [{ "unit": "tbsp", "grams": 3, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170562"]
+  },
+  {
+    "id": "mustard-oil",
+    "name": "Sarson ka tel (mustard oil)",
+    "aliases": ["sarson tel", "mustard oil", "kadwa tel", "sorsher tel"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:172337"]
+  },
+  {
+    "id": "groundnut-oil",
+    "name": "Moongphali tel (groundnut oil)",
+    "aliases": ["groundnut oil", "peanut oil", "moongphali tel", "shengdana tel", "kadalai ennai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (≈4.5 g)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (≈13.5 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171410"]
+  },
+  {
+    "id": "oil",
+    "name": "Refined tel (sunflower / soyabean)",
+    "aliases": [
+      "oil",
+      "tel",
+      "refined oil",
+      "sunflower oil",
+      "cooking oil",
+      "vegetable oil",
+      "soyabean oil",
+      "ennai"
+    ],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (≈4.5 g)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (≈13.6 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171025"]
+  },
+  {
+    "id": "coconut-oil",
+    "name": "Nariyal tel (coconut oil)",
+    "aliases": ["coconut oil", "nariyal tel", "thengai ennai", "velichenna"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 892, "protein": 0, "carbs": 0, "fat": 99.1, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171412"]
+  },
+  {
+    "id": "sesame-oil",
+    "name": "Til ka tel (gingelly oil)",
+    "aliases": ["til tel", "sesame oil", "gingelly oil", "nallennai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171016"]
+  },
+  {
+    "id": "olive-oil",
+    "name": "Olive oil",
+    "aliases": ["olive oil", "jaitun tel", "zaitoon tel", "olive tel"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:171413"]
+  },
+  {
+    "id": "vanaspati",
+    "name": "Vanaspati (dalda)",
+    "aliases": ["vanaspati", "dalda", "vegetable ghee", "banaspati"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 900, "protein": 0.1, "carbs": 0, "fat": 100, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 5, "label": "1 tsp (≈4.5 g)" },
+      { "unit": "tbsp", "grams": 14, "label": "1 tbsp (≈14 g)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:12-502"]
+  },
+  {
+    "id": "sugar",
+    "name": "Cheeni (sugar)",
+    "aliases": ["cheeni", "chini", "sugar", "shakkar", "sakhar", "sakkarai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 387, "protein": 0, "carbs": 100, "fat": 0, "fibre": 0 },
+    "portions": [
+      { "unit": "tsp", "grams": 4, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 13, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169655"]
+  },
+  {
+    "id": "jaggery",
+    "name": "Gud (jaggery)",
+    "aliases": ["gud", "gur", "jaggery", "vellam", "bella", "gul", "gurh"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 380, "protein": 0.1, "carbs": 98.1, "fat": 0, "fibre": 0 },
+    "portions": [
+      { "unit": "piece", "grams": 10, "label": "1 tukda (≈10 g)" },
+      { "unit": "tsp", "grams": 4, "label": "1 tsp (chhota chammach)" }
+    ],
+    "source": "proxy",
+    "refs": ["fdc:168833"]
+  },
+  {
+    "id": "honey",
+    "name": "Shahad (honey)",
+    "aliases": ["shahad", "shahed", "honey", "madhu", "then"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vrat"],
+    "per100": { "kcal": 304, "protein": 0.3, "carbs": 82.2, "fat": 0, "fibre": 0.2 },
+    "portions": [
+      { "unit": "tsp", "grams": 7, "label": "1 tsp (chhota chammach)" },
+      { "unit": "tbsp", "grams": 21, "label": "1 tbsp (bada chammach)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169640"]
+  },
+  {
+    "id": "tea",
+    "name": "Chai patti ka paani (black tea)",
+    "aliases": ["black tea", "kali chai", "lal chai", "tea decoction", "sulemani chai"],
+    "kind": "ingredient",
+    "state": "cooked",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 1, "protein": 0, "carbs": 0.3, "fat": 0, "fibre": 0 },
+    "portions": [{ "unit": "cup", "grams": 150, "label": "1 cup (150 ml)" }],
+    "source": "usda",
+    "refs": ["fdc:173227"]
+  },
+  {
+    "id": "coffee-powder",
+    "name": "Instant coffee powder",
+    "aliases": ["coffee powder", "instant coffee", "coffee granules"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 353, "protein": 12.2, "carbs": 75.4, "fat": 0.5, "fibre": 0 },
+    "portions": [{ "unit": "tsp", "grams": 1, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:171893"]
+  },
+  {
+    "id": "dark-chocolate",
+    "name": "Dark chocolate (70–85%)",
+    "aliases": ["dark chocolate", "chocolate", "choclate", "chocolet"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain"],
+    "per100": { "kcal": 598, "protein": 7.8, "carbs": 35, "fat": 42.6, "fibre": 10.9 },
+    "portions": [{ "unit": "piece", "grams": 10, "label": "1 tukda (≈10 g)" }],
+    "source": "usda",
+    "refs": ["fdc:170273"]
+  },
+  {
+    "id": "ketchup",
+    "name": "Ketchup / sauce",
+    "aliases": ["ketchup", "tomato sauce", "sauce", "catsup", "kechup"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan"],
+    "per100": { "kcal": 101, "protein": 1, "carbs": 27.1, "fat": 0.1, "fibre": 0.3 },
+    "portions": [{ "unit": "tbsp", "grams": 17, "label": "1 tbsp (bada chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:168556"]
+  },
+  {
+    "id": "salt",
+    "name": "Namak (salt)",
+    "aliases": ["namak", "salt", "sendha namak", "uppu", "mith"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 0, "protein": 0, "carbs": 0, "fat": 0, "fibre": 0 },
+    "portions": [{ "unit": "tsp", "grams": 6, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:173468"]
+  },
+  {
+    "id": "ice-cream",
+    "name": "Ice cream (vanilla)",
+    "aliases": ["ice cream", "icecream", "aiskrim", "vanilla ice cream"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "jain"],
+    "per100": { "kcal": 207, "protein": 3.5, "carbs": 22.9, "fat": 11, "fibre": 0.7 },
+    "portions": [
+      { "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" },
+      { "unit": "scoop", "grams": 66, "label": "1 scoop (½ cup)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:167575"]
+  },
+  {
+    "id": "potato-chips",
+    "name": "Aloo chips (wafers)",
+    "aliases": ["chips", "wafers", "potato chips", "aloo chips", "chipps"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
+    "per100": { "kcal": 532, "protein": 6.4, "carbs": 50.7, "fat": 34, "fibre": 3.1 },
+    "portions": [
+      { "unit": "piece", "grams": 52, "label": "1 packet (≈52 g)" },
+      { "unit": "handful", "grams": 15, "label": "1 mutthi (≈15 g)" }
+    ],
+    "source": "usda",
+    "refs": ["fdc:169677"]
+  },
+  {
+    "id": "bhujia",
+    "name": "Namkeen / bhujia (sev mix)",
+    "aliases": ["namkeen", "bhujia", "sev", "mixture", "bombay mix", "chivda namkeen", "bujia"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 503, "protein": 18.8, "carbs": 35.1, "fat": 32.9, "fibre": 8.8 },
+    "portions": [
+      { "unit": "handful", "grams": 30, "label": "1 mutthi (≈30 g)" },
+      { "unit": "katori", "grams": 80, "label": "1 katori (200 ml)" }
+    ],
+    "source": "cofid",
+    "refs": ["cofid:17-764"]
+  },
+  {
+    "id": "papad",
+    "name": "Papad (bhuna)",
+    "aliases": ["papad", "papadum", "appalam", "happala", "poppadom"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 501, "protein": 11.5, "carbs": 28.3, "fat": 38.8, "fibre": 6.3 },
+    "portions": [{ "unit": "piece", "grams": 12, "label": "1 papad" }],
+    "source": "proxy",
+    "refs": ["cofid:11-998"]
+  },
+  {
+    "id": "haldi",
+    "name": "Haldi (turmeric powder)",
+    "aliases": ["haldi", "turmeric", "manjal", "pasupu", "halad"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 312, "protein": 9.7, "carbs": 44.4, "fat": 3.3, "fibre": 22.7 },
+    "portions": [{ "unit": "tsp", "grams": 3, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:172231"]
+  },
+  {
+    "id": "jeera",
+    "name": "Jeera (cumin)",
+    "aliases": ["jeera", "zeera", "cumin", "jeerakam", "jeerige"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 375, "protein": 17.8, "carbs": 33.7, "fat": 22.3, "fibre": 10.5 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170923"]
+  },
+  {
+    "id": "dhaniya-powder",
+    "name": "Dhaniya powder (coriander)",
+    "aliases": ["dhaniya powder", "coriander powder", "dhania", "malli"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 298, "protein": 12.4, "carbs": 13.1, "fat": 17.8, "fibre": 41.9 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170922"]
+  },
+  {
+    "id": "mirch-powder",
+    "name": "Lal mirch powder",
+    "aliases": ["lal mirch", "chilli powder", "red chilli", "mirchi powder", "kashmiri mirch"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 282, "protein": 14.1, "carbs": 19.1, "fat": 12.9, "fibre": 34.9 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:171329"]
+  },
+  {
+    "id": "kali-mirch",
+    "name": "Kali mirch (black pepper)",
+    "aliases": ["kali mirch", "black pepper", "pepper", "milagu", "miri"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 251, "protein": 10.4, "carbs": 38.7, "fat": 3.3, "fibre": 25.3 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170931"]
+  },
+  {
+    "id": "rai",
+    "name": "Rai / sarson dana (mustard seeds)",
+    "aliases": ["rai", "mustard seeds", "kadugu", "avalu", "mohri"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 508, "protein": 26.1, "carbs": 15.9, "fat": 36.2, "fibre": 12.2 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170929"]
+  },
+  {
+    "id": "elaichi",
+    "name": "Elaichi (cardamom)",
+    "aliases": ["elaichi", "ilaichi", "cardamom", "elakkai"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 311, "protein": 10.8, "carbs": 40.5, "fat": 6.7, "fibre": 28 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:170919"]
+  },
+  {
+    "id": "saunf",
+    "name": "Saunf (fennel)",
+    "aliases": ["saunf", "sonf", "fennel", "variyali", "perinjeerakam"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
+    "per100": { "kcal": 345, "protein": 15.8, "carbs": 12.5, "fat": 14.9, "fibre": 39.8 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "usda",
+    "refs": ["fdc:171323"]
+  },
+  {
+    "id": "garam-masala",
+    "name": "Garam masala",
+    "aliases": ["garam masala", "masala", "curry powder", "sabzi masala"],
+    "kind": "ingredient",
+    "state": "raw",
+    "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
+    "per100": { "kcal": 325, "protein": 14.3, "carbs": 2.6, "fat": 14, "fibre": 53.2 },
+    "portions": [{ "unit": "tsp", "grams": 2, "label": "1 tsp (chhota chammach)" }],
+    "source": "proxy",
+    "refs": ["fdc:170924"]
+  }
+]
