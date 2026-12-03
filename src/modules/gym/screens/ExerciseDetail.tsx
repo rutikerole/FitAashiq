@@ -11,6 +11,7 @@ import { toDisplayWeight } from '../../../core/units.ts'
 import { db, type SetRow } from '../../../db/db.ts'
 import { Card, Empty, Header, Kicker, Screen, Section } from '../../../ui/components/Layout.tsx'
 import { Demo as ExerciseDemo } from '../../../ui/demo/LazyDemo.tsx'
+import { perHand } from '../components/progress/perHand.ts'
 import { StrengthChart } from '../components/progress/StrengthChart.tsx'
 import sheet from '../components/sheets.module.css'
 import { useNow } from '../hooks.ts'
@@ -112,9 +113,7 @@ export function ExerciseDetail({ id }: { id: string }) {
       ? 's'
       : curve.metric === 'reps'
         ? 'reps'
-        : units === 'metric'
-          ? 'kg'
-          : 'lb'
+        : (units === 'metric' ? 'kg' : 'lb') + (perHand(e) ? '/hand' : '')
   const { points, best, first, bestSet, gain } = curve
 
   const demo = (
@@ -179,14 +178,14 @@ export function ExerciseDetail({ id }: { id: string }) {
               now={now}
             />
           ) : (
-            <p className={styles.sub}>One session so far. The trend appears after your next one.</p>
+            <p className={styles.sub}>Abhi ek hi date. Agli date ke baad yahan trend dikhega.</p>
           )}
         </Card>
       ) : null}
       {demo}
       {best || history === undefined ? null : (
         <Empty title="Abhi tak nahi kiya">
-          <p>Log this exercise once and its history starts here.</p>
+          <p>Ek baar log karo, iski kahani yahin se shuru hogi.</p>
         </Empty>
       )}
       <Section title="Form cues">
@@ -204,7 +203,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         </ul>
       </Section>
       {history && history.length > 0 ? (
-        <Section title="Sessions">
+        <Section title="Har date">
           <ul className={styles.rows}>
             {[...history]
               .reverse()

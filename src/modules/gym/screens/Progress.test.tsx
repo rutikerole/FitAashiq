@@ -304,7 +304,92 @@ test('calendar summary: dates in the year and the longest run of kept weeks', as
   await open('#/progress')
   const count = await screen.findByText('9 dates.', {}, { timeout: 5000 })
   expect(count.parentElement?.textContent).toMatch(/^\d hafte, 9 dates\.$/)
-  expect(screen.getByText('Saal ka sabse lamba streak: 3 hafte.')).toBeTruthy()
+  expect(screen.getByText('Is saal ka best: 3 hafte.')).toBeTruthy()
+})
+
+test('the streak is the calendar’s header line, not a card of its own', async () => {
+  const thisWeek = weekStart(today())
+  const sessions = [-3, -2, -1].flatMap((w) =>
+    [0, 2, 4].map((d) => ({
+      at: addDays(addDays(thisWeek, 7 * w), d) + 9 * 3_600_000,
+      sets: [[BENCH, 60, 8] as Lift],
+    })),
+  )
+  await seedAt(sessions)
+  await open('#/progress')
+  const line = await screen.findByRole('heading', { name: /^Streak:/ }, { timeout: 5000 })
+  expect(line.textContent).toBe('Streak: 3 hafte · best 3 · is hafte 0/3')
+  // It sits inside the Ishq Calendar, beside the year's best it can't contradict.
+  const calendar = screen.getByRole('heading', { name: 'Ishq Calendar' }).closest('section')
+  expect(calendar?.contains(line)).toBe(true)
+  expect(screen.getAllByRole('heading', { name: /Streak/ })).toHaveLength(1)
+})
+
+test('streak line: gold from 6 weeks, like the badge; an ember at 0 with no "best"', async () => {
+  const { StreakLine } = await import('../components/progress/Hero.tsx')
+  const at = (current: number, best: number) => ({
+    current,
+    best,
+    thisWeek: { done: 1, goal: 3, kept: false },
+    brokeLastWeek: false,
+    daysSinceLast: 1,
+  })
+  const tier = () => screen.getByRole('region', { name: /Streak/ }).getAttribute('data-tier')
+  const view = render(<StreakLine streak={at(6, 9)} pausedThisWeek={false} />)
+  expect(tier()).toBe('gold')
+  view.rerender(<StreakLine streak={at(5, 9)} pausedThisWeek={false} />)
+  expect(tier()).toBe('flame')
+  view.rerender(<StreakLine streak={at(0, 0)} pausedThisWeek={false} />)
+  expect(tier()).toBe('ember')
+  expect(screen.queryByText(/best/)).toBeNull()
+  expect(screen.getByText('2 aur dates is hafte, aur streak shuru.')).toBeTruthy()
+})
+
+// ---------- History by month ----------
+
+test('history by month: the newest month is open, older months fold, each with its total', async () => {
+  const now = today()
+  const old = addDays(now, -45) // always another month
+  await seedAt([
+    { at: old, sets: [[SQUAT, 100, 5]] },
+    {
+      at: addDays(old, 1),
+      sets: [
+        [SQUAT, 100, 5],
+        [BENCH, 60, 10],
+      ],
+    },
+    { at: now, sets: [[BENCH, 50, 10]] },
+  ])
+  await open('#/progress')
+  const diary = (await screen.findByRole('heading', { name: 'Dates ki diary' }, { timeout: 5000 }))
+    .parentElement?.parentElement as HTMLElement
+  const months = diary.querySelectorAll('details')
+  expect(months).toHaveLength(2)
+  const [newest, older] = [...months] as [HTMLDetailsElement, HTMLDetailsElement]
+  const name = (t: number) =>
+    new Date(t).toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) +
+    (new Date(t).getFullYear() === new Date(now).getFullYear()
+      ? ''
+      : ` ${String(new Date(t).getFullYear())}`)
+  await waitFor(() => {
+    expect(newest.querySelector('summary')?.textContent).toBe(`${name(now)}1 date · 500 kg`)
+  })
+  // 100×5 + 100×5 + 60×10
+  expect(older.querySelector('summary')?.textContent).toBe(`${name(old)}2 dates · 1,600 kg`)
+  expect(newest.open).toBe(true)
+  expect(within(newest).getAllByRole('link')).toHaveLength(1)
+  expect(older.open).toBe(false)
+  expect(within(older).queryAllByRole('link')).toHaveLength(0) // folded months render no rows
+  // Opening a month (a tap or Enter on its summary) shows its dates.
+  older.open = true
+  fireEvent(older, new Event('toggle'))
+  await waitFor(() => {
+    expect(within(older).getAllByRole('link')).toHaveLength(2)
+  })
+  expect(within(older).getAllByRole('link')[0]?.getAttribute('href')).toMatch(
+    /^#\/progress\/session\//,
+  )
 })
 
 // ---------- Records wall, lifetime totals ----------
@@ -337,6 +422,35 @@ test('records wall: top lifts by e1RM, each with how much stronger since the sta
   expect(links[1]).toMatch(/Barbell Bench Press.*\+10% stronger/)
   const squat = screen.getByRole('link', { name: /Barbell Back Squat/ })
   expect(squat.getAttribute('href')).toBe(`#/progress/exercise/${SQUAT}`)
+})
+
+test('records wall: compound lifts headline; a heavy isolation stack waits; dumbbells read /hand', async () => {
+  await seedAt([
+    {
+      at: addDays(today(), -3),
+      sets: [
+        ['pallof-press', 100, 12], // a cable stack, isolation: never the headline
+        ['reverse-pec-deck', 110, 8],
+        [SQUAT, 80, 5],
+        ['db-bench-press', 30, 8], // two 30 kg dumbbells
+      ],
+    },
+  ])
+  await open('#/progress')
+  const tiles = await screen.findAllByRole(
+    'link',
+    { name: /since you started|Baseline/ },
+    { timeout: 5000 },
+  )
+  const names = tiles.map((a) => a.textContent)
+  expect(names[0]).toMatch(/Barbell Back Squat/)
+  expect(names[1]).toMatch(/Dumbbell Bench Press/)
+  expect(names[1]).toMatch(/kg\/hand per hand e1RM/) // shown "/hand", read "per hand"
+  expect(names[2]).toMatch(/Reverse Pec Deck/)
+  expect(names[3]).toMatch(/Pallof Press/)
+  cleanup()
+  await open('#/progress/exercise/db-bench-press')
+  expect((await screen.findAllByText(/kg\/hand/, {}, { timeout: 5000 })).length).toBeGreaterThan(0)
 })
 
 test('imperial: the wall and the strength curve say the same "% stronger", from unrounded kg', async () => {

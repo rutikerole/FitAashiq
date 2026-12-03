@@ -105,8 +105,11 @@ export function LifetimeCard({
 const FLAME =
   'M12 21c4 0 7-2.8 7-6.6 0-3.4-2.6-5.5-4-8.4-1 2.3-2.4 3.2-3.6 3.2.6-2.6-.2-5-2.4-6.7C9.4 6 5 9.2 5 14.4 5 18.2 8 21 12 21Z'
 
-/** "Dil ki lau": the weekly streak (ADR-009), gold from 6 weeks like the badge. */
-export function StreakCard({
+/**
+ * "Dil ki lau": the weekly streak (ADR-009) as the Ishq Calendar's header line, "0 hafte · best 12
+ * · is hafte 0/4", gold from 6 weeks like the badge.
+ */
+export function StreakLine({
   streak,
   pausedThisWeek,
 }: {
@@ -116,20 +119,19 @@ export function StreakCard({
   const gradient = useId()
   const tier = streak.current === 0 ? 'ember' : streak.current >= 6 ? 'gold' : 'flame'
   const { done, goal, kept } = streak.thisWeek
-  const weeks = (n: number) => `${String(n)} ${n === 1 ? 'hafta' : 'hafte'}`
   const left = goal - done
   const message =
     pausedThisWeek && !kept
       ? 'Is hafta pause pe hai. Streak safe.'
       : kept
-        ? 'Is hafte ka vaada poora. Rest days never break it.'
+        ? 'Is hafte ka vaada poora. Rest days se streak nahi tootti.'
         : `${String(left)} aur ${left === 1 ? 'date' : 'dates'} is hafte${
-            streak.current === 0 ? ', aur streak shuru.' : '. Rest days never break it.'
+            streak.current === 0 ? ', aur streak shuru.' : '. Rest days se streak nahi tootti.'
           }`
   return (
     <section className={styles.streak} data-tier={tier} aria-labelledby="streak-title">
       <div className={styles.flame} aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="72" height="72">
+        <svg viewBox="0 0 24 24" width="40" height="40">
           <defs>
             <linearGradient id={gradient} x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" className={styles.stopLow} />
@@ -140,32 +142,24 @@ export function StreakCard({
         </svg>
       </div>
       <div className={styles.streakText}>
-        <h2 id="streak-title" className={styles.kicker}>
-          Streak
-        </h2>
-        <p className={styles.streakN}>
-          <span className="num">{streak.current}</span>{' '}
-          <span className={styles.streakUnit}>{streak.current === 1 ? 'hafta' : 'hafte'}</span>
-        </p>
+        <h3 id="streak-title" className={styles.streakLine}>
+          <span className="visually-hidden">Streak: </span>
+          <span className={styles.streakN}>
+            <span className="num">{streak.current}</span> {streak.current === 1 ? 'hafta' : 'hafte'}
+          </span>
+          {streak.best > 0 ? (
+            <span className={`${styles.part} ${styles.best}`}>
+              {' · '}best <span className="num">{streak.best}</span>
+            </span>
+          ) : null}
+          <span className={styles.part}>
+            {' · '}is hafte{' '}
+            <span className="num">
+              {done}/{goal}
+            </span>
+          </span>
+        </h3>
         <p className={styles.sub}>{message}</p>
-      </div>
-      <div className={styles.week}>
-        <ol className={styles.dots} aria-hidden="true">
-          {Array.from({ length: Math.min(goal, 7) }, (_, i) => (
-            <li key={i} data-on={i < done} />
-          ))}
-        </ol>
-        <p className={styles.weekText}>
-          <span className="num">
-            {done}/{goal}
-          </span>{' '}
-          is hafte
-        </p>
-        {streak.best > 0 ? (
-          <p className={styles.best}>
-            Best <span className="num">{weeks(streak.best)}</span>
-          </p>
-        ) : null}
       </div>
     </section>
   )

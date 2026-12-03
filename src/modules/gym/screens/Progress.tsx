@@ -6,7 +6,8 @@ import { REGIONS } from '../../../core/data/regions.ts'
 import { dayKey, parseDayKey, weekKey } from '../../../core/dates.ts'
 import { exercise, hasExercise } from '../../../core/engine/candidates.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
-import { buildCalendar, type CalendarModel } from '../../../core/stats/calendar.ts'
+import { buildCalendar, MONTHS, type CalendarModel } from '../../../core/stats/calendar.ts'
+import { bigNumber } from '../../../core/stats/format.ts'
 import {
   byId,
   liftRecord,
@@ -15,13 +16,20 @@ import {
   type LiftRecord,
 } from '../../../core/stats/records.ts'
 import { streakGoalFor } from '../../../core/stats/streak.ts'
+import { KG_PER_LB, type Units } from '../../../core/units.ts'
+import type { SessionRow } from '../../../db/db.ts'
 import { Segmented } from '../../../ui/components/Controls.tsx'
 import { Icon } from '../../../ui/components/Icon.tsx'
 import { Card, Empty, Header, LoveLine, Screen, Section } from '../../../ui/components/Layout.tsx'
 import { HEAT_WORDS, heatStep } from '../../../ui/muscle-map/heat.ts'
 import { MuscleMap } from '../../../ui/muscle-map/MuscleMap.tsx'
 import { BodyweightCard } from '../components/BodyweightCard.tsx'
-import { LifetimeCard, StreakCard } from '../components/progress/Hero.tsx'
+import { LifetimeCard, StreakLine } from '../components/progress/Hero.tsx'
+import {
+  historyMonths,
+  sessionVolumes,
+  type MonthGroup,
+} from '../components/progress/historyMonths.ts'
 import { IshqCalendar } from '../components/progress/IshqCalendar.tsx'
 import { RecordsWall } from '../components/progress/RecordsWall.tsx'
 import { usePausedWeeks, useProgressDigest } from '../components/progress/useProgressData.ts'
@@ -30,6 +38,8 @@ import styles from './Progress.module.css'
 
 const WEEK = 7 * 86_400_000
 const EMPTY_NAMES: ReadonlyMap<string, string> = new Map()
+/** The records wall ranks compound lifts first (wallTier). */
+const isCompound = (id: string) => hasExercise(id) && exercise(id).mechanic === 'compound'
 const hafte = (n: number) => `${String(n)} ${n === 1 ? 'hafta' : 'hafte'}`
 const openSession = (id: string) => {
   navigate(`/progress/session/${id}`)
@@ -56,7 +66,7 @@ function calendarSummary(cal: CalendarModel, firstEver: number | null, now: numb
     big: `${String(cal.dates)} ${cal.dates === 1 ? 'date' : 'dates'}.`,
     sub:
       cal.bestRun > 0
-        ? `Saal ka sabse lamba streak: ${hafte(cal.bestRun)}.`
+        ? `Is saal ka best: ${hafte(cal.bestRun)}.`
         : 'Pehla poora hafta abhi baaki hai.',
   }
 }
@@ -91,11 +101,13 @@ export function Progress() {
   // The 371-cell grid renders in a second, background pass: the hero paints first, and the
   // first frame is not one long task (measured at 6× CPU, ADR-030).
   const grid = useDeferredValue(calendar)
-  const wall = useMemo(() => rankRecords(records, 5), [records])
+  const wall = useMemo(() => rankRecords(records, 5, isCompound), [records])
   const others = useMemo(
     () => [...records].sort((a, b) => b.sessions - a.sessions || byId(a, b)),
     [records],
   )
+  const volumes = useMemo(() => (data ? sessionVolumes(data.lifts) : null), [data])
+  const months = useMemo(() => historyMonths(stats?.done ?? [], volumes), [stats?.done, volumes])
 
   const empty = stats !== undefined && stats.done.length === 0
   const emptyLine = useCopyLine(empty ? 'empty_history' : null)
@@ -110,10 +122,13 @@ export function Progress() {
     <Screen label="Progress">
       <Header title="Progress" />
       <LifetimeCard lifetime={data?.lifetime ?? null} fresh={empty} units={units} />
-      <StreakCard streak={stats.streak} pausedThisWeek={paused.has(weekKey(parseDayKey(today)))} />
 
       <Section title="Ishq Calendar">
         <Card className={styles.calendarCard} aria-busy={grid ? undefined : true}>
+          <StreakLine
+            streak={stats.streak}
+            pausedThisWeek={paused.has(weekKey(parseDayKey(today)))}
+          />
           <div id="calendar-summary" className={styles.calendarSummary}>
             <p className={styles.calendarBig}>
               {summary.count}
@@ -138,7 +153,7 @@ export function Progress() {
         </Card>
       </Section>
 
-      <Section title="Records">
+      <Section title="Records ki deewar">
         {wall.length > 0 ? (
           <RecordsWall records={wall} units={units} />
         ) : data === undefined ? (
@@ -223,7 +238,7 @@ export function Progress() {
                   <span className={styles.rowText}>
                     <span className={styles.rowName}>{exercise(r.exerciseId).name}</span>
                     <span className={styles.sub}>
-                      {r.sessions} {r.sessions === 1 ? 'session' : 'sessions'}
+                      {r.sessions} {r.sessions === 1 ? 'date' : 'dates'}
                     </span>
                   </span>
                   <Icon name="next" size={18} />
@@ -235,30 +250,111 @@ export function Progress() {
       ) : null}
 
       {empty ? null : (
-        <Section title="History">
-          <ul className={styles.rows}>
-            {stats.done.slice(0, 30).map((s) => (
-              <li key={s.id}>
-                <a className={styles.row} href={`#/progress/session/${s.id}`}>
-                  <span className={styles.rowText}>
-                    <span className={styles.rowName}>{DAY_NAMES[s.kind]}</span>
-                    <span className={styles.sub}>
-                      {new Date(s.startedAt).toLocaleDateString('en-IN', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                      {s.deload ? ' · deload' : ''}
-                      {s.atHome ? ' · ghar pe' : ''}
-                    </span>
-                  </span>
-                  <Icon name="next" size={18} />
-                </a>
-              </li>
-            ))}
-          </ul>
+        <Section title="Dates ki diary">
+          <HistoryByMonth months={months} volumes={volumes} units={units} now={today} />
         </Section>
       )}
     </Screen>
+  )
+}
+
+/** "Nov 2025" (the year only when it isn't this year's). */
+function monthName(m: MonthGroup<SessionRow>, thisYear: number): string {
+  const name = MONTHS[m.month] ?? ''
+  return m.year === thisYear ? name : `${name} ${String(m.year)}`
+}
+
+/** "1.8 lakh kg", "41.2K lb", or "1,240 reps" for bodyweight training; null while counting. */
+function volumeText(kg: number | null, reps: number | null, units: Units): string | null {
+  if (kg === null || reps === null) return null
+  if (kg > 0)
+    return units === 'metric' ? `${bigNumber(kg)} kg` : `${bigNumber(kg / KG_PER_LB, 'western')} lb`
+  return reps > 0 ? `${bigNumber(reps, units === 'metric' ? 'indian' : 'western')} reps` : null
+}
+
+/**
+ * History by month (v2 P3): "Nov · 12 dates · 1.8 lakh kg". The newest month is open; the rest
+ * are folded, each a native disclosure (keyboard, screen readers and Find all work), and a
+ * folded month renders no rows at all, so two years of dates cost nothing until opened.
+ */
+function HistoryByMonth({
+  months,
+  volumes,
+  units,
+  now,
+}: {
+  months: readonly MonthGroup<SessionRow>[]
+  volumes: ReadonlyMap<string, { kg: number; reps: number }> | null
+  units: Units
+  /** Today's day key: the year label follows the clock. */
+  now: string
+}) {
+  // Months the person opened or closed; any other month is open only if it is the newest.
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const thisYear = Number(now.slice(0, 4))
+  const isOpen = (m: MonthGroup<SessionRow>, i: number) => toggled.get(m.key) ?? i === 0
+  return (
+    <div className={styles.months}>
+      {months.map((m, i) => {
+        const open = isOpen(m, i)
+        const total = volumeText(m.kg, m.reps, units)
+        return (
+          <details
+            key={m.key}
+            className={styles.month}
+            open={open}
+            onToggle={(e) => {
+              const next = e.currentTarget.open
+              if (next !== open) setToggled((t) => new Map(t).set(m.key, next))
+            }}
+          >
+            <summary className={styles.monthHead}>
+              <span className={styles.monthName}>{monthName(m, thisYear)}</span>
+              <span className={styles.monthMeta}>
+                <span className="num">{m.sessions.length}</span>{' '}
+                {m.sessions.length === 1 ? 'date' : 'dates'}
+                {total ? (
+                  <>
+                    {' · '}
+                    <span className="num">{total}</span>
+                  </>
+                ) : null}
+              </span>
+              <span className={styles.allChevron} aria-hidden="true">
+                <Icon name="next" size={18} />
+              </span>
+            </summary>
+            {open ? (
+              <ul className={`${styles.rows} ${styles.monthRows}`}>
+                {m.sessions.map((s) => {
+                  const v = volumes?.get(s.id)
+                  const vol = v ? volumeText(v.kg, v.reps, units) : null
+                  return (
+                    <li key={s.id}>
+                      <a className={styles.row} href={`#/progress/session/${s.id}`}>
+                        <span className={styles.rowText}>
+                          <span className={styles.rowName}>{DAY_NAMES[s.kind]}</span>
+                          <span className={styles.sub}>
+                            {new Date(s.startedAt).toLocaleDateString('en-IN', {
+                              weekday: 'short',
+                              day: 'numeric',
+                              month: 'short',
+                            })}
+                            {s.deload ? ' · deload' : ''}
+                            {s.atHome ? ' · ghar pe' : ''}
+                          </span>
+                        </span>
+                        {vol ? <span className={`${styles.rowVol} num`}>{vol}</span> : null}
+                        <Icon name="next" size={18} />
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : null}
+          </details>
+        )
+      })}
+    </div>
   )
 }

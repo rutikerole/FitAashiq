@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 import { exercise } from '../../../../core/engine/candidates.ts'
 import { sparkline } from '../../../../core/stats/chart.ts'
 import type { LiftRecord } from '../../../../core/stats/records.ts'
 import { formatWeight, toDisplayWeight, type Units } from '../../../../core/units.ts'
+import { perHand } from './perHand.ts'
 import styles from './RecordsWall.module.css'
 
 const W = 160
@@ -74,6 +75,18 @@ function value(r: LiftRecord, units: Units): { n: string; tag: string; from: str
   }
 }
 
+/**
+ * What a run of tiles is measured by. The wall is ranked in tiers of one measure each
+ * (wallTier), so when the measure changes part-way, a caption says so: an estimate is never
+ * read as if it were the same kind of number as the heaviest weight beside it.
+ */
+const KIND: Record<LiftRecord['metric'], string> = {
+  e1rm: 'Andaazan 1RM',
+  kg: 'Sabse bhaari weight',
+  reps: 'Sabse zyada reps',
+  sec: 'Sabse lamba hold',
+}
+
 const GAIN_WORD: Record<LiftRecord['metric'], string> = {
   e1rm: 'stronger',
   kg: 'heavier',
@@ -92,35 +105,56 @@ function Gain({ r }: { r: LiftRecord }) {
   )
 }
 
-/** The records wall: the top lifts as trophies, each a link to its strength curve. */
+/**
+ * The records wall: the top lifts as trophies, each a link to its strength curve. A dumbbell
+ * pair's weight reads "/hand" (perHand.ts): it is the weight of one of the two dumbbells.
+ */
 export function RecordsWall({ records, units }: { records: readonly LiftRecord[]; units: Units }) {
   return (
     <ol className={styles.wall}>
       {records.map((r, i) => {
         const v = value(r, units)
+        const e = exercise(r.exerciseId)
+        const hand = (r.metric === 'e1rm' || r.metric === 'kg') && perHand(e)
+        const prev = records[i - 1]
+        const caption = i > 0 && prev && prev.metric !== r.metric ? KIND[r.metric] : null
         return (
-          <li key={r.exerciseId} className={i === 0 ? styles.heroItem : undefined}>
-            <a
-              className={styles.tile}
-              data-first={i === 0 || undefined}
-              href={`#/progress/exercise/${r.exerciseId}`}
-            >
-              <span className={styles.head}>
-                {/* The ordered list already says "1 of 5". */}
-                <span className={styles.rank} aria-hidden="true">
-                  {i + 1}
+          <Fragment key={r.exerciseId}>
+            {caption ? (
+              // Visual only: each tile's own tag ("e1RM", "max") says the same to a screen reader.
+              <li className={styles.kind} aria-hidden="true">
+                {caption}
+              </li>
+            ) : null}
+            <li className={i === 0 ? styles.heroItem : undefined}>
+              <a
+                className={styles.tile}
+                data-first={i === 0 || undefined}
+                href={`#/progress/exercise/${r.exerciseId}`}
+              >
+                <span className={styles.head}>
+                  {/* The ordered list already says "1 of 5". */}
+                  <span className={styles.rank} aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className={styles.name}>{e.name}</span>
                 </span>
-                <span className={styles.name}>{exercise(r.exerciseId).name}</span>
-              </span>
-              <span className={styles.value}>
-                <span className={`${styles.n} num`}>{v.n}</span>{' '}
-                <span className={styles.tag}>{v.tag}</span>
-                {v.from ? <span className={styles.from}>{v.from}</span> : null}
-              </span>
-              <Sparkline values={r.values} tall={i === 0} />
-              <Gain r={r} />
-            </a>
-          </li>
+                <span className={styles.value}>
+                  <span className={`${styles.n} num`}>{v.n}</span>
+                  {hand ? (
+                    <span className={styles.hand}>
+                      <span aria-hidden="true">/hand</span>
+                      <span className="visually-hidden"> per hand</span>
+                    </span>
+                  ) : null}{' '}
+                  <span className={styles.tag}>{v.tag}</span>
+                  {v.from ? <span className={styles.from}>{v.from}</span> : null}
+                </span>
+                <Sparkline values={r.values} tall={i === 0} />
+                <Gain r={r} />
+              </a>
+            </li>
+          </Fragment>
         )
       })}
     </ol>

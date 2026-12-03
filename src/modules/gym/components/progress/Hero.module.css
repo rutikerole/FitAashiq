@@ -77,39 +77,34 @@
   line-height: 1.1;
 }
 
+/* The streak, folded into the Ishq Calendar's header (v2 P3): one strip, not a second big card,
+   so "0 hafte" and the year's best sit in one sentence and can't contradict each other. */
 .streak {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    'flame text'
-    'week week';
+  display: flex;
   align-items: center;
-  column-gap: var(--space-3);
-  row-gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
   border: 1px solid var(--line-hair);
-  box-shadow: var(--highlight-top);
   background:
-    radial-gradient(70% 120% at 0% 40%, rgb(255 61 110 / 0.2), transparent 70%), var(--surface-1);
+    radial-gradient(80% 140% at 0% 50%, rgb(255 61 110 / 0.16), transparent 70%), var(--surface-2);
 }
-/* Earned: the shared gold edge, wash and halo (tokens.css, ADR-031). */
+/* Earned (6+ weeks, like the badge): the shared gold edge, wash and halo (tokens.css, ADR-031). */
 .streak[data-tier='gold'] {
   border-color: var(--gold-line);
   background:
-    radial-gradient(70% 120% at 0% 40%, rgb(255 182 39 / 0.22), transparent 70%), var(--surface-1);
-  box-shadow: var(--highlight-top), var(--gold-halo);
+    radial-gradient(80% 140% at 0% 50%, rgb(255 182 39 / 0.22), transparent 70%), var(--surface-2);
+  box-shadow: var(--gold-halo);
 }
 .streak[data-tier='ember'] {
-  background: var(--surface-1);
+  background: var(--surface-2);
 }
 .flame {
-  grid-area: flame;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-left: calc(-1 * var(--space-2));
+  width: 40px;
+  height: 40px;
 }
 .flame svg {
   transform-origin: 50% 90%;
@@ -142,77 +137,38 @@
 }
 .streak[data-tier='ember'] .flamePath {
   stroke: var(--text-3);
-  stroke-width: 1.2;
+  stroke-width: 1.5;
 }
 .streakText {
-  grid-area: text;
+  flex: 1;
   min-width: 0;
+}
+.streakLine {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
 }
 .streakN {
   font-family: var(--font-display);
-  font-size: var(--fs-d3);
+  font-size: var(--fs-xl);
   font-weight: var(--fw-black);
   letter-spacing: var(--ls-display);
   color: var(--text-display);
-  line-height: 1.05;
-}
-.streak[data-tier='gold'] .streakN {
-  color: var(--gold-soft);
-}
-.streakUnit {
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-bold);
-  color: var(--text-2);
-}
-.sub {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-}
-.week {
-  grid-area: week;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line-hair);
-}
-.dots {
-  display: flex;
-  gap: 6px;
-}
-.dots li {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line-input);
-}
-.dots li[data-on='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-}
-.streak[data-tier='gold'] .dots li[data-on='true'] {
-  border-color: var(--gold);
-  background: var(--gold);
-  box-shadow: 0 0 8px var(--gold-glow);
-}
-.weekText {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-.best {
-  margin-left: auto;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line-soft);
-  color: var(--text-2);
-  font-size: var(--fs-label);
-  font-weight: var(--fw-semibold);
   white-space: nowrap;
 }
+.streak[data-tier='gold'] .streakN,
 .streak[data-tier='gold'] .best {
-  border-color: var(--gold-line);
   color: var(--gold-soft);
+}
+.part {
+  white-space: nowrap;
+}
+.sub {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
 }
 
 @keyframes flicker {

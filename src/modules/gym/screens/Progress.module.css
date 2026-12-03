@@ -232,3 +232,83 @@
   color: var(--gold);
   font-size: var(--fs-sm);
 }
+
+/* History by month (v2 P3): one disclosure per month, the newest open. */
+.months {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line-hair);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.month + .month {
+  border-top: 1px solid var(--line-hair);
+}
+.monthHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-hero);
+  padding: var(--space-2) var(--space-4);
+  list-style: none;
+  cursor: pointer;
+}
+.monthHead::-webkit-details-marker {
+  display: none;
+}
+.monthHead:active {
+  background: var(--surface-2);
+}
+.monthName {
+  min-width: 4.5ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text-display);
+  white-space: nowrap;
+}
+.monthMeta {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.month .allChevron {
+  margin-left: 0;
+}
+.month[open] .allChevron {
+  transform: rotate(90deg);
+}
+.month[open] .monthHead {
+  background: var(--surface-2);
+}
+/* Inside a month the rows sit flush: the month list is already the card. */
+.monthRows {
+  border: 0;
+  border-top: 1px solid var(--line-hair);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  animation: rowsIn var(--dur-base) var(--ease-out) backwards;
+}
+.rowVol {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+@keyframes rowsIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .monthRows {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .monthRows {
+  animation: none;
+}
