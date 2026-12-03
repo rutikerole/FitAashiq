@@ -6,7 +6,7 @@ import { gentleFor, useCopyLine, useCopyPicker } from '../../../app/useCopy.ts'
 import { beatSecond } from '../../../core/breath.ts'
 import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise } from '../../../core/engine/candidates.ts'
-import { perHand, weightUnit } from '../../../core/perHand.ts'
+import { perHand, weightUnit, type Said } from '../../../core/perHand.ts'
 import { prText } from '../components/workout/prText.ts'
 import { contextFrom, equipmentFor, type EngineContext } from '../../../core/engine/context.ts'
 import { explainTarget } from '../../../core/engine/explain.ts'
@@ -173,8 +173,8 @@ export function Workout({ session }: { session: SessionRow }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const finishing = useRef(false)
   const [celebration, setCelebration] = useState<null | {
-    value: string
-    delta: string | null
+    value: Said
+    delta: Said | null
     name: string
     line: string | null
   }>(null)
@@ -806,7 +806,8 @@ export function Workout({ session }: { session: SessionRow }) {
     prCount.current += 1
     const line = await pick('new_pr', { exercise: e.name })
     if (prCount.current === 1) setCelebration({ value, delta, name: e.name, line })
-    else toast(`Naya PR: ${e.name} · ${value}`, 'gold')
+    else
+      toast(`Naya PR: ${e.name} · ${value.shown}`, 'gold', `Naya PR: ${e.name} · ${value.spoken}`)
   }
 
   /** The logger's ghost line for the set about to be logged (null: none, e.g. a first time). */

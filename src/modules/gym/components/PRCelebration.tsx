@@ -3,6 +3,10 @@ import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { armGhostGuard } from '../../../platform/ghostGuard.ts'
 import { restoreFocus } from '../../../platform/focus.ts'
 import { SHEET_GUARD_MS } from '../../../ui/components/Sheet.tsx'
+import { Spoken } from '../../../ui/components/Spoken.tsx'
+import type { Said } from '../../../core/perHand.ts'
+
+const said = (t: string | Said): Said => (typeof t === 'string' ? { shown: t, spoken: t } : t)
 import styles from './PRCelebration.module.css'
 
 /**
@@ -16,8 +20,9 @@ export function PRCelebration({
   line,
   onDone,
 }: {
-  value: string
-  delta: string | null
+  /** Plain, or shown one way and read another ("12 kg/haath", read "12 kg per hand"). */
+  value: string | Said
+  delta: string | Said | null
   exerciseName: string
   line: string | null
   onDone: () => void
@@ -75,9 +80,15 @@ export function PRCelebration({
       <div className={styles.bloom} aria-hidden="true" />
       <div className={styles.content}>
         <p className={styles.kicker}>Naya PR</p>
-        <p className={styles.value}>{value}</p>
+        <p className={styles.value}>
+          <Spoken {...said(value)} />
+        </p>
         <p className={styles.name}>{exerciseName}</p>
-        {delta ? <p className={styles.delta}>{delta}</p> : null}
+        {delta ? (
+          <p className={styles.delta}>
+            <Spoken {...said(delta)} />
+          </p>
+        ) : null}
         {line ? <p className={styles.line}>{line}</p> : null}
         <button ref={button} type="button" className={styles.btn} onClick={onDone}>
           Aage badho

@@ -67,6 +67,18 @@ test('a new record on a dumbbell pair is celebrated per haath (pass 84)', () => 
   const bar = exercise('barbell-back-squat')
   expect(perHand(pair)).toBe(true)
   const pr = { kind: 'weight', value: 12, previous: 10 } as Parameters<typeof prText>[0]
-  expect(prText(pr, pair, 'metric')).toEqual({ value: '12 kg/haath', delta: '+2 kg/haath' })
-  expect(prText(pr, bar, 'metric')).toEqual({ value: '12 kg', delta: '+2 kg' })
+  // Shown "kg/haath", read "kg per hand" (never "kg slash haath", pass 86).
+  expect(prText(pr, pair, 'metric')).toEqual({
+    value: { shown: '12 kg/haath', spoken: '12 kg per hand' },
+    delta: { shown: '+2 kg/haath', spoken: '+2 kg per hand' },
+  })
+  expect(prText(pr, bar, 'metric')).toEqual({
+    value: { shown: '12 kg', spoken: '12 kg' },
+    delta: { shown: '+2 kg', spoken: '+2 kg' },
+  })
+  const e1rm = { kind: 'e1rm', value: 14, previous: 12 } as Parameters<typeof prText>[0]
+  expect(prText(e1rm, pair, 'metric').delta).toEqual({
+    shown: '+2 kg/haath est. 1RM',
+    spoken: '+2 kg per hand est. 1RM',
+  })
 })

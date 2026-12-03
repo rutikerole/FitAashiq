@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { reasonOf } from '../../app/errors.ts'
 import { Icon } from './Icon.tsx'
+import { Spoken } from './Spoken.tsx'
 import { ToastContext, type Show, type ToastTone } from './toastContext.ts'
 import styles from './Toast.module.css'
 
 interface ToastItem {
   id: number
   text: string
+  spoken: string
   tone: ToastTone
 }
 
 /** Short, non-blocking messages. One aria-live region announces them to screen readers. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
-  const show = useCallback<Show>((text, tone = 'love') => {
+  const show = useCallback<Show>((text, tone = 'love', spoken = text) => {
     const id = Date.now() + Math.random()
-    setItems((list) => [...list.slice(-1), { id, text, tone }])
+    setItems((list) => [...list.slice(-1), { id, text, spoken, tone }])
     setTimeout(() => {
       setItems((list) => list.filter((t) => t.id !== id))
     }, 3600)
@@ -41,7 +43,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.tone !== 'plain' ? (
               <Icon name={t.tone === 'gold' ? 'sparkle' : 'heart'} size={20} />
             ) : null}
-            <span className={t.tone === 'love' ? styles.love : undefined}>{t.text}</span>
+            <span className={t.tone === 'love' ? styles.love : undefined}>
+              <Spoken shown={t.text} spoken={t.spoken} />
+            </span>
           </div>
         ))}
       </div>
