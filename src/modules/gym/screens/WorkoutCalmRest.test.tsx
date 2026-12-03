@@ -121,6 +121,22 @@ test(
 )
 
 test(
+  '±15 during the first moments keeps the logger open for that rest, like a step',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await tapWhenReady(setDone)
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    await tapWhenReady(() => screen.getByRole('button', { name: /^\+15/ }))
+    await wait(REST_SETTLE_MS + 600)
+    expect(screen.queryByRole('button', { name: /Agla:/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Set done/ })).toBeTruthy()
+  },
+)
+
+test(
   'the logger opens by itself at 10 s left ("Taiyaar?"); that moment ignores taps and steps; +15 keeps it open',
   { timeout: 30_000 },
   async () => {

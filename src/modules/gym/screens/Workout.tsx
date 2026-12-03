@@ -477,8 +477,8 @@ export function Workout({ session }: { session: SessionRow }) {
   // The calm rest (ADR-028): once a rest has settled, the logger folds into one "Agla" row and the
   // breathing ring has the screen. It opens again on a tap on that row, by itself for the last
   // READY_MS of the rest, and when the rest ends or is skipped. A rest the logger was opened for
-  // (a tap on the row, a step, the keypad, a picked set, or the last 10 s) stays open, even after
-  // a +15: it never folds away under someone using it.
+  // (a tap on the row, a step, the keypad, a picked set, ±15 before it folds, or the last 10 s)
+  // stays open, even after a +15: it never folds away under someone using it.
   const [openFor, setOpenFor] = useState<number | null>(null)
   const folded =
     resting &&
@@ -1065,6 +1065,9 @@ export function Workout({ session }: { session: SessionRow }) {
             }}
             onAdjust={(sec) => {
               if (session.restEndsAt === null) return
+              // ±15 in the first 2 s is someone using the open dock: like a step, the keypad or
+              // a picked set, it keeps the logger open for this rest. Once folded it stays folded.
+              if (!folded) keepOpen()
               const ends = Math.max(Date.now(), session.restEndsAt + sec * 1000)
               const applied = Math.round((ends - session.restEndsAt) / 1000)
               setRestTotal(Math.max(5000, restTotalMs + applied * 1000))
