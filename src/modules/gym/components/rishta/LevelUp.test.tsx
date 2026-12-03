@@ -7,7 +7,9 @@ import type { RishtaCardSheetProps } from '../../../../ui/share/RishtaCardSheet.
 import { ToastContext } from '../../../../ui/components/toastContext.ts'
 
 const opened: RishtaCardSheetProps[] = []
-let failImport = false
+/** What reading the card's code throws (null: it loads). */
+let failImport: Error | null = null
+const STALE = new Error('Failed to fetch dynamically imported module')
 function FakeSheet(props: RishtaCardSheetProps) {
   opened.push(props)
   return (
@@ -19,13 +21,18 @@ function FakeSheet(props: RishtaCardSheetProps) {
   )
 }
 // What a card that cannot load says (mid-workout, offline, reload once) is chunks.ts's to decide.
-vi.mock('../../../../app/chunks.ts', () => ({
-  cardGone: (card: string) => Promise.resolve(`gone: ${card}`),
+// Which errors are a stale chunk is chunks.ts's real rule.
+const { gone } = vi.hoisted(() => ({
+  gone: vi.fn((card: string) => Promise.resolve(`gone: ${card}`)),
+}))
+vi.mock('../../../../app/chunks.ts', async (actual) => ({
+  ...(await actual<typeof import('../../../../app/chunks.ts')>()),
+  cardGone: (card: string) => gone(card),
 }))
 vi.mock('../../../../ui/share/RishtaCardSheet.tsx', () => ({
   // A chunk that cannot load rejects the import; reading the export stands in for that here.
   get RishtaCardSheet() {
-    if (failImport) throw new Error('Failed to fetch dynamically imported module')
+    if (failImport) throw failImport
     return FakeSheet
   },
 }))
@@ -42,7 +49,8 @@ const START = rishta({
 
 beforeEach(() => {
   opened.length = 0
-  failImport = false
+  failImport = null
+  gone.mockClear()
   vi.useFakeTimers()
 })
 afterEach(() => {
@@ -119,7 +127,7 @@ describe('the ceremony’s card button', () => {
 
   test('a card that cannot load says so, and the ceremony carries on as before', async () => {
     // The card's chunk is gone (an old tab after an update, or offline before install).
-    failImport = true
+    failImport = STALE
     const toast = vi.fn()
     const onDone = vi.fn()
     render(
@@ -134,4 +142,21 @@ describe('the ceremony’s card button', () => {
     vi.advanceTimersByTime(LEVEL_UP_MS)
     expect(onDone).toHaveBeenCalledTimes(1)
   })
+})
+
+test('a genuine error in the card’s code is said kindly, with no stale-chunk reload (pass 86)', async () => {
+  failImport = new TypeError("Cannot read properties of undefined (reading 'level')")
+  const toast = vi.fn()
+  render(
+    <ToastContext value={toast}>
+      <LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={vi.fn()} />
+    </ToastContext>,
+  )
+  await tapCard('Rishta card banao')
+  expect(toast).toHaveBeenCalledWith(
+    "Rishta card nahi khula (Cannot read properties of undefined (reading 'level')). Dobara try karo.",
+    'plain',
+  )
+  expect(gone).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog', { name: 'Card sheet' })).toBeNull()
 })

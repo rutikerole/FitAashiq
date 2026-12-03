@@ -5,7 +5,8 @@ import { armGhostGuard } from '../../../../platform/ghostGuard.ts'
 import { haptic } from '../../../../platform/haptics.ts'
 import { useReducedMotion } from '../../../../platform/motion.ts'
 import { SHEET_GUARD_MS } from '../../../../ui/components/Sheet.tsx'
-import { cardGone } from '../../../../app/chunks.ts'
+import { cardGone, isChunkGone } from '../../../../app/chunks.ts'
+import { reasonOf } from '../../../../app/errors.ts'
 import { useToast } from '../../../../ui/components/toastContext.ts'
 import type { RishtaCardSheetProps } from '../../../../ui/share/RishtaCardSheet.tsx'
 import { LiquidHeart } from './LiquidHeart.tsx'
@@ -157,12 +158,15 @@ export function LevelUp({
     try {
       const { RishtaCardSheet } = await import('../../../../ui/share/RishtaCardSheet.tsx')
       setCardSheet(() => RishtaCardSheet)
-    } catch {
+    } catch (err) {
       cardOpen.current = false
       countdown.current()
+      const card = shaadi ? 'Shaadi card' : 'Rishta card'
       // Its code is gone after an update (or unreachable offline): the story card's rules
-      // (chunks.ts), never "reload and try again" mid-workout (device pass 83).
-      toast(await cardGone(shaadi ? 'Shaadi card' : 'Rishta card'), 'plain')
+      // (chunks.ts), never "reload and try again" mid-workout (device pass 83). A genuine error
+      // in code that did load is said as it is, with no reload, which would not fix it.
+      if (isChunkGone(err)) toast(await cardGone(card), 'plain')
+      else toast(`${card} nahi khula (${reasonOf(err)}). Dobara try karo.`, 'plain')
     } finally {
       setOpening(false)
     }

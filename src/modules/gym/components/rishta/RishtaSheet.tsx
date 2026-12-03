@@ -5,7 +5,8 @@ import { shaadiReason } from '../../../../core/fun/shaadi.ts'
 import { Button } from '../../../../ui/components/Button.tsx'
 import { Sheet } from '../../../../ui/components/Sheet.tsx'
 import { Icon } from '../../../../ui/components/Icon.tsx'
-import { cardGone } from '../../../../app/chunks.ts'
+import { cardGone, isChunkGone } from '../../../../app/chunks.ts'
+import { reasonOf } from '../../../../app/errors.ts'
 import { useToast } from '../../../../ui/components/toastContext.ts'
 import type { RishtaCardSheetProps } from '../../../../ui/share/RishtaCardSheet.tsx'
 import { useNow } from '../../hooks.ts'
@@ -61,10 +62,12 @@ export function RishtaSheet({
     try {
       const { RishtaCardSheet } = await import('../../../../ui/share/RishtaCardSheet.tsx')
       setCardSheet(() => RishtaCardSheet)
-    } catch {
+    } catch (err) {
       // Its code is gone after an update (or unreachable offline): the story card's rules
-      // (chunks.ts), never "reload and try again" mid-workout (device pass 83).
-      toast(await cardGone('Shaadi card'), 'plain')
+      // (chunks.ts), never "reload and try again" mid-workout (device pass 83). A genuine error
+      // in code that did load is said as it is, with no reload, which would not fix it.
+      if (isChunkGone(err)) toast(await cardGone('Shaadi card'), 'plain')
+      else toast(`Shaadi card nahi khula (${reasonOf(err)}). Dobara try karo.`, 'plain')
     } finally {
       setOpening(false)
     }

@@ -45,6 +45,24 @@ export async function chunkFailed(isWorkout = false): Promise<boolean> {
 }
 
 /**
+ * Whether a failed dynamic import is a chunk that could not be fetched (this tab runs an old
+ * version whose files are gone after an update, or there is no network), in each browser's words
+ * (and Vite's, for a chunk's stylesheet). Anything else is a genuine error in code that did load:
+ * reloading would not fix it, so it gets a friendly toast and no reload (review pass 86).
+ */
+export function isChunkGone(err: unknown): boolean {
+  // An error that wraps another (its `cause`) is a chunk gone when what it wraps is.
+  for (let e = err, depth = 0; e !== undefined && depth < 5; depth++) {
+    const message = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+    if (CHUNK_GONE.test(message)) return true
+    e = e instanceof Error ? e.cause : undefined
+  }
+  return false
+}
+const CHUNK_GONE =
+  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i
+
+/**
  * A card loaded on tap (the story card, the Rishta or shaadi card) could not load: its code is
  * gone (this tab runs an old version after an update) or unreachable (offline before install).
  * The same rules as a lazy screen: mid-workout the reload waits for the workout; otherwise it
