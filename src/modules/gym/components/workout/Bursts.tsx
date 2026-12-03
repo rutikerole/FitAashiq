@@ -3,20 +3,20 @@ import styles from './Bursts.module.css'
 const HEART = 'M12 20.5 4.6 13.3a4.6 4.6 0 0 1 6.5-6.6l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.6Z'
 
 // Fixed, hand-placed hearts: the same burst every time (no randomness in render). They leave the
-// top edge of "Set done" and skate outwards along it (dx), lifting at most 18 px (rise < 0) or
-// dipping onto the button (rise > 0): the burst stays below the stepper row, so it never covers the
-// plate label above the button or anything higher (ADR-028). The ones that land on the pink button
-// are drawn light, so they still show.
+// top edge of "Set done" and skate outwards along it (dx), lifting at most 6 px (rise < 0) or
+// dipping onto the button (rise > 0). Even where the stepper row sits 12 px above the button
+// (short phones hide the barbell while resting), they stay below it, so they never cover the
+// plate label or anything higher (ADR-028). Drawn light, so they show on the pink button.
 const HEARTS = [
-  { dx: -150, rise: -14, size: 14, delay: 40, rot: -26, tone: 'soft' },
-  { dx: -112, rise: -18, size: 18, delay: 0, rot: -16, tone: 'pink' },
-  { dx: -74, rise: 16, size: 13, delay: 90, rot: -10, tone: 'light' },
-  { dx: -40, rise: -10, size: 20, delay: 20, rot: -6, tone: 'pink' },
-  { dx: -6, rise: 22, size: 16, delay: 130, rot: 4, tone: 'light' },
-  { dx: 34, rise: -12, size: 22, delay: 10, rot: 8, tone: 'pink' },
-  { dx: 70, rise: 14, size: 14, delay: 70, rot: 14, tone: 'light' },
-  { dx: 108, rise: -16, size: 18, delay: 50, rot: 20, tone: 'soft' },
-  { dx: 148, rise: -12, size: 13, delay: 110, rot: 28, tone: 'pink' },
+  { dx: -150, rise: -4, size: 13, delay: 40, rot: -26, tone: 'soft' },
+  { dx: -114, rise: 10, size: 17, delay: 0, rot: -16, tone: 'light' },
+  { dx: -78, rise: -6, size: 14, delay: 90, rot: -10, tone: 'soft' },
+  { dx: -42, rise: 20, size: 19, delay: 20, rot: -6, tone: 'light' },
+  { dx: -8, rise: 6, size: 15, delay: 130, rot: 4, tone: 'soft' },
+  { dx: 30, rise: 24, size: 20, delay: 10, rot: 8, tone: 'light' },
+  { dx: 68, rise: -6, size: 14, delay: 70, rot: 14, tone: 'soft' },
+  { dx: 106, rise: 12, size: 17, delay: 50, rot: 20, tone: 'light' },
+  { dx: 146, rise: -4, size: 13, delay: 110, rot: 28, tone: 'soft' },
 ] as const
 
 /**

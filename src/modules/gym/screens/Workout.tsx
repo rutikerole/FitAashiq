@@ -865,10 +865,12 @@ export function Workout({ session }: { session: SessionRow }) {
                     {/* The title row opens the exercise's sheet; the chip only says so. It sits
                         in the name's end padding, so it never wraps onto a line of its own. */}
                     <span className={styles.nameText}>
-                      {e.name}
+                      {/* First in the flow: a placeholder after the name would be a line break
+                          opportunity of its own. Placed at the end of the last line by CSS. */}
                       <span className={styles.infoChip} aria-hidden="true">
                         <Icon name="info" size={16} />
                       </span>
+                      {e.name}
                     </span>
                   </span>
                 </button>
