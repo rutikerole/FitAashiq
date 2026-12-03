@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, test } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { makeProfile } from '../core/test/fixtures.ts'
 import { db } from '../db/db.ts'
 import {
@@ -10,6 +10,7 @@ import {
   startSession,
 } from '../db/repo.ts'
 import { App } from './App.tsx'
+import { ENTRANCE_KEPT_MS, entranceDone, navigate } from './router.ts'
 
 beforeEach(async () => {
   await deleteAllData(db)
@@ -48,4 +49,66 @@ test('finishing a workout always lands on its summary, never home (the live quer
     },
     { timeout: 5000 },
   )
+})
+
+describe('screen entrances (ADR-031)', () => {
+  const stage = () => {
+    const el = document.querySelector<HTMLElement>('.stage')
+    if (!el) throw new Error('no screen wrapper')
+    return el
+  }
+
+  beforeEach(() => {
+    entranceDone() // the last test's entrance is long over (the first launch: router.test.ts)
+  })
+
+  test('the incoming screen slides in, live at once; a screen already in does not', async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+    window.history.replaceState(null, '', '#/')
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Namaste, Rutu' })
+    expect(stage().dataset.nav).toBeUndefined()
+    const home = stage()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Progress' }))
+    // The new screen is rendered (no held outgoing screen), in a fresh wrapper marked with how it
+    // arrived. Nothing lies over it: it is the live screen.
+    await waitFor(() => {
+      expect(stage()).not.toBe(home)
+    })
+    expect(stage().dataset.nav).toBe('tab-fwd')
+    expect(screen.queryByRole('heading', { name: 'Namaste, Rutu' })).toBeNull()
+    expect(getComputedStyle(stage()).pointerEvents).not.toBe('none')
+
+    // A screen's own animation ending, bubbling up, is not the entrance ending.
+    const inner = stage().firstElementChild
+    inner?.dispatchEvent(new Event('animationend', { bubbles: true }))
+    expect(stage().dataset.nav).toBe('tab-fwd')
+    stage().dispatchEvent(new Event('animationend', { bubbles: true }))
+    expect(stage().dataset.nav).toBeUndefined() // no transform outlives the entrance
+  })
+
+  test('a going-back navigation enters from the other side', async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+    window.history.replaceState(null, '', '#/plan')
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Tumhara plan', level: 1 })
+    fireEvent.click(screen.getByRole('link', { name: 'Aaj' }))
+    await screen.findByRole('heading', { name: 'Namaste, Rutu' })
+    expect(stage().dataset.nav).toBe('tab-back')
+  })
+
+  test('a screen that appears without a navigation (the first plan) does not slide in', async () => {
+    window.history.replaceState(null, '', '#/')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Chalo, shuru karein' })
+    // A navigation while onboarding shows on every path: no screen wrapper takes its entrance.
+    act(() => {
+      navigate('/progress')
+    })
+    await new Promise((r) => setTimeout(r, ENTRANCE_KEPT_MS + 50))
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu' }))
+    await screen.findByRole('heading', { name: 'Progress', level: 1 }, { timeout: 5000 })
+    expect(stage().dataset.nav).toBeUndefined()
+  })
 })

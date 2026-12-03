@@ -1,17 +1,25 @@
 // A ~60-line hash router (ADR-013): works offline, in a TWA, and with zero server config.
 import { useSyncExternalStore } from 'react'
 import { armGhostGuard } from '../platform/ghostGuard.ts'
-import { navKind, transitionScreen } from '../platform/viewTransition.ts'
+import { navKind, reducedMotion, type NavKind } from '../platform/navMotion.ts'
 
 const read = () => window.location.hash.replace(/^#/, '') || '/'
 
-// One hashchange listener for every subscriber. While a screen transition captures the outgoing
-// screen, the path the app renders is held at the old one for that frame (ADR-031).
+// One hashchange listener for every subscriber. The path changes at once: the new screen is the
+// live screen from its first frame, and only its entrance animates (ADR-031).
 const listeners = new Set<() => void>()
-let held: string | null = null
 let shown: string | null = null
 /** Screens the person came through, to tell "back" from "forward" (look only). */
 let trail: string[] = []
+
+/** How the screen now showing arrived. `seq` counts navigations; `kind` is null once it is in. */
+export interface Entrance {
+  readonly kind: NavKind | null
+  readonly seq: number
+}
+let entering: Entrance = { kind: null, seq: 0 }
+/** Far longer than any entrance (~200 ms) takes to start and run, even on a slow phone. */
+export const ENTRANCE_KEPT_MS = 1000
 
 function notify() {
   for (const l of listeners) l()
@@ -20,24 +28,24 @@ function notify() {
 function onHash() {
   const to = read()
   const from = shown
-  if (from === null || from === to || held !== null) {
-    held = null
-    notify()
-    return
+  if (from !== null && from !== to) {
+    // The screen under the finger changes now: guard now. App re-arms when the new screen has
+    // rendered, so the window runs GHOST_MS from the change, as in v1 (ADR-025).
+    armGhostGuard()
+    const kind = navKind(from, to, trail.at(-1))
+    if (kind === 'pop') trail.pop()
+    else if (kind === 'push') trail = [...trail.slice(-19), from]
+    else trail = []
+    const mine = { kind: reducedMotion() ? null : kind, seq: entering.seq + 1 }
+    entering = mine
+    // App ends it when the animation does. Where none ran (no screen wrapper: onboarding before
+    // a plan exists), it must not be kept for a screen that appears later without a navigation.
+    if (mine.kind !== null)
+      setTimeout(() => {
+        entranceDone(mine.seq)
+      }, ENTRANCE_KEPT_MS)
   }
-  // The screen under the finger is changing now, so guard now: the new screen renders only once
-  // the transition has captured the old one (~2 frames), and a guard armed then left a gap in
-  // which a double tap's second touch was unguarded (pass 77). App re-arms on render as well.
-  armGhostGuard()
-  const kind = navKind(from, to, trail.at(-1))
-  if (kind === 'pop') trail.pop()
-  else if (kind === 'push') trail = [...trail.slice(-19), from]
-  else trail = []
-  held = from
-  transitionScreen(kind, () => {
-    held = null
-    notify()
-  })
+  notify()
 }
 
 const subscribe = (onChange: () => void) => {
@@ -50,8 +58,23 @@ const subscribe = (onChange: () => void) => {
 }
 
 const snapshot = () => {
-  shown = held ?? read()
+  shown = read()
   return shown
+}
+
+/**
+ * The entrance of the screen now showing, read while rendering it (it changes, before the path
+ * does, only on a navigation). Kind null: the first screen of a launch, reduced motion, or the
+ * entrance has finished, so a screen swapped in without a navigation (the first plan replacing
+ * onboarding) never slides.
+ */
+export function currentEntrance(): Entrance {
+  return entering
+}
+
+/** Navigation `seq`'s screen is in: later swaps on that navigation do not animate. */
+export function entranceDone(seq = entering.seq) {
+  if (entering.kind !== null && entering.seq === seq) entering = { kind: null, seq }
 }
 
 export function usePath(): string {

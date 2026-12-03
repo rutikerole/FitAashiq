@@ -35,7 +35,7 @@ import { ToastProvider } from '../ui/components/Toast.tsx'
 import { AppContext, useApp, type AppData } from './context.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import styles from './App.module.css'
-import { match, navigate, screenOf, usePath } from './router.ts'
+import { currentEntrance, entranceDone, match, navigate, screenOf, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
 const RELOADED = 'fa-reloaded'
@@ -324,9 +324,19 @@ function Routes() {
   else if (path === '/yaadein') screen = <Yaadein />
   else screen = <Home />
 
+  // The incoming screen slides in (ADR-031): a fresh wrapper per navigation, marked with how it
+  // arrived. It is the live screen from its first frame; only transform and opacity move.
+  const entrance = currentEntrance()
   return (
     <>
-      <Lazy>{screen}</Lazy>
+      <div
+        key={entrance.seq}
+        className="stage"
+        data-nav={entrance.kind ?? undefined}
+        ref={watchEntrance}
+      >
+        <Lazy>{screen}</Lazy>
+      </div>
       {/* Not offered where it would be deferred anyway: a tap that does nothing reads as broken. */}
       {update && !active && !onboarding ? (
         <div className={styles.update} role="status">
@@ -339,6 +349,26 @@ function Routes() {
       {tabs ? <TabBar current={screenOf(path, routeState).tab} /> : null}
     </>
   )
+}
+
+/**
+ * When the entrance is over (or cut short), unmark the wrapper without re-rendering: no transform
+ * may outlive it, since it would make the wrapper the frame of the workout's fixed dock.
+ */
+function watchEntrance(el: HTMLDivElement | null) {
+  if (!el) return
+  const { seq } = currentEntrance()
+  const settle = (e: AnimationEvent) => {
+    if (e.target !== el) return // a screen's own animation, bubbling up
+    el.removeAttribute('data-nav')
+    entranceDone(seq) // not a newer navigation's, should it already have started
+  }
+  el.addEventListener('animationend', settle)
+  el.addEventListener('animationcancel', settle)
+  return () => {
+    el.removeEventListener('animationend', settle)
+    el.removeEventListener('animationcancel', settle)
+  }
 }
 
 /**

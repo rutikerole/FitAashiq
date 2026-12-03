@@ -18,6 +18,8 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
+  /* A screen sliding in from the side never adds a sideways scroll (ADR-031). */
+  overflow-x: clip;
   line-height: var(--lh-body);
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
@@ -114,121 +116,58 @@ svg {
   }
 }
 
-/* Screen transitions (ADR-031). The router starts a view transition and marks its kind on
-   <html data-nav>; only the root snapshot moves, by transform and opacity, for at most 200 ms.
-   The tab bar is its own layer and stays put while its pill slides. No transition is started
-   under reduced motion; these rules are the backstop. */
-/* Input goes to <html> until a transition finishes, so it must be short: 200 ms, 160 ms between
-   tabs (the root's own group would otherwise run the browser's default 250 ms). */
-::view-transition-group(root) {
-  animation: none;
+/* Screen entrances (ADR-031). App wraps each screen in a fresh .stage per navigation, marked
+   with how it arrived (<div class="stage" data-nav>). Only the incoming screen moves, by
+   transform and opacity, and it takes taps from its first frame. App unmarks it when the
+   animation ends, so no transform outlives it (fill: backwards, never forwards). */
+.stage[data-nav] {
+  animation: 200ms var(--ease-out) backwards;
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-out);
-  animation-fill-mode: both;
-  mix-blend-mode: normal;
+.stage[data-nav='push'] {
+  animation-name: enter-from-right;
 }
-:root[data-nav='push']::view-transition-old(root) {
-  animation-name: vt-behind-left;
+.stage[data-nav='pop'] {
+  animation-name: enter-from-left;
 }
-:root[data-nav='push']::view-transition-new(root) {
-  animation-name: vt-in-right;
+.stage[data-nav^='tab'] {
+  animation-duration: 180ms;
 }
-:root[data-nav='pop']::view-transition-old(root) {
-  z-index: 1;
-  animation-name: vt-out-right;
+.stage[data-nav='tab-fwd'] {
+  animation-name: tab-from-right;
 }
-:root[data-nav='pop']::view-transition-new(root) {
-  animation-name: vt-behind-in-left;
+.stage[data-nav='tab-back'] {
+  animation-name: tab-from-left;
 }
-:root[data-nav^='tab']::view-transition-old(root),
-:root[data-nav^='tab']::view-transition-new(root) {
-  animation-duration: 160ms;
-}
-:root[data-nav^='tab']::view-transition-old(root) {
-  animation-name: vt-hold;
-}
-:root[data-nav='tab-fwd']::view-transition-new(root) {
-  animation-name: vt-tab-in-right;
-}
-:root[data-nav='tab-back']::view-transition-new(root) {
-  animation-name: vt-tab-in-left;
-}
-::view-transition-group(tabbar),
-::view-transition-new(tabbar) {
-  animation: none;
-}
-::view-transition-old(tabbar) {
-  display: none;
-}
-/* The bar leaving (into a workout) or arriving (back from one) fades with the screen. */
-::view-transition-old(tabbar):only-child {
-  display: block;
-  animation: vt-fade-out 160ms var(--ease-out) both;
-}
-::view-transition-new(tabbar):only-child {
-  animation: vt-fade-in 200ms var(--ease-out) both;
-}
-@keyframes vt-in-right {
+@keyframes enter-from-right {
   from {
     opacity: 0;
-    transform: translateX(32%);
+    transform: translateX(24px);
   }
 }
-@keyframes vt-behind-left {
-  to {
-    transform: translateX(-12%);
-  }
-}
-@keyframes vt-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(32%);
-  }
-}
-@keyframes vt-behind-in-left {
-  from {
-    transform: translateX(-12%);
-  }
-}
-@keyframes vt-tab-in-right {
+@keyframes enter-from-left {
   from {
     opacity: 0;
-    transform: translateX(6%);
+    transform: translateX(-24px);
   }
 }
-@keyframes vt-tab-in-left {
+@keyframes tab-from-right {
   from {
     opacity: 0;
-    transform: translateX(-6%);
+    transform: translateX(12px);
   }
 }
-@keyframes vt-hold {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes vt-fade-in {
+@keyframes tab-from-left {
   from {
     opacity: 0;
+    transform: translateX(-12px);
   }
 }
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
-  }
-}
+/* The router starts none under reduced motion; these rules are the backstop. */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full'])::view-transition-group(*),
-  :root:not([data-motion='full'])::view-transition-old(*),
-  :root:not([data-motion='full'])::view-transition-new(*) {
-    animation: none !important;
+  :root:not([data-motion='full']) .stage {
+    animation: none;
   }
 }
-:root[data-motion='reduced']::view-transition-group(*),
-:root[data-motion='reduced']::view-transition-old(*),
-:root[data-motion='reduced']::view-transition-new(*) {
-  animation: none !important;
+:root[data-motion='reduced'] .stage {
+  animation: none;
 }

@@ -274,6 +274,14 @@
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow: 0 -16px 40px rgb(0 0 0 / 0.6);
 }
+/* While the screen slides in, its moving wrapper (not the viewport) would frame a fixed dock,
+   dropping it to the foot of the list. Pinned to the bottom of the screen instead, it slides in
+   with the rest, and is fixed again the moment the entrance ends (ADR-031). */
+:global(.stage[data-nav]) .dock {
+  position: sticky;
+  left: auto;
+  transform: none;
+}
 .setPanel,
 .restPanel,
 .finishPanel {

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ghostGuardActive, GHOST_MS } from '../platform/ghostGuard.ts'
-import { navigate, screenOf, usePath } from './router.ts'
+import { currentEntrance, navigate, screenOf, usePath } from './router.ts'
 
 test('a mistyped link is titled and tabbed as the Home it shows, not as a near-miss', () => {
   for (const path of ['/progressx', '/morefoo', '/plan?x=1', '/plan/foo', '/progress/exercise/%zz'])
@@ -23,16 +23,25 @@ test('the title and tab follow what App shows first: onboarding before a plan, t
   expect(screenOf('/more', { setUp: true, blocked: true })).toEqual({ title: 'More', tab: '/more' })
 })
 
-type VtDoc = Record<string, unknown>
-
-describe('usePath with screen transitions (ADR-031)', () => {
+describe('usePath and screen entrances (ADR-031)', () => {
   afterEach(() => {
-    delete (document as unknown as VtDoc).startViewTransition
-    delete document.documentElement.dataset.nav
+    delete (document as unknown as Record<string, unknown>).startViewTransition
+    delete document.documentElement.dataset.motion
+    vi.unstubAllGlobals()
     window.history.replaceState(null, '', '#/')
   })
 
-  test('without the API, the path follows the hash at once, as before', () => {
+  test('the path follows the hash at once: nothing holds the outgoing screen', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    // A browser with the View Transitions API (one that never calls back): it is not used. While
+    // one runs, taps go to the page root and are lost (pass 78).
+    const startViewTransition = vi.fn(() => ({
+      skipTransition: () => undefined,
+      ready: new Promise(() => undefined),
+      updateCallbackDone: new Promise(() => undefined),
+      finished: new Promise(() => undefined),
+    }))
+    Object.assign(document, { startViewTransition })
     window.history.replaceState(null, '', '#/plan')
     const { result } = renderHook(() => usePath())
     expect(result.current).toBe('/plan')
@@ -40,46 +49,68 @@ describe('usePath with screen transitions (ADR-031)', () => {
       navigate('/progress', { replace: true })
     })
     expect(result.current).toBe('/progress')
-    expect(document.documentElement.dataset.nav).toBeUndefined()
+    act(() => {
+      navigate('/progress/exercise/squat', { replace: true })
+    })
+    expect(result.current).toBe('/progress/exercise/squat')
+    expect(startViewTransition).not.toHaveBeenCalled()
   })
 
-  test('with it, the outgoing screen is held while the browser captures it, then the new one shows', async () => {
+  test('each navigation names its entrance, once; the first screen of a launch has none', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
     window.history.replaceState(null, '', '#/')
-    const { result } = renderHook(() => usePath())
-    const pending: (() => Promise<void>)[] = []
-    ;(document as unknown as VtDoc).startViewTransition = (cb: () => Promise<void>) => {
-      pending.push(cb)
-      return {
-        skipTransition: () => undefined,
-        ready: Promise.resolve(),
-        updateCallbackDone: Promise.resolve(),
-        finished: new Promise(() => undefined),
-      }
-    }
+    vi.resetModules() // a fresh launch
+    const { currentEntrance, entranceDone, navigate, usePath } = await import('./router.ts')
+    const { result } = renderHook(() => ({ path: usePath(), entrance: currentEntrance() }))
+    expect(result.current.entrance.kind).toBeNull()
+    const first = result.current.entrance.seq
     act(() => {
       navigate('/progress', { replace: true })
     })
-    expect(pending).toHaveLength(1)
-    expect(document.documentElement.dataset.nav).toBe('tab-fwd')
-    expect(result.current).toBe('/') // still the outgoing screen while it is captured
-    await act(async () => {
-      await pending[0]?.()
+    expect(result.current.path).toBe('/progress')
+    expect(result.current.entrance).toEqual({ kind: 'tab-fwd', seq: first + 1 })
+    act(() => {
+      navigate('/progress/exercise/squat', { replace: true })
     })
-    expect(result.current).toBe('/progress')
+    expect(result.current.entrance).toEqual({ kind: 'push', seq: first + 2 })
+    // The screen is in: a later swap without a navigation (the same seq) does not slide.
+    entranceDone()
+    expect(currentEntrance()).toEqual({ kind: null, seq: first + 2 })
+    act(() => {
+      navigate('/progress', { replace: true })
+    })
+    expect(result.current.entrance).toEqual({ kind: 'pop', seq: first + 3 })
   })
 
-  test('the ghost guard is on from the moment a screen change starts, not once it renders (pass 77)', async () => {
+  test('under reduced motion (the in-app setting or the OS) a navigation has no entrance', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    document.documentElement.dataset.motion = 'reduced'
+    window.history.replaceState(null, '', '#/')
+    const { result } = renderHook(() => ({ path: usePath(), entrance: currentEntrance() }))
+    act(() => {
+      navigate('/more', { replace: true })
+    })
+    expect(result.current.path).toBe('/more')
+    expect(result.current.entrance.kind).toBeNull()
+    delete document.documentElement.dataset.motion
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') }))
+    act(() => {
+      navigate('/plan', { replace: true })
+    })
+    expect(result.current.entrance.kind).toBeNull()
+    // The app set to full motion overrides the OS.
+    document.documentElement.dataset.motion = 'full'
+    act(() => {
+      navigate('/progress', { replace: true })
+    })
+    expect(result.current.entrance.kind).toBe('tab-fwd')
+  })
+
+  test('the ghost guard is on from the moment a screen change starts (pass 77)', async () => {
     window.history.replaceState(null, '', '#/')
     renderHook(() => usePath())
     await new Promise((r) => setTimeout(r, GHOST_MS + 20)) // nothing armed before
     expect(ghostGuardActive()).toBe(false)
-    ;(document as unknown as VtDoc).startViewTransition = () => ({
-      // The browser is still capturing the old screen: the new one has not rendered yet.
-      skipTransition: () => undefined,
-      ready: Promise.resolve(),
-      updateCallbackDone: Promise.resolve(),
-      finished: new Promise(() => undefined),
-    })
     act(() => {
       navigate('/progress', { replace: true })
     })

@@ -12,8 +12,6 @@
   background: rgb(0 0 0 / 0.92);
   border-top: 1px solid var(--line-hair);
   backdrop-filter: blur(12px);
-  /* Its own layer in screen transitions: the bar stays put while the screen moves (ADR-031). */
-  view-transition-name: tabbar;
 }
 /* The lit tab's pill: a soft pink lozenge with a glowing top edge. It slides between tabs. */
 .pill {
