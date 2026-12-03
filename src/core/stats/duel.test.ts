@@ -1,7 +1,7 @@
 // @vitest-environment node
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
-import { duelText, monthsBefore, pickDuel, spans, type Duel } from './duel.ts'
+import { duelText, monthsBefore, pickDuel, spans, summaryDuel, type Duel } from './duel.ts'
 import { liftSeries, percentGain, type LiftSession, type LiftSet } from './records.ts'
 
 const at = (y: number, m: number, d: number, h = 7) => new Date(y, m - 1, d, h).getTime()
@@ -229,11 +229,13 @@ describe('duelText', () => {
       then: {
         date: '2 Dec 2025',
         set: '60 × 8',
+        small: { shown: '76 kg e1RM', spoken: '76 kg e1RM' },
         value: { shown: '76 kg e1RM', spoken: '76 kg e1RM' },
       },
       now: {
         date: '1 Dec 2026',
         set: '80 × 6',
+        small: { shown: '97.3 kg e1RM', spoken: '97.3 kg e1RM' },
         value: { shown: '97.3 kg e1RM', spoken: '97.3 kg e1RM' },
       },
       percent: '+28%',
@@ -267,8 +269,8 @@ describe('duelText', () => {
       false,
     )
     expect(reps).toMatchObject({
-      then: { set: '6 reps', value: { shown: '6 reps' } },
-      now: { set: '12 reps' },
+      then: { set: '6', small: { shown: 'reps' }, value: { shown: '6 reps' } },
+      now: { set: '12', value: { spoken: '12 reps' } },
       percent: '+100%',
       word: 'more reps',
     })
@@ -282,7 +284,11 @@ describe('duelText', () => {
       false,
     )
     expect(hold).toMatchObject({
-      then: { set: '40 s hold', value: { shown: '40 s', spoken: '40 seconds' } },
+      then: {
+        set: '40 s',
+        small: { shown: 'hold' },
+        value: { shown: '40 s hold', spoken: '40 second hold' },
+      },
       word: 'longer hold',
     })
   })
@@ -296,5 +302,59 @@ describe('duelText', () => {
       percent: '−8%',
       word: 'comeback loading',
     })
+  })
+})
+
+describe('summaryDuel: the one row the Summary offers', () => {
+  const now = at(2026, 12, 1)
+  const d = (gain: number, then: number, metric: Duel['metric'] = 'e1rm'): Duel => ({
+    metric,
+    then: { sessionId: 't', at: then, value: 100, set: w(80, 5) },
+    now: { sessionId: 'n', at: now, value: 100 + gain, set: w(90, 5) },
+    gain,
+    sameWeekday: false,
+  })
+  const year = at(2025, 12, 1)
+
+  test('only a gain, and only from at least 6 months back', () => {
+    expect(summaryDuel([{ exerciseId: 'a', duel: d(0, year) }])).toBeNull()
+    expect(summaryDuel([{ exerciseId: 'a', duel: d(-5, year) }])).toBeNull()
+    expect(summaryDuel([{ exerciseId: 'a', duel: d(20, at(2026, 6, 2)) }])).toBeNull()
+    expect(summaryDuel([{ exerciseId: 'a', duel: d(20, at(2026, 6, 1)) }])?.exerciseId).toBe('a')
+    expect(summaryDuel([])).toBeNull()
+  })
+
+  test('ranked as the records wall ranks: a compound lift before an isolation stack', () => {
+    const picks = [
+      { exerciseId: 'pallof', duel: d(36, year, 'kg') },
+      { exerciseId: 'rdl', duel: d(23, year, 'kg') },
+      { exerciseId: 'squat', duel: d(14, year, 'kg') },
+    ]
+    expect(summaryDuel(picks, (id) => id !== 'pallof')?.exerciseId).toBe('rdl')
+    // Without the library's mechanic every lift counts as compound: the biggest gain.
+    expect(summaryDuel(picks)?.exerciseId).toBe('pallof')
+    // An estimate outranks a heaviest weight; reps come last.
+    expect(
+      summaryDuel([
+        { exerciseId: 'reps', duel: d(90, year, 'reps') },
+        { exerciseId: 'kg', duel: d(50, year, 'kg') },
+        { exerciseId: 'e1rm', duel: d(5, year) },
+      ])?.exerciseId,
+    ).toBe('e1rm')
+  })
+
+  test('a tie in gain goes to the longer span, then the lift done first', () => {
+    expect(
+      summaryDuel([
+        { exerciseId: 'a', duel: d(10, year) },
+        { exerciseId: 'b', duel: d(10, at(2025, 11, 1)) },
+      ])?.exerciseId,
+    ).toBe('b')
+    expect(
+      summaryDuel([
+        { exerciseId: 'a', duel: d(10, year) },
+        { exerciseId: 'b', duel: d(10, year) },
+      ])?.exerciseId,
+    ).toBe('a')
   })
 })
