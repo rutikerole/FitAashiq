@@ -63,7 +63,12 @@ async function seed(daysAgo: number[]): Promise<Rishta> {
   })
 }
 
-function mount(r: Rishta, level: number, now?: number) {
+function mount(
+  r: Rishta,
+  level: number,
+  now?: number,
+  opensOn: 'shaadi' | 'level' = level === 7 ? 'shaadi' : 'level',
+) {
   return render(
     <AppContext
       value={{
@@ -74,7 +79,14 @@ function mount(r: Rishta, level: number, now?: number) {
         active: undefined,
       }}
     >
-      <RishtaCardSheet rishta={r} level={level} onClose={vi.fn()} env={env} now={now} />
+      <RishtaCardSheet
+        rishta={r}
+        level={level}
+        opensOn={opensOn}
+        onClose={vi.fn()}
+        env={env}
+        now={now}
+      />
     </AppContext>,
   )
 }
@@ -148,9 +160,9 @@ describe('the card from the ceremony', () => {
     expect(lastText()).not.toContain(NAME)
   })
 
-  test('a year after the first date, below Saat Janam: the shaadi card is offered first', async () => {
+  test('a year after the first date, from the Rishta sheet: the shaadi card is offered first', async () => {
     const r = await seed([400, 2])
-    mount(r, 3)
+    mount(r, 3, undefined, 'shaadi')
     await waitFor(() => {
       expect(drawn).toHaveLength(1)
     })
@@ -159,6 +171,25 @@ describe('the card from the ceremony', () => {
     expect(screen.getByRole('radio', { name: 'Shaadi card' }).getAttribute('aria-checked')).toBe(
       'true',
     )
+  })
+
+  test('a year after the first date, from the ceremony below Saat Janam: the level card first', async () => {
+    // The ceremony's button says "Rishta card banao": the sheet must open on that card, with
+    // the shaadi card one tap away.
+    const r = await seed([400, 2])
+    mount(r, 3, undefined, 'level')
+    await waitFor(() => {
+      expect(drawn).toHaveLength(1)
+    })
+    expect(drawn[0]).toMatchObject({ kind: 'rishta', input: { level: 3 } })
+    expect(screen.getByRole('heading', { name: 'Rishta card' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Level card' }).getAttribute('aria-checked')).toBe(
+      'true',
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Shaadi card' }))
+    await waitFor(() => {
+      expect(drawn.at(-1)).toMatchObject({ kind: 'shaadi', input: { reason: 'anniversary' } })
+    })
   })
 
   test('a day short of the year: no shaadi card yet', async () => {

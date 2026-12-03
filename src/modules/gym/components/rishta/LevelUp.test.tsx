@@ -63,6 +63,20 @@ describe('the ceremony’s card button', () => {
     expect(screen.getByText('7', { selector: 'span' }).getAttribute('aria-hidden')).toBe('true')
   })
 
+  test('the sheet opens on the card the button names: the level card below Saat Janam', async () => {
+    // The anniversary also offers the shaadi card from level 2 on; "Rishta card banao" must
+    // still open on the Rishta (level) card, and "Shaadi card banao" on the shaadi card.
+    for (const level of [2, 3, 4, 5, 6]) {
+      const a = render(<LevelUp rishta={START} level={level} onShown={vi.fn()} onDone={vi.fn()} />)
+      await tapCard('Rishta card banao')
+      expect(opened.at(-1)).toMatchObject({ level, opensOn: 'level' })
+      a.unmount()
+    }
+    render(<LevelUp rishta={START} level={7} onShown={vi.fn()} onDone={vi.fn()} />)
+    await tapCard('Shaadi card banao')
+    expect(opened.at(-1)).toMatchObject({ level: 7, opensOn: 'shaadi' })
+  })
+
   test('opens the card sheet for this level; the ceremony waits under it, then times out afresh', async () => {
     const onDone = vi.fn()
     render(<LevelUp rishta={START} level={2} onShown={vi.fn()} onDone={onDone} />)

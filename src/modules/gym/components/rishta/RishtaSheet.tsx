@@ -212,6 +212,7 @@ export function RishtaSheet({
         <CardSheet
           rishta={r}
           level={r.level}
+          opensOn="shaadi"
           now={now}
           onClose={() => {
             setCardSheet(null)

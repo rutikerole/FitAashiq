@@ -96,7 +96,7 @@ describe('the Rishta sheet’s shaadi card', () => {
     // Lazy: nothing of the card sheet is rendered until the tap.
     expect(opened).toHaveLength(0)
     await tap()
-    expect(opened.at(-1)).toMatchObject({ rishta: DATING, level: 3 })
+    expect(opened.at(-1)).toMatchObject({ rishta: DATING, level: 3, opensOn: 'shaadi' })
     expect(screen.getByRole('dialog', { name: 'Card sheet' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Close card' }))
     expect(screen.queryByRole('dialog', { name: 'Card sheet' })).toBeNull()

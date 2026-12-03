@@ -143,7 +143,9 @@ export function LevelUp({
     onDone()
   }
 
-  // Saat Janam, the top: its card is the shaadi card (core/fun/shaadi.ts, SHAADI_LEVEL).
+  // Saat Janam, the top: its card is the shaadi card (core/fun/shaadi.ts, SHAADI_LEVEL). Below it
+  // the button says "Rishta card banao", so the sheet opens on the level card even when a year
+  // since the first date also offers the shaadi card (one tap away there).
   const shaadi = top
   async function openCard() {
     if (opening) return
@@ -260,7 +262,14 @@ export function LevelUp({
           {shaadi ? 'Shaadi card banao' : 'Rishta card banao'}
         </button>
       </div>
-      {CardSheet ? <CardSheet rishta={rishta} level={level} onClose={closeCard} /> : null}
+      {CardSheet ? (
+        <CardSheet
+          rishta={rishta}
+          level={level}
+          opensOn={shaadi ? 'shaadi' : 'level'}
+          onClose={closeCard}
+        />
+      ) : null}
     </dialog>
   )
 }

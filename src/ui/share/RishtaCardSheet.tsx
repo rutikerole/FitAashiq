@@ -15,6 +15,12 @@ export interface RishtaCardSheetProps {
   rishta: Rishta
   /** The level the ceremony celebrates. */
   level: number
+  /**
+   * The card the sheet opens on when both are offered. The ceremony's "Rishta card banao" opens on
+   * the level card and its "Shaadi card banao" (Saat Janam) on the shaadi card; the Rishta sheet's
+   * gold "Shaadi card banao" opens on the shaadi card. The label and the first card always agree.
+   */
+  opensOn: CardChoice
   onClose: () => void
   /** The browser's share and download unless a test passes its own. */
   env?: ShareEnv
@@ -41,18 +47,26 @@ async function readHistory(): Promise<History> {
   return { lifetime: digest(sessions, sets).lifetime, firstAt }
 }
 
-type Which = 'shaadi' | 'level'
+export type CardChoice = 'shaadi' | 'level'
+type Which = CardChoice
 
 /**
  * The card from the level-up ceremony (ADR-027): the level reached, or, at Saat Janam and once a
  * year has passed since the first date, "Aashiq weds Barbell". Every number on either card is one
  * the app already shows; neither ever carries the nickname (ADR-029).
  */
-export function RishtaCardSheet({ rishta, level, onClose, env, now }: RishtaCardSheetProps) {
+export function RishtaCardSheet({
+  rishta,
+  level,
+  opensOn,
+  onClose,
+  env,
+  now,
+}: RishtaCardSheetProps) {
   const { settings } = useApp()
   const [history, setHistory] = useState<History | 'failed' | null>(null)
   const [at] = useState(() => now ?? Date.now())
-  const [which, setWhich] = useState<Which>('shaadi')
+  const [which, setWhich] = useState<Which>(opensOn)
 
   useEffect(() => {
     let alive = true
