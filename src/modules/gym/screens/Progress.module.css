@@ -118,6 +118,50 @@
   color: var(--text-display);
   font-weight: var(--fw-semibold);
 }
+
+/* The way into "Saal bhar ka ishq" (ADR-034): one row, lit like a love card. */
+.saal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-hero);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(255 61 110 / 0.3);
+  border-radius: var(--radius-lg);
+  background: var(--card-love);
+  box-shadow: var(--shadow-card);
+  color: var(--text-3);
+  text-decoration: none;
+}
+.saal:active {
+  transform: scale(0.99);
+}
+.saalHeart {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: 0 0 18px -4px var(--accent-glow);
+}
+.saalTitle {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-lg);
+  color: var(--text-display);
+}
+.saalNew {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  color: var(--text-on-accent);
+  background: var(--gold);
+}
 .rowValue {
   color: var(--text-1);
   font-weight: var(--fw-bold);

@@ -1,5 +1,6 @@
 import { navigate } from '../../../app/router.ts'
 import type { Badge } from '../../../core/engine/yaadein.ts'
+import { Icon } from '../../../ui/components/Icon.tsx'
 import { Header, Screen } from '../../../ui/components/Layout.tsx'
 import { Emblem } from '../components/rishta/Emblem.tsx'
 import { useHistory } from '../components/rishta/useHistory.ts'
@@ -64,6 +65,12 @@ export function Yaadein() {
         <div className={styles.bar} aria-hidden="true">
           <span style={{ transform: `scaleX(${String(got.length / all.length)})` }} />
         </div>
+        {got.length > 0 ? (
+          <a className={styles.saalLink} href="#/saal">
+            Saal bhar ka ishq dekho
+            <Icon name="next" size={16} />
+          </a>
+        ) : null}
       </section>
 
       {got.length > 0 ? (

@@ -16,6 +16,7 @@ import {
   type LiftRecord,
 } from '../../../core/stats/records.ts'
 import { streakGoalFor } from '../../../core/stats/streak.ts'
+import { enoughHistory, wrappedWindows } from '../../../core/stats/wrapped.ts'
 import { KG_PER_LB, type Units } from '../../../core/units.ts'
 import type { SessionRow } from '../../../db/db.ts'
 import { Segmented } from '../../../ui/components/Controls.tsx'
@@ -34,6 +35,7 @@ import { IshqCalendar } from '../components/progress/IshqCalendar.tsx'
 import { RecordsWall } from '../components/progress/RecordsWall.tsx'
 import { usePausedWeeks, useProgressDigest } from '../components/progress/useProgressData.ts'
 import { useNow, useStats } from '../hooks.ts'
+import { saalEdition, saalSeen } from './saalSeen.ts'
 import styles from './Progress.module.css'
 
 const WEEK = 7 * 86_400_000
@@ -122,6 +124,7 @@ export function Progress() {
     <Screen label="Progress">
       <Header title="Progress" />
       <LifetimeCard lifetime={data?.lifetime ?? null} fresh={empty} units={units} />
+      {empty ? null : <SaalRow firstAt={firstEver} now={parseDayKey(today)} />}
 
       <Section title="Ishq Calendar">
         <Card className={styles.calendarCard} aria-busy={grid ? undefined : true}>
@@ -255,6 +258,36 @@ export function Progress() {
         </Section>
       )}
     </Screen>
+  )
+}
+
+/**
+ * The way into "Saal bhar ka ishq" (ADR-034): the year as a story. "Naya" until this edition
+ * (a calendar year once offered, else the last 365 days) has been opened on this device.
+ */
+function SaalRow({ firstAt, now }: { firstAt: number | null; now: number }) {
+  const windows = wrappedWindows(firstAt, now)
+  const ready = enoughHistory(firstAt, now)
+  const fresh = ready && !saalSeen(saalEdition(windows))
+  const year = windows.find((w) => w.kind === 'year')
+  return (
+    <a className={styles.saal} href="#/saal">
+      <span className={styles.saalHeart} aria-hidden="true">
+        <Icon name="heart" size={22} />
+      </span>
+      <span className={styles.rowText}>
+        <span className={styles.saalTitle}>Saal bhar ka ishq</span>
+        <span className={styles.sub}>
+          {!ready
+            ? 'Abhi kahaani shuru hui hai'
+            : year
+              ? `Pichle 365 din aur ${year.label}, card dar card`
+              : 'Pichle 365 din, card dar card'}
+        </span>
+      </span>
+      {fresh ? <span className={styles.saalNew}>Naya</span> : null}
+      <Icon name="next" size={18} />
+    </a>
   )
 }
 

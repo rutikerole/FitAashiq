@@ -128,6 +128,7 @@ export function screenOf(
   if (path === '/plan/why') return { title: 'Why this plan', tab: '/plan' }
   if (path === '/plan') return { title: 'Plan', tab: '/plan' }
   if (path === '/yaadein') return { title: 'Yaadein', tab: '/' }
+  if (path === '/saal') return { title: 'Saal bhar ka ishq', tab: null }
   if (
     path === '/progress' ||
     match('/progress/exercise/:id', path) ||
