@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { chunkFailed, chunkLoaded } from '../../../app/chunks.ts'
 import { useApp } from '../../../app/context.ts'
 import { reasonOf } from '../../../app/errors.ts'
 import { navigate } from '../../../app/router.ts'
@@ -38,6 +39,29 @@ interface SummaryData {
 }
 
 /** Workout summary: what you did, what you broke (records), what you lit up. */
+/** The story card's code could not load: its message names a module URL, never shown. */
+class ChunkGone extends Error {
+  constructor(cause: unknown) {
+    super('story card chunk failed to load', { cause })
+  }
+}
+
+/**
+ * The story card's code is gone (this tab runs an old version after an update) or unreachable
+ * (offline before install). The same rules as a lazy screen (ADR-016, chunks.ts): mid-workout the
+ * reload waits for the workout; otherwise it reloads now, once. "Try again" would never work.
+ */
+async function storyGone(): Promise<string> {
+  const { duringWorkout, reloading } = await chunkFailed()
+  if (duringWorkout)
+    return reloading
+      ? 'Naya version aa gaya hai. Story card workout ke baad khulega, naye version pe. Workout safe hai.'
+      : 'Story card abhi load nahi hua (offline ho?). Workout safe hai; online hoke app reload karna.'
+  return reloading
+    ? 'Naya version aa gaya hai. App reload ho raha hai; phir story card khol lena.'
+    : 'Story card abhi load nahi hua. Online hoke app reload karo, phir dobara try karna.'
+}
+
 export function Summary({ id, review = false }: { id: string; review?: boolean }) {
   const { plan } = useApp()
   const youthNow = plan?.modes.youth === true
@@ -296,7 +320,15 @@ function Credits({
     setOpening(true)
     try {
       const [mod, love] = await Promise.all([
-        import('../../../ui/share/StorySheet.tsx'),
+        import('../../../ui/share/StorySheet.tsx').then(
+          (m) => {
+            chunkLoaded()
+            return m
+          },
+          (err: unknown) => {
+            throw new ChunkGone(err)
+          },
+        ),
         // Never the nickname on a card meant for a public story.
         cardLine ?? pickLine('workout_done', { name: '' }),
       ])
@@ -320,7 +352,8 @@ function Credits({
         },
       })
     } catch (err) {
-      toast(`Story card nahi khula (${reasonOf(err)}). Dobara try karo.`, 'plain')
+      if (err instanceof ChunkGone) toast(await storyGone(), 'plain')
+      else toast(`Story card nahi khula (${reasonOf(err)}). Dobara try karo.`, 'plain')
     } finally {
       setOpening(false)
     }

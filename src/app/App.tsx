@@ -23,7 +23,6 @@ import { armGhostGuard } from '../platform/ghostGuard.ts'
 import { setHapticsEnabled } from '../platform/haptics.ts'
 import {
   clearPendingReload,
-  requestReload,
   reloadPage,
   useReloadPending,
   useUpdate,
@@ -32,35 +31,19 @@ import { setSoundEnabled } from '../platform/sound.ts'
 import { Button } from '../ui/components/Button.tsx'
 import { TabBar } from '../ui/components/TabBar.tsx'
 import { ToastProvider } from '../ui/components/Toast.tsx'
+import { canReloadNow, chunkFailed, chunkLoaded, RELOADED } from './chunks.ts'
 import { AppContext, useApp, type AppData } from './context.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import styles from './App.module.css'
 import { currentEntrance, entranceDone, match, navigate, screenOf, usePath } from './router.ts'
 
 // Screens off the hot path load on demand (performance budget, RESEARCH §F.8).
-const RELOADED = 'fa-reloaded'
 
 /**
- * Offline before the app was ever installed (no service worker yet), a reload only shows the
- * browser's offline page. Asked when a reload is decided and again when it would run (pass 58:
- * signal lost in between, a gym basement).
- */
-function canReloadNow(): boolean {
-  const installed =
-    typeof navigator.serviceWorker === 'object' && navigator.serviceWorker.controller !== null
-  return navigator.onLine || installed
-}
-
-/**
- * A lazily loaded screen. After an app update a tab still running the old code finds its chunks
- * gone: it reloads once onto the new version, but never during a workout (pass 49: leaving the
- * workout for Progress reloaded the page). Then the screen says so instead, and a reload is
- * marked pending, which Routes does once no workout or onboarding is in progress. "During a workout" is asked of the database at that moment, not of
- * a flag an effect may not have set yet (pass 52).
- *
- * `isWorkout`: the workout screen's own code. Nothing of the workout lives in this tab before it
- * loads (every set is in the database), so a reload loses nothing, and it is the only way on: a
- * waiting screen there would leave the person stuck (pass 52).
+ * A lazily loaded screen. If its code is gone (a tab on the old version after an update), it
+ * reloads once onto the new version, but never during a workout (pass 49: leaving the workout
+ * for Progress reloaded the page). Then the screen says so instead, and a reload is marked
+ * pending, which Routes does once no workout or onboarding is in progress (chunks.ts).
  */
 function screen<P extends object>(
   load: () => Promise<ComponentType<P>>,
@@ -69,24 +52,11 @@ function screen<P extends object>(
   return lazy(async (): Promise<{ default: ComponentType<P> }> => {
     try {
       const component = await load()
-      sessionStorage.removeItem(RELOADED)
+      chunkLoaded()
       return { default: component }
     } catch (err) {
-      const reloadable = canReloadNow()
-      const running = isWorkout
-        ? false
-        : (await getActiveSession().catch(() => undefined)) !== undefined
-      if (running) {
-        // This tab runs an old build: reload once the workout is over, wherever the person is
-        // then (pass 51: after a discard they land on Home, which never noticed).
-        if (reloadable) requestReload()
-        return { default: NewVersionWaiting as ComponentType<P> }
-      }
-      if (!reloadable) throw err
-      if (!sessionStorage.getItem(RELOADED)) {
-        sessionStorage.setItem(RELOADED, '1')
-        reloadPage()
-      }
+      const { duringWorkout } = await chunkFailed({ isWorkout })
+      if (duringWorkout) return { default: NewVersionWaiting as ComponentType<P> }
       throw err
     }
   })
