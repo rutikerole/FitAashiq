@@ -390,6 +390,11 @@
 .restCalm .restControls {
   align-self: stretch;
 }
+/* The calm layout's wrapper adds no box: ring, words and controls are the panel's own flex items.
+   It exists so the controls keep one element structure across fold and open (focus stays). */
+.restStage {
+  display: contents;
+}
 .restWords {
   display: flex;
   flex-direction: column;

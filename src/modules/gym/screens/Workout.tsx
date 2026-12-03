@@ -1724,35 +1724,26 @@ function RestPanel({
   return (
     <div className={`${styles.restPanel} ${calm ? styles.restCalm : ''}`}>
       {effortFor ? <EffortAsk name={effortFor} onEffort={onEffort} cooling={cooling} /> : null}
-      {calm ? (
-        <>
-          <Saans
-            key={anchor}
-            size="hero"
-            remaining={remaining}
-            total={total}
-            sinceStart={sinceStart}
-          />
-          {!effortFor && line ? (
-            <div className={styles.restWords}>
-              {kicker ? <p className={`${styles.restKicker} num`}>{kicker}</p> : null}
-              <p className={styles.restLine}>{line}</p>
-            </div>
-          ) : null}
-          {controls}
-        </>
-      ) : (
-        <div className={styles.restRow}>
-          <Saans
-            key={anchor}
-            size="compact"
-            remaining={remaining}
-            total={total}
-            sinceStart={sinceStart}
-          />
-          {controls}
-        </div>
-      )}
+      {/* One element structure, calm or not: the same wrapper, the same ring, the same controls
+          in the same places. Folding or opening the logger only restyles them, so a focused −15,
+          +15 or Skip stays focused (and is not remade) when the rest takes or gives back the
+          screen. In the calm layout the wrapper is `display: contents`. */}
+      <div className={calm ? styles.restStage : styles.restRow}>
+        <Saans
+          key={anchor}
+          size={calm ? 'hero' : 'compact'}
+          remaining={remaining}
+          total={total}
+          sinceStart={sinceStart}
+        />
+        {calm && !effortFor && line ? (
+          <div className={styles.restWords}>
+            {kicker ? <p className={`${styles.restKicker} num`}>{kicker}</p> : null}
+            <p className={styles.restLine}>{line}</p>
+          </div>
+        ) : null}
+        {controls}
+      </div>
     </div>
   )
 }

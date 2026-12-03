@@ -299,3 +299,68 @@ async function setValue(which: 'Weight' | 'Reps', value: number) {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 }
+
+// Folding or opening the logger must not remake the rest controls: a keyboard user on −15, +15
+// or Skip stays there (the review found focus thrown to the logger on every fold and open).
+test(
+  'keyboard: a focused rest control keeps focus when the logger folds at 2 s',
+  { timeout: 30_000 },
+  async () => {
+    await saveProfileAndPlan(makeProfile({ nickname: 'Rutu', sessionMinutes: 60 }))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workout shuru karo' }))
+    await tapWhenReady(setDone)
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    // Tabbed to +15 during the settle (focus only: nothing pressed, so the logger still folds).
+    const plus = screen.getByRole('button', { name: /^\+15/ })
+    plus.focus()
+    await findRow()
+    await wait(50)
+    expect(plus.isConnected).toBe(true)
+    expect(document.activeElement).toBe(plus)
+  },
+)
+
+test(
+  'keyboard: −15 pressed again and again keeps focus through the 10 s auto-open',
+  { timeout: 30_000 },
+  async () => {
+    await resting(24_000)
+    render(<App />)
+    await findRow()
+    const minus = screen.getByRole('button', { name: /^−15/ })
+    minus.focus()
+    const endsAt = async () => (await db.sessions.toArray())[0]?.restEndsAt ?? null
+    const first = await endsAt()
+    // 24 s → 9 s: the logger opens by itself under the focused −15.
+    await tapWhenReady(() => minus)
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 4000 })
+    await wait(50)
+    expect(minus.isConnected).toBe(true)
+    expect(document.activeElement).toBe(minus)
+    // And it still works: the next press (once the shape-change guard passes) takes 15 s more.
+    const second = await endsAt()
+    expect(second).not.toBeNull()
+    expect(second).toBeLessThan(first ?? 0)
+    await tapWhenReady(() => minus)
+    await waitFor(async () => {
+      expect(await endsAt()).toBeLessThan(second ?? 0)
+    })
+  },
+)
+
+test(
+  'keyboard: the automatic open at 10 s leaves focus on the rest control it was on',
+  { timeout: 30_000 },
+  async () => {
+    await resting(11_300)
+    render(<App />)
+    await findRow()
+    const skip = screen.getByRole('button', { name: 'Skip: end rest now' })
+    skip.focus()
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 4000 })
+    await wait(50)
+    expect(skip.isConnected).toBe(true)
+    expect(document.activeElement).toBe(skip)
+  },
+)
