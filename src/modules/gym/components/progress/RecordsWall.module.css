@@ -87,7 +87,7 @@
 .amount {
   white-space: nowrap;
 }
-/* A dumbbell pair: the weight is one of the two dumbbells (perHand.ts). */
+/* A dumbbell pair: the weight is one of the two dumbbells (src/core/perHand.ts). */
 .hand {
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);

@@ -8,6 +8,7 @@ import { useCopyLines, useCopyPicker } from '../../../app/useCopy.ts'
 import { exercise, hasExercise } from '../../../core/engine/candidates.ts'
 import { DAY_NAMES } from '../../../core/engine/split.ts'
 import { funEquivalent } from '../../../core/fun/equivalents.ts'
+import { perHand } from '../../../core/perHand.ts'
 import { detectPR, type PR } from '../../../core/stats/pr.ts'
 import { regionSets } from '../../../core/stats/volume.ts'
 import type { RegionId } from '../../../core/types.ts'
@@ -152,17 +153,26 @@ interface Stat {
 
 const grouped = (n: number) => Math.round(n).toLocaleString('en-IN')
 
-function prText(pr: PR, units: Units): string {
-  if (pr.kind === 'time') return `${String(pr.value)} s`
-  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return `${String(pr.value)} reps`
-  return `${formatWeight(pr.value, units)}${pr.kind === 'e1rm' ? ' e1RM' : ''}`
+/**
+ * A weight record of a dumbbell pair reads "kg/hand" (src/core/perHand.ts), as on the records
+ * wall and the strength curve: the logged weight is one of the two dumbbells. The story card
+ * draws these same strings.
+ */
+function weightText(kg: number, units: Units, hand: boolean): string {
+  return `${formatWeight(kg, units)}${hand ? '/hand' : ''}`
 }
 
-function before(pr: PR, units: Units): string | null {
+function prText(pr: PR, units: Units, hand: boolean): string {
+  if (pr.kind === 'time') return `${String(pr.value)} s`
+  if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return `${String(pr.value)} reps`
+  return `${weightText(pr.value, units, hand)}${pr.kind === 'e1rm' ? ' e1RM' : ''}`
+}
+
+function before(pr: PR, units: Units, hand: boolean): string | null {
   if (!(pr.previous > 0)) return null
   if (pr.kind === 'time') return `pehle ${String(pr.previous)} s`
   if (pr.kind === 'reps' || pr.kind === 'reps_at_weight') return `pehle ${String(pr.previous)}`
-  return `pehle ${formatWeight(pr.previous, units)}`
+  return `pehle ${weightText(pr.previous, units, hand)}`
 }
 
 const longDate = (at: number) =>
@@ -322,12 +332,16 @@ function Credits({
   const [opening, setOpening] = useState(false)
   const title = DAY_NAMES[session.kind]
   const kicker = weekJustKept ? 'Hafte ka vaada poora' : 'Date poori hui'
-  const prRows = prs.map(({ exerciseId, pr }) => ({
-    exerciseId,
-    name: exercise(exerciseId).name,
-    value: prText(pr, units),
-    before: before(pr, units),
-  }))
+  const prRows = prs.map(({ exerciseId, pr }) => {
+    const e = exercise(exerciseId)
+    const hand = perHand(e)
+    return {
+      exerciseId,
+      name: e.name,
+      value: prText(pr, units, hand),
+      before: before(pr, units, hand),
+    }
+  })
 
   async function openStory() {
     if (opening) return

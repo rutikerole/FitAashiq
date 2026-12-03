@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest'
-import { EXERCISES } from '../../../../core/data/exercises.ts'
-import { exercise } from '../../../../core/engine/candidates.ts'
+import { EXERCISES } from './data/exercises.ts'
+import { exercise } from './engine/candidates.ts'
 import { perHand } from './perHand.ts'
 
 test('a dumbbell in each hand is per hand; one dumbbell, one arm or a barbell is not', () => {

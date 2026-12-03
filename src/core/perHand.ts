@@ -4,7 +4,7 @@
 // dumbbell (Workout's starterKg), and progression moves to "the next pair" (RESEARCH.md, ADR-007).
 // So a press with two 30 kg dumbbells is logged as 30 kg, and saying "30 kg" alone on a records
 // wall beside a 100 kg barbell lift undersells it; "30 kg/hand" says what was held.
-import type { ExerciseDef } from '../../../../core/types.ts'
+import type { ExerciseDef } from './types.ts'
 
 /**
  * Bilateral dumbbell lifts that hold ONE dumbbell (with both hands, on the hips, between the
