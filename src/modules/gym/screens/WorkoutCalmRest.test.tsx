@@ -1,6 +1,6 @@
 // The calm rest (ADR-028, P2 polish): while resting, the logger folds into one "Agla" row and the
 // breathing ring has the screen. Through the real app and a real (fake-indexeddb) database.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { App } from '../../../app/App.tsx'
 import { exercise } from '../../../core/engine/candidates.ts'
@@ -378,5 +378,26 @@ test(
     await wait(50)
     expect(skip.isConnected).toBe(true)
     expect(document.activeElement).toBe(skip)
+  },
+)
+
+test(
+  'a logger opened for this rest stays open across a reload; the next rest folds as usual',
+  { timeout: 30_000 },
+  async () => {
+    await resting(90_000)
+    render(<App />)
+    await tapWhenReady(row)
+    await screen.findByRole('button', { name: /Set done/ }, { timeout: 4000 })
+    // The page reloads mid-rest (a new App over the same data and the same device storage).
+    cleanup()
+    render(<App />)
+    await screen.findByRole('timer', {}, { timeout: 5000 })
+    await wait(REST_SETTLE_MS / 2)
+    expect(screen.queryByRole('button', { name: /Agla:/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Set done/ })).toBeTruthy()
+    // It was kept for that rest only: the next set's rest folds after its 2 s.
+    await tapWhenReady(setDone)
+    await findRow()
   },
 )

@@ -53,6 +53,7 @@ import {
   updateSettings,
 } from '../../../db/repo.ts'
 import { haptic } from '../../../platform/haptics.ts'
+import { readLocal, writeLocal } from '../../../platform/localState.ts'
 import { prefersReducedMotion } from '../../../platform/motion.ts'
 import { primeSpeech, speak, stopSpeech } from '../../../platform/speech.ts'
 import { requestPersistence } from '../../../platform/storage.ts'
@@ -129,6 +130,9 @@ function setValues(e: ExerciseDef, v: Values): GhostSet {
     sec: null,
   }
 }
+
+/** Which rest the logger was opened for (ADR-028): a per-device UI key, not user data. */
+const REST_OPEN_KEY = 'fa:rest-open'
 
 /** The weight's unit where it is entered: a dumbbell pair is logged per dumbbell ("kg/haath",
  * read "kg per hand"), the same rule and words as every other surface (perHand, ADR-030). */
@@ -476,7 +480,16 @@ export function Workout({ session }: { session: SessionRow }) {
   // READY_MS of the rest, and when the rest ends or is skipped. A rest the logger was opened for
   // (a tap on the row, a step, the keypad, a picked set, ±15 before it folds, or the last 10 s)
   // stays open, even after a +15: it never folds away under someone using it.
-  const [openFor, setOpenFor] = useState<number | null>(null)
+  // Kept per device (`fa:rest-open`, "<session id>:<rest start>"), so a reload mid-rest keeps a
+  // logger the person opened; the rest's start is the set's own time, so it matches only that rest.
+  const [openFor, setOpenFor] = useState<number | null>(() => {
+    const kept = readLocal(REST_OPEN_KEY) ?? ''
+    const at = Number(kept.slice(session.id.length + 1))
+    return kept.startsWith(`${session.id}:`) && Number.isFinite(at) && at > 0 ? at : null
+  })
+  useEffect(() => {
+    if (openFor !== null) writeLocal(REST_OPEN_KEY, `${session.id}:${String(openFor)}`)
+  }, [openFor, session.id])
   const folded =
     resting &&
     setsLoaded &&
