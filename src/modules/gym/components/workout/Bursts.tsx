@@ -2,22 +2,26 @@ import styles from './Bursts.module.css'
 
 const HEART = 'M12 20.5 4.6 13.3a4.6 4.6 0 0 1 6.5-6.6l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.6Z'
 
-// Fixed, hand-placed hearts: the same burst every time (no randomness in render).
+// Fixed, hand-placed hearts: the same burst every time (no randomness in render). They leave the
+// top edge of "Set done" and skate outwards along it (dx), lifting at most 18 px (rise < 0) or
+// dipping onto the button (rise > 0): the burst stays below the stepper row, so it never covers the
+// plate label above the button or anything higher (ADR-028). The ones that land on the pink button
+// are drawn light, so they still show.
 const HEARTS = [
-  { dx: -96, rise: 104, size: 16, delay: 0, rot: -22, soft: false },
-  { dx: -58, rise: 150, size: 22, delay: 40, rot: -12, soft: true },
-  { dx: -24, rise: 96, size: 14, delay: 110, rot: 8, soft: false },
-  { dx: 8, rise: 176, size: 26, delay: 10, rot: 4, soft: false },
-  { dx: 44, rise: 124, size: 18, delay: 70, rot: 14, soft: true },
-  { dx: 82, rise: 100, size: 15, delay: 140, rot: 22, soft: false },
-  { dx: 110, rise: 140, size: 12, delay: 60, rot: 30, soft: true },
-  { dx: -120, rise: 128, size: 12, delay: 90, rot: -30, soft: false },
-  { dx: -6, rise: 214, size: 16, delay: 180, rot: -6, soft: true },
+  { dx: -150, rise: -14, size: 14, delay: 40, rot: -26, tone: 'soft' },
+  { dx: -112, rise: -18, size: 18, delay: 0, rot: -16, tone: 'pink' },
+  { dx: -74, rise: 16, size: 13, delay: 90, rot: -10, tone: 'light' },
+  { dx: -40, rise: -10, size: 20, delay: 20, rot: -6, tone: 'pink' },
+  { dx: -6, rise: 22, size: 16, delay: 130, rot: 4, tone: 'light' },
+  { dx: 34, rise: -12, size: 22, delay: 10, rot: 8, tone: 'pink' },
+  { dx: 70, rise: 14, size: 14, delay: 70, rot: 14, tone: 'light' },
+  { dx: 108, rise: -16, size: 18, delay: 50, rot: 20, tone: 'soft' },
+  { dx: 148, rise: -12, size: 13, delay: 110, rot: 28, tone: 'pink' },
 ] as const
 
 /**
- * Hearts rising from "Set done" (ADR-028). Pure decoration: aria-hidden, never takes a tap, and
- * remounted (key) for each logged set. Hidden under reduced motion.
+ * Hearts bursting from the top edge of "Set done" (ADR-028). Pure decoration: aria-hidden, never
+ * takes a tap, and remounted (key) for each logged set. Hidden under reduced motion.
  */
 export function HeartBurst({ n }: { n: number }) {
   return (
@@ -25,7 +29,7 @@ export function HeartBurst({ n }: { n: number }) {
       {HEARTS.map((h) => (
         <svg
           key={`${String(h.dx)}:${String(h.rise)}`}
-          className={`${styles.heart} ${h.soft ? styles.soft : ''}`}
+          className={`${styles.heart} ${styles[h.tone] ?? ''}`}
           width={h.size}
           height={h.size}
           viewBox="0 0 24 24"
@@ -33,7 +37,7 @@ export function HeartBurst({ n }: { n: number }) {
           style={
             {
               '--dx': `${String(h.dx)}px`,
-              '--rise': `${String(-h.rise)}px`,
+              '--rise': `${String(h.rise)}px`,
               '--rot': `${String(h.rot)}deg`,
               animationDelay: `${String(h.delay)}ms`,
             } as Record<string, string>
@@ -49,8 +53,10 @@ export function HeartBurst({ n }: { n: number }) {
 const RAYS = Array.from({ length: 10 }, (_, i) => (i * 360) / 10)
 
 /**
- * "Naya tu jeeta": the set just logged beat the same set last time. A pink pop above the set
- * panel; the screen reader hears it with the rest announcement instead.
+ * "Naya tu jeeta": the set just logged beat the same set last time. It pops on the button that
+ * logged it (the bottom row of the set panel) and its sparks fan out sideways along that row, so
+ * it covers neither the list, the plate label nor the rest line. Screen readers hear it with the
+ * rest announcement instead.
  */
 export function NayaTu({ gain }: { gain: string }) {
   return (

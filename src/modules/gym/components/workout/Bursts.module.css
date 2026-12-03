@@ -1,8 +1,9 @@
-/* Hearts rising from "Set done": anticipation (they swell), pop, then drift up and fade. */
+/* Hearts bursting from the top edge of "Set done": they swell (anticipation), pop, then skate
+   outwards along the edge and fade. */
 .hearts {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 0;
   width: 0;
   height: 0;
   pointer-events: none;
@@ -20,34 +21,40 @@
 .soft {
   fill: var(--accent-soft);
 }
+.light {
+  fill: var(--text-display);
+}
 @keyframes float {
   0% {
     opacity: 0;
     transform: translate(0, 0) scale(0.3);
   }
-  16% {
+  18% {
     opacity: 1;
-    transform: translate(calc(var(--dx) * 0.3), calc(var(--rise) * 0.25)) scale(1.15)
+    transform: translate(calc(var(--dx) * 0.35), calc(var(--rise) * 0.6)) scale(1.2)
       rotate(var(--rot));
   }
-  62% {
+  60% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx), var(--rise)) scale(0.85) rotate(var(--rot));
+    transform: translate(var(--dx), var(--rise)) scale(0.8) rotate(var(--rot));
   }
 }
 
-/* "Naya tu jeeta": a pink pill that pops above the set panel with a ring of sparks. */
+/* "Naya tu jeeta": a pill that pops on the button that logged the set (the dock's bottom row),
+   with sparks fanning out sideways along it. Nothing above the button is covered. */
 .nayaTu {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--space-3));
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-3) + var(--safe-bottom));
+  height: var(--tap-hero);
   display: grid;
   place-items: center;
   pointer-events: none;
+  z-index: 2;
   animation: hold 2600ms linear both;
 }
 .chip {
@@ -55,18 +62,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--bg);
+  color: var(--text-display);
   white-space: nowrap;
   box-shadow:
-    0 0 0 4px rgb(255 61 110 / 0.18),
-    0 10px 32px -6px var(--accent-glow);
+    inset 0 0 0 2px var(--accent),
+    0 0 0 4px rgb(255 61 110 / 0.22),
+    0 8px 28px -6px var(--accent-glow);
   animation: chipPop var(--dur-pop) var(--ease-spring-pop) both;
 }
 .chip svg {
-  fill: var(--text-on-accent);
+  fill: var(--accent);
   animation: lubdub 900ms var(--ease-standard) 300ms 2;
 }
 .title {
@@ -80,14 +88,17 @@
   font-size: var(--fs-sm);
   padding: 1px var(--space-2);
   border-radius: var(--radius-pill);
-  background: rgb(0 0 0 / 0.16);
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
+/* Flattened to a wide ellipse: the sparks fly along the button, never up into the logger. */
 .rays {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 0;
   height: 0;
+  transform: scaleY(0.22);
 }
 .ray {
   position: absolute;
@@ -110,14 +121,14 @@
 @keyframes spark {
   0% {
     opacity: 1;
-    transform: rotate(var(--deg)) translateX(36px) scale(1);
+    transform: rotate(var(--deg)) translateX(64px) scale(1);
   }
   55% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(var(--deg)) translateX(120px) scale(0.5);
+    transform: rotate(var(--deg)) translateX(150px) scale(0.5);
   }
 }
 @keyframes chipPop {
