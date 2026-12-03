@@ -101,7 +101,7 @@ db.version(3).stores({
 ### Backups
 
 - **Format 3.** Exports always carry `data.diet = { profile, foodLogs, recipes, customFoods, dayTypes, water }`. The import schema validates it in the existing strict style (exact enums, ranges, string caps, unknown keys rejected, a custom target never below 800 kcal) and checks duplicates and that a recipe's food is itself.
-- **Old backups import unchanged.** `migrate` takes format 1 → 2 → 3; format 2 → 3 changes only the number, and `diet` is optional. An old backup restores the gym exactly (tested) and, because import replaces all data, leaves no diet data, the same as it leaves no gym data that isn't in the file. A newer app's backup is refused as `future_version` instead of failing on an unknown key.
+- **Old backups import unchanged.** `migrate` takes format 1 → 2 → 3; format 2 → 3 changes only the number, and `diet` is optional. An old backup restores the gym exactly (tested). If it is a backup of this same history (its first finished workout matches the phone's), the diet on the phone is kept: a file made before Khana knows nothing of those meals, and restoring it must not wipe them. Another history's backup replaces everything, diet included (owner decision, v3). A newer app's backup is refused as `future_version` instead of failing on an unknown key.
 
 ### Bundle
 

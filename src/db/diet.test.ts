@@ -465,7 +465,7 @@ describe('backups with a diet section', () => {
       ...gymOnly,
       settings: file.data.settings,
     })
-    // Import replaces all data: the old backup had no diet, so none is left.
+    // A different history (this phone had no workouts): import replaces all data, diet included.
     expect(diet).toEqual({
       profile: null,
       foodLogs: [],
@@ -474,6 +474,22 @@ describe('backups with a diet section', () => {
       dayTypes: [],
       water: [],
     })
+  })
+
+  test('restoring a pre-Khana backup of this same history keeps the diet on the phone (owner decision)', async () => {
+    const source = fresh()
+    await seedGym(source)
+    const file = await exportData(source, T0)
+    const { diet: _diet, ...gymOnly } = file.data
+    const old = { ...file, format: 2, data: gymOnly }
+
+    const target = fresh()
+    await seedGym(target) // the same history…
+    await seedDiet(target) // …with meals logged since
+    const before = (await exportData(target, T0)).data.diet
+    expect(before.foodLogs.length).toBeGreaterThan(0)
+    expect((await importBackup(JSON.stringify(old), target)).ok).toBe(true)
+    expect((await exportData(target, T0)).data.diet).toEqual(before)
   })
 
   async function rejects(

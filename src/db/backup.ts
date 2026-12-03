@@ -170,7 +170,17 @@ export async function importBackup(
   // Already loaded by parseBackup; fetched before the transaction (no foreign awaits inside it).
   const { TS_MIN, TS_MAX } = await import('./importSchema.ts')
   const firstBefore = await firstWorkoutAt(d)
-  const tables = [
+  // A backup made before Khana (no diet section) of this same history leaves the diet on the
+  // phone alone: restoring it must not wipe meals it never knew about. Another history's backup
+  // replaces everything, diet included, as before (ADR-033).
+  const firstInFile = data.sessions
+    .filter((s) => s.status === 'done')
+    .reduce<number | null>(
+      (min, s) => (min === null || s.startedAt < min ? s.startedAt : min),
+      null,
+    )
+  const keepDiet = !data.diet && firstInFile === firstBefore
+  const gymTables = [
     d.profile,
     d.settings,
     d.plans,
@@ -179,15 +189,11 @@ export async function importBackup(
     d.bodyweights,
     d.weekFlags,
     d.copyState,
-    d.dietProfile,
-    d.foodLogs,
-    d.recipes,
-    d.customFoods,
-    d.dayTypes,
-    d.water,
   ]
+  const dietTables = [d.dietProfile, d.foodLogs, d.recipes, d.customFoods, d.dayTypes, d.water]
+  const tables = [...gymTables, ...dietTables]
   await d.transaction('rw', tables, async () => {
-    await Promise.all(tables.map((t) => t.clear()))
+    await Promise.all((keepDiet ? gymTables : tables).map((t) => t.clear()))
     if (data.profile) await d.profile.put(data.profile)
     // This data is at least as recent as the backup it came from.
     if (data.settings) {
@@ -205,7 +211,7 @@ export async function importBackup(
     await d.sets.bulkPut(data.sets)
     await d.bodyweights.bulkPut(data.bodyweights)
     await d.weekFlags.bulkPut(data.weekFlags)
-    // Diet is replaced like everything else: a backup made before Khana restores none (ADR-033).
+    // Diet is replaced like everything else, unless kept above (a pre-Khana backup of this history).
     const diet = data.diet
     if (diet) {
       if (diet.profile) await d.dietProfile.put(diet.profile)
