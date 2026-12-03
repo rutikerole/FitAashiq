@@ -281,9 +281,182 @@ const weekFlagSchema = v.strictObject({
   reason: v.picklist(['sick', 'injured', 'travel']),
 })
 
+// ---------- Diet (Khana, ADR-033) ----------
+const UNITS = [
+  'katori',
+  'roti',
+  'piece',
+  'glass',
+  'cup',
+  'tbsp',
+  'tsp',
+  'handful',
+  'plate',
+  'slice',
+  'scoop',
+  'bowl',
+  'g',
+  'ml',
+] as const
+const SOURCES = ['usda', 'cofid', 'ghar', 'packet', 'proxy'] as const
+const TADKA = ['low', 'normal', 'high'] as const
+const SLOTS = ['nashta', 'dopahar', 'shaam', 'raat', 'sehri', 'iftar'] as const
+const foodRefSchema = v.pipe(
+  v.string(),
+  v.regex(/^(food|custom|recipe|quick|vague):[A-Za-z0-9_-]{1,64}$/),
+)
+/** Per 100 g as eaten: nothing has more than 900 kcal or 100 g of any one thing. */
+const per100 = v.strictObject({
+  kcal: num(0, 1000),
+  protein: num(0, 100),
+  carbs: num(0, 100),
+  fat: num(0, 100),
+  fibre: num(0, 100),
+})
+/** One entry's totals: up to 5 kg of food. */
+const totals = v.strictObject({
+  kcal: num(0, 50000),
+  protein: num(0, 5000),
+  carbs: num(0, 5000),
+  fat: num(0, 5000),
+  fibre: num(0, 5000),
+})
+const foodItemEntries = {
+  id,
+  name: v.pipe(text(80), v.minLength(1)),
+  aliases: v.pipe(v.array(text(60)), v.maxLength(40)),
+  kind: v.picklist(['ingredient', 'dish']),
+  state: v.picklist(['raw', 'cooked']),
+  tags: v.pipe(
+    v.array(v.picklist(['veg', 'egg', 'nonveg', 'vegan', 'jain', 'vrat'])),
+    v.maxLength(6),
+  ),
+  per100,
+  oil: v.optional(v.strictObject({ low: per100, high: per100 })),
+  portions: v.pipe(
+    v.array(v.strictObject({ unit: v.picklist(UNITS), grams: num(0, 5000), label: text(60) })),
+    v.maxLength(20),
+  ),
+  source: v.picklist(SOURCES),
+  refs: v.pipe(v.array(text(80)), v.maxLength(20)),
+}
+const foodItem = v.strictObject(foodItemEntries)
+
+const dietProfileSchema = v.strictObject({
+  id: v.literal('me'),
+  enabled: v.boolean(),
+  numbersMode: v.picklist(['protein_only', 'full', 'no_numbers']),
+  pattern: v.picklist(['veg', 'egg', 'nonveg', 'vegan', 'jain']),
+  activity: v.nullable(v.picklist(['sitting', 'on_feet', 'physical'])),
+  breastfeeding: v.boolean(),
+  doctorGuided: v.boolean(),
+  screenedAt: v.nullable(ts),
+  katoriMl: v.picklist([115, 155, 200, 360]),
+  rotiAttaG: num(10, 80),
+  waterOn: v.boolean(),
+  tadka: v.picklist(TADKA),
+  weightTrend: v.boolean(),
+  adjustments: v.pipe(
+    v.array(
+      v.strictObject({
+        day,
+        kcal: int(-500, 500),
+        reason: v.picklist(['fast_loss', 'fast_gain', 'slow_loss', 'slow_gain']),
+      }),
+    ),
+    v.maxLength(200),
+  ),
+  // A doctor's numbers: never below the 800 kcal line (R2 §1.5).
+  customTarget: v.nullable(
+    v.strictObject({ kcal: v.nullable(int(800, 6000)), protein: v.nullable(int(0, 400)) }),
+  ),
+  checkInAskedAt: v.nullable(ts),
+  pausedUntil: v.nullable(ts),
+  templates: v.pipe(
+    v.array(
+      v.strictObject({
+        id,
+        name: text(80),
+        items: v.pipe(
+          v.array(
+            v.strictObject({ foodRef: foodRefSchema, qty: num(0, 100), unit: v.picklist(UNITS) }),
+          ),
+          v.maxLength(30),
+        ),
+      }),
+    ),
+    v.maxLength(100),
+  ),
+  dismissedTemplates: v.pipe(v.array(text(2000)), v.maxLength(500)),
+  spellings: v.pipe(
+    v.array(v.strictObject({ text: text(40), foodRef: foodRefSchema })),
+    v.maxLength(200),
+  ),
+  updatedAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
+})
+
+const foodLogSchema = v.strictObject({
+  id,
+  day,
+  slot: v.picklist(SLOTS),
+  foodRef: foodRefSchema,
+  name: text(80),
+  qty: num(0, 100),
+  unit: v.picklist(UNITS),
+  grams: num(0, 5000),
+  snapshot: v.strictObject({
+    per100: v.nullable(per100),
+    total: v.nullable(totals),
+    oil: v.optional(v.strictObject({ low: totals, high: totals })),
+    source: v.nullable(v.picklist(SOURCES)),
+    proteinOnly: v.optional(v.boolean()),
+  }),
+  at: ts,
+  planned: v.optional(v.boolean()),
+})
+
+const recipeSchema = v.strictObject({
+  id,
+  name: v.pipe(text(80), v.minLength(1)),
+  cook: v.nullable(text(80)),
+  ingredients: v.pipe(
+    v.array(v.strictObject({ foodRef: foodRefSchema, name: text(80), grams: num(0, 5000) })),
+    v.maxLength(60),
+  ),
+  tadka: v.picklist(TADKA),
+  consistency: v.picklist(['patli', 'normal', 'gaadhi']),
+  yieldGrams: num(1, 50000),
+  food: foodItem,
+  createdAt: ts,
+  updatedAt: ts,
+})
+
+const customFoodSchema = v.strictObject({ ...foodItemEntries, createdAt: ts, updatedAt: ts })
+
+const dayTypeSchema = v.strictObject({
+  day,
+  kind: v.picklist(['vrat', 'roza', 'nirjala', 'sick', 'travel', 'shaadi', 'untracked']),
+  tradition: v.optional(
+    v.picklist(['navratri', 'ekadashi', 'jain_upvas', 'karva_chauth', 'other']),
+  ),
+  at: ts,
+})
+
+const waterSchema = v.strictObject({ day, glasses: int(1, 40), at: ts })
+
+/** Absent from backups made before Khana (format 2): those restore with no diet data. */
+const dietSchema = v.strictObject({
+  profile: v.nullable(dietProfileSchema),
+  foodLogs: v.pipe(v.array(foodLogSchema), v.maxLength(200000)),
+  recipes: v.pipe(v.array(recipeSchema), v.maxLength(1000)),
+  customFoods: v.pipe(v.array(customFoodSchema), v.maxLength(5000)),
+  dayTypes: v.pipe(v.array(dayTypeSchema), v.maxLength(10000)),
+  water: v.pipe(v.array(waterSchema), v.maxLength(10000)),
+})
+
 export const backupSchema = v.strictObject({
   app: v.literal('fitaashiq'),
-  format: v.literal(2),
+  format: v.literal(3),
   exportedAt: text(40),
   data: v.strictObject({
     profile: v.nullable(profileSchema),
@@ -293,6 +466,7 @@ export const backupSchema = v.strictObject({
     sets: v.pipe(v.array(setSchema), v.maxLength(200000)),
     bodyweights: v.pipe(v.array(bodyweightSchema), v.maxLength(20000)),
     weekFlags: v.pipe(v.array(weekFlagSchema), v.maxLength(2000)),
+    diet: v.optional(dietSchema),
   }),
 })
 
@@ -313,6 +487,16 @@ function consistent(b: Backup): string[] {
   if (sessionIds.size !== b.data.sessions.length) issues.push('sessions: duplicate ids')
   if (new Set(b.data.sets.map((s) => s.id)).size !== b.data.sets.length)
     issues.push('sets: duplicate ids')
+  const diet = b.data.diet
+  if (diet) {
+    const unique = (xs: string[]) => new Set(xs).size === xs.length
+    if (!unique(diet.foodLogs.map((l) => l.id))) issues.push('diet.foodLogs: duplicate ids')
+    if (!unique(diet.recipes.map((r) => r.id))) issues.push('diet.recipes: duplicate ids')
+    if (!unique(diet.customFoods.map((f) => f.id))) issues.push('diet.customFoods: duplicate ids')
+    if (!unique(diet.dayTypes.map((t) => t.day))) issues.push('diet.dayTypes: duplicate days')
+    if (!unique(diet.water.map((w) => w.day))) issues.push('diet.water: duplicate days')
+    if (diet.recipes.some((r) => r.food.id !== r.id)) issues.push('diet.recipes: food id mismatch')
+  }
   return issues
 }
 

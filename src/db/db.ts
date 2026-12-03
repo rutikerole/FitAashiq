@@ -2,6 +2,14 @@
 // PRs, streaks, targets and muscle-map volume are derived from these rows, never stored.
 import { Dexie, type EntityTable } from 'dexie'
 import type { Moment } from '../core/copy/types.ts'
+import type {
+  CustomFood,
+  DayType,
+  DietProfile,
+  FoodLog,
+  Recipe,
+  WaterDay,
+} from '../core/diet/model.ts'
 import type { PlannedExercise } from '../core/engine/session.ts'
 import type {
   DayKind,
@@ -109,6 +117,14 @@ export interface WeekFlagRow {
   reason: 'sick' | 'injured' | 'travel'
 }
 
+/** The diet profile is one row, like settings (ADR-033). */
+export type DietProfileRow = DietProfile & { id: 'me' }
+export type FoodLogRow = FoodLog
+export type RecipeRow = Recipe
+export type CustomFoodRow = CustomFood
+export type DayTypeRow = DayType
+export type WaterRow = WaterDay
+
 export type AppDB = Dexie & {
   profile: EntityTable<ProfileRow, 'id'>
   settings: EntityTable<SettingsRow, 'id'>
@@ -118,6 +134,12 @@ export type AppDB = Dexie & {
   bodyweights: EntityTable<BodyweightRow, 'date'>
   copyState: EntityTable<CopyStateRow, 'moment'>
   weekFlags: EntityTable<WeekFlagRow, 'week'>
+  dietProfile: EntityTable<DietProfileRow, 'id'>
+  foodLogs: EntityTable<FoodLogRow, 'id'>
+  recipes: EntityTable<RecipeRow, 'id'>
+  customFoods: EntityTable<CustomFoodRow, 'id'>
+  dayTypes: EntityTable<DayTypeRow, 'day'>
+  water: EntityTable<WaterRow, 'day'>
 }
 
 export const DB_NAME = 'fitaashiq'
@@ -148,6 +170,16 @@ export function openDb(name = DB_NAME): AppDB {
         rows.map((r) => ({ ...r, week: typeof r.week === 'number' ? weekKey(r.week) : r.week })),
       )
     })
+  // v3 (Khana, ADR-033): the diet tables. Adds tables only, so no upgrader and no row of the gym's
+  // changes shape. A day's logs are read by `day`; frequency by `foodRef`.
+  db.version(3).stores({
+    dietProfile: 'id',
+    foodLogs: 'id, day, foodRef',
+    recipes: 'id',
+    customFoods: 'id',
+    dayTypes: 'day',
+    water: 'day',
+  })
   return db
 }
 

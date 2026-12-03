@@ -201,8 +201,9 @@ describe('review regressions', () => {
       format: 1,
       data: { weekFlags: [{ week: new Date(2026, 10, 2).getTime(), reason: 'travel' }] },
     }
+    // Through format 2 and on to format 3 (Khana, which adds only an optional diet section).
     expect(migrate(v1)).toMatchObject({
-      format: 2,
+      format: 3,
       data: { weekFlags: [{ week: '2026-11-02', reason: 'travel' }] },
     })
   })
