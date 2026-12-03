@@ -1130,7 +1130,7 @@ export const STAPLES: Recipe[] = [
   R(
     'chole',
     'Chole (chana masala)',
-    'chole, chhole, cholay, chana masala, chole masala, kabuli chana curry, pindi chole, channa masala',
+    'chole, chhole, cholay, chana masala, chole masala, kabuli chana curry, pindi chole, channa masala, chana, kabuli chana, chickpeas curry',
     { 'kabuli-chana': [100, Y.chickpea], ...base(1.2), ...MASALA },
     {
       fat: ['oil', 10, 18, 28],
@@ -1172,7 +1172,7 @@ export const STAPLES: Recipe[] = [
   R(
     'matki-usal',
     'Matki usal',
-    'matki usal, moth usal, matki chi usal, usal',
+    'matki usal, moth usal, matki chi usal, usal, matki, moth',
     { moth: [80, Y.moth], onion: 30, tomato: 30, 'coconut-dry': 10, ...MASALA },
     {
       fat: ['oil', 5, 10, 15],
@@ -1283,7 +1283,7 @@ export const STAPLES: Recipe[] = [
   R(
     'soya-chunks-boiled',
     'Soya chunks (ubli hui)',
-    'soya chunks boiled, boiled soya, soya badi boiled, ubli soya',
+    'soya chunks boiled, boiled soya, soya badi boiled, ubli soya, soya chunks',
     { 'soya-chunks': [50, Y.soy] },
     {
       salt: 1,
@@ -1294,7 +1294,7 @@ export const STAPLES: Recipe[] = [
   R(
     'chana-boiled',
     'Ubla kabuli chana',
-    'boiled chana, ubla chana, boiled chickpeas, chole boiled, kabuli boiled',
+    'boiled chana, ubla chana, boiled chickpeas, chole boiled, kabuli boiled, chickpeas, safed chana',
     { 'kabuli-chana': [100, Y.chickpea] },
     {
       salt: 1,

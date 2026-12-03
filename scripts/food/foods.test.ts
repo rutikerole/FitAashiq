@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest'
 import { ESTIMATE, YIELD, atwater, type Recipe } from '../../src/core/diet/compose.ts'
 import type { DietTag, FoodItem, Nutrients, PortionUnit } from '../../src/core/diet/types.ts'
 import { RECIPES } from '../../src/modules/diet/data/recipes.ts'
-import { DATA, solidsYield, type Provenance, type YieldRecord } from './build.ts'
+import { DATA, KACCHA, solidsYield, type Provenance, type YieldRecord } from './build.ts'
 import { buildFoods } from './foods.ts'
 import { INGREDIENTS } from './ingredients.ts'
 import { NIN_REFERENCE } from './sources.ts'
@@ -235,6 +235,112 @@ describe('yields are documented', () => {
     for (const r of RECIPES)
       for (const l of r.lines)
         if (l.y !== undefined) expect(allowed, `${r.id}/${l.id}`).toContain(l.y)
+  })
+})
+
+describe('the raw rule: a cook-first food is never logged by a cooked unit', () => {
+  const cookFirst = INGREDIENTS.filter((s) => s.cook).map((s) => s.id)
+  const cookFirstFoods = FOODS.filter((f) => cookFirst.includes(f.id))
+
+  test('every grain, flour, dal, pulse, raw meat and fish is cook-first', () => {
+    // Anything a recipe boils to more than its raw weight is cooked before it is eaten.
+    for (const r of RECIPES)
+      for (const l of r.lines)
+        if (l.y !== undefined && l.y > 1 && byId.get(l.id)?.kind === 'ingredient')
+          expect(cookFirst, `${r.id} boils ${l.id}`).toContain(l.id)
+    for (const s of INGREDIENTS)
+      if (s.cls === 'meat' && (s.state ?? 'raw') === 'raw') expect(cookFirst).toContain(s.id)
+    for (const id of [
+      'atta',
+      'maida',
+      'besan',
+      'suji',
+      'chawal',
+      'poha',
+      'toor-dal',
+      'moong-dal',
+      'masoor-dal',
+      'urad-dal',
+      'chana-dal',
+      'rajma',
+      'kabuli-chana',
+      'kala-chana',
+      'soya-chunks',
+      'oats',
+      'daliya',
+      'sabudana',
+      'chicken',
+      'chicken-breast',
+      'mutton',
+      'prawns',
+    ])
+      expect(cookFirst).toContain(id)
+    expect(cookFirstFoods.every((f) => f.state === 'raw' && f.kind === 'ingredient')).toBe(true)
+  })
+
+  test('its default portion is a small raw weight in grams, labelled kaccha', () => {
+    for (const f of cookFirstFoods) {
+      const first = f.portions[0]
+      expect(first?.unit, f.id).toBe('g')
+      expect(first?.grams ?? 0, f.id).toBeLessThanOrEqual(100)
+      expect(first?.label, f.id).toMatch(KACCHA)
+      // A default portion of a dry staple is a meal's worth, never about three cooked katoris.
+      expect(((first?.grams ?? 0) * f.per100.kcal) / 100, f.id).toBeLessThan(200)
+    }
+  })
+
+  test('its name says kaccha, and so does every katori or spoon it keeps', () => {
+    for (const f of cookFirstFoods) {
+      expect(f.name, f.id).toMatch(KACCHA)
+      for (const p of f.portions) {
+        expect(p.label, `${f.id}: ${p.label}`).toMatch(KACCHA)
+        expect(['g', 'katori', 'tbsp'], f.id).toContain(p.unit)
+      }
+    }
+  })
+
+  test('the everyday words lead to the cooked dish, never to a raw item', () => {
+    const resolve = (alias: string) => FOODS.filter((f) => f.aliases.includes(alias))
+    for (const word of [
+      'dal',
+      'daal',
+      'chawal',
+      'rice',
+      'rajma',
+      'chana',
+      'chole',
+      'aata',
+      'atta',
+      'chicken',
+      'mutton',
+      'fish',
+      'machli',
+      'poha',
+      'oats',
+      'daliya',
+      'sabudana',
+      'soya chunks',
+      'moong dal',
+      'toor dal',
+      'masoor dal',
+      'chana dal',
+      'kala chana',
+    ])
+      for (const f of resolve(word)) expect(f.state, `"${word}" -> ${f.id}`).toBe('cooked')
+    for (const [word, id] of [
+      ['dal', 'dal-tadka'],
+      ['chawal', 'chawal-paka'],
+      ['rajma', 'rajma-curry'],
+      ['chana', 'chole'],
+      ['chicken', 'chicken-curry'],
+    ] as const)
+      expect(resolve(word).map((f) => f.id)).toContain(id)
+  })
+
+  test('a cook-first item shares no alias with any other food', () => {
+    const others = new Set(FOODS.filter((f) => !cookFirst.includes(f.id)).flatMap((f) => f.aliases))
+    for (const f of cookFirstFoods)
+      for (const a of f.aliases) expect(others.has(a), `${f.id}: "${a}"`).toBe(false)
   })
 })
 

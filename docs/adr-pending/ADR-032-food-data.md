@@ -51,6 +51,15 @@ The Foundation **CSV** zip of 2026-10-29 (also downloaded) lacks `food.csv` and 
 
 **7. Size.** `foods.json` is 225 KB minified, **≈37 KB gzip**, as one lazy chunk (the lazy budget is 60 KB). Nothing in it is imported by the initial bundle.
 
+**8. The raw rule (cook-first foods).** A raw grain, flour, dal, pulse, raw meat or raw fish is eaten only after cooking, which can triple its weight. So a cook-first ingredient (`cook` in `scripts/food/ingredients.ts`, 44 of them):
+
+- defaults to a small **raw weight in grams**, labelled kaccha: 30 g for dals, pulses and most flours (30 g atta is one roti), 40–50 g for rice, poha, millets, oats, daliya and sevai, 25 g for soya chunks, 100 g for meat and fish;
+- keeps a katori or spoon only where people really measure it raw (flours, rice, poha, dals for a recipe), relabelled "1 katori kaccha / sukha (200 ml)"; pieces and handfuls are dropped;
+- has kaccha/kacchi in its **name** ("Toor dal (kacchi, sukhi)", "Chawal (kaccha, sukha)");
+- never carries the everyday word for the cooked food as an alias. "dal", "chawal", "rice", "rajma", "chana", "chicken", "fish" and the dal names lead to the cooked dishes ("dal-tadka", "chawal-paka", "rajma-curry", "chole", "chicken-curry"); the raw items keep "toor dal kacchi", "raw toor dal", "sukhi toor dal" and similar. "aata"/"atta" resolve to nothing raw (the raw item answers to "atta kaccha", "sukha aata", "chakki atta").
+
+The build refuses a cook-first spec whose name or gram label lacks kaccha or which keeps a piece portion. Tests check that every food a recipe boils to more than its raw weight, and every raw meat, is cook-first; that each default is grams and under 200 kcal; that every name and label says kaccha; that the everyday words resolve only to cooked foods; and that no cook-first alias is shared with another food. The `FoodItem` contract is unchanged (no `rank` field). Not cook-first, by judgement: foods eaten as they are (fruit, milk, dahi, paneer, nuts, sprouts, salad vegetables), raw vegetables (pieces and katoris of the raw vegetable; cooking moves their weight by 10–30%, not 3×), eggs (an egg weighs about the same raw or boiled) and the dry instant-noodle pack (logged per packet, whose energy does not change with the water).
+
 ### Pitfalls handled (R1 §6.4)
 
 - **Raw vs cooked**: every food is `raw` or `cooked`; rice, dals and meats exist in both forms with their yield.

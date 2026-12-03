@@ -1,80 +1,105 @@
 [
   {
     "id": "atta",
-    "name": "Atta (gehun ka aata)",
-    "aliases": ["aata", "atta", "whole wheat flour", "chakki atta", "gehun atta", "gehu ka atta"],
+    "name": "Atta (kaccha, sukha aata)",
+    "aliases": [
+      "atta kaccha",
+      "sukha aata",
+      "chakki atta",
+      "whole wheat flour",
+      "gehun atta",
+      "gehu ka atta",
+      "raw atta"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 332, "protein": 10.3, "carbs": 73, "fat": 1.9, "fibre": 7.9 },
     "portions": [
-      { "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kaccha atta (1 roti jitna)" },
+      { "unit": "katori", "grams": 110, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "cofid",
     "refs": ["cofid:11-895"]
   },
   {
     "id": "maida",
-    "name": "Maida (refined flour)",
+    "name": "Maida (kaccha, sukha)",
     "aliases": ["maida", "meda", "all purpose flour", "refined flour", "white flour", "mayda"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 364, "protein": 10.3, "carbs": 73.6, "fat": 1, "fibre": 2.7 },
     "portions": [
-      { "unit": "katori", "grams": 106, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 8, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kaccha maida (sukha)" },
+      { "unit": "katori", "grams": 106, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 8, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "usda",
     "refs": ["fdc:169761"]
   },
   {
     "id": "chawal",
-    "name": "Chawal, kaccha (white rice, raw)",
-    "aliases": ["rice raw", "chawal", "chaval", "kacha chawal", "basmati", "sona masoori", "arisi"],
+    "name": "Chawal (kaccha, sukha)",
+    "aliases": [
+      "chawal kaccha",
+      "kaccha chawal",
+      "kacha chawal",
+      "rice raw",
+      "raw rice",
+      "sukha chawal",
+      "basmati kaccha",
+      "sona masoori",
+      "arisi"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 365, "protein": 7.1, "carbs": 78.7, "fat": 0.7, "fibre": 1.3 },
     "portions": [
-      { "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" },
-      { "unit": "handful", "grams": 40, "label": "1 mutthi (≈40 g)" }
+      { "unit": "g", "grams": 50, "label": "50 g kaccha chawal (sukha)" },
+      { "unit": "katori", "grams": 156, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "usda",
     "refs": ["fdc:169756"]
   },
   {
     "id": "brown-rice",
-    "name": "Brown rice, kaccha",
-    "aliases": ["brown chawal", "brown rice", "bhura chawal"],
+    "name": "Brown rice (kaccha, sukha)",
+    "aliases": ["brown rice kaccha", "raw brown rice", "bhura chawal kaccha"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 367, "protein": 7.5, "carbs": 72.7, "fat": 3.2, "fibre": 3.6 },
-    "portions": [{ "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 50, "label": "50 g kaccha brown rice (sukha)" },
+      { "unit": "katori", "grams": 156, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:169703"]
   },
   {
     "id": "poha",
-    "name": "Poha (chivda, flattened rice)",
+    "name": "Poha (kaccha, sukha)",
     "aliases": [
-      "poha",
-      "pohe",
-      "chivda",
-      "chiwda",
-      "aval",
-      "avalakki",
-      "chura",
+      "poha kaccha",
+      "sukha poha",
+      "raw poha",
+      "chivda kaccha",
       "flattened rice",
-      "beaten rice"
+      "beaten rice",
+      "aval kaccha",
+      "chura"
     ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 374, "protein": 7.5, "carbs": 79.1, "fat": 1, "fibre": 1.8 },
-    "portions": [{ "unit": "katori", "grams": 84, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 50, "label": "50 g kaccha poha (sukha)" },
+      { "unit": "katori", "grams": 84, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "proxy",
     "refs": ["fdc:169758"]
   },
@@ -101,181 +126,239 @@
   },
   {
     "id": "suji",
-    "name": "Suji / rava (semolina)",
+    "name": "Suji / rava (kacchi, sukhi)",
     "aliases": ["suji", "sooji", "rava", "rawa", "semolina", "bombay rava"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 360, "protein": 12.7, "carbs": 68.9, "fat": 1.1, "fibre": 3.9 },
     "portions": [
-      { "unit": "katori", "grams": 140, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 11, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 40, "label": "40 g kacchi suji (sukhi)" },
+      { "unit": "katori", "grams": 140, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 11, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "usda",
     "refs": ["fdc:168933"]
   },
   {
     "id": "besan",
-    "name": "Besan (chana flour)",
+    "name": "Besan (kaccha, sukha)",
     "aliases": ["besan", "gram flour", "chickpea flour", "chana atta", "kadalai maavu", "beshan"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 387, "protein": 22.4, "carbs": 47, "fat": 6.7, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 78, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 6, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kaccha besan (sukha)" },
+      { "unit": "katori", "grams": 78, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 6, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "usda",
     "refs": ["fdc:174288"]
   },
   {
     "id": "rice-flour",
-    "name": "Chawal ka aata (rice flour)",
+    "name": "Chawal ka aata (kaccha, sukha)",
     "aliases": ["rice flour", "chawal atta", "arisi maavu", "akki hittu"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 366, "protein": 6, "carbs": 77.7, "fat": 1.4, "fibre": 2.4 },
     "portions": [
-      { "unit": "katori", "grams": 134, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 10, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kaccha chawal aata (sukha)" },
+      { "unit": "katori", "grams": 134, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 10, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "usda",
     "refs": ["fdc:169714"]
   },
   {
     "id": "makki-atta",
-    "name": "Makki ka aata (maize flour)",
+    "name": "Makki ka aata (kaccha, sukha)",
     "aliases": ["makki atta", "makai ka atta", "maize flour", "cornmeal", "makka atta"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 362, "protein": 8.1, "carbs": 69.6, "fat": 3.6, "fibre": 7.3 },
-    "portions": [{ "unit": "katori", "grams": 103, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 50, "label": "50 g kaccha makki atta (sukha)" },
+      { "unit": "katori", "grams": 103, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:169697"]
   },
   {
     "id": "bajra",
-    "name": "Bajra (pearl millet)",
-    "aliases": ["bajra", "bajri", "kambu", "sajje", "pearl millet", "millet"],
+    "name": "Bajra (kaccha, sukha)",
+    "aliases": ["bajra kaccha", "bajra atta", "bajri", "kambu", "sajje", "pearl millet", "millet"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
-    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kaccha bajra (sukha)" },
+      { "unit": "katori", "grams": 169, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:169702"]
   },
   {
     "id": "ragi",
-    "name": "Ragi / nachni (finger millet)",
-    "aliases": ["ragi", "nachni", "nachani", "mandua", "kezhvaragu", "finger millet"],
+    "name": "Ragi / nachni (kacchi, sukhi)",
+    "aliases": [
+      "ragi kacchi",
+      "ragi atta",
+      "ragi flour",
+      "nachni",
+      "nachani",
+      "mandua",
+      "kezhvaragu",
+      "finger millet"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
-    "portions": [{ "unit": "katori", "grams": 110, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kacchi ragi (sukhi)" },
+      { "unit": "katori", "grams": 110, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "proxy",
     "refs": ["fdc:169702"]
   },
   {
     "id": "jowar",
-    "name": "Jowar atta (sorghum flour)",
-    "aliases": ["jowar", "jwari", "jola", "cholam", "sorghum"],
+    "name": "Jowar atta (kaccha, sukha)",
+    "aliases": ["jowar atta", "jowar flour", "jwari", "jola", "cholam", "sorghum"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 359, "protein": 8.4, "carbs": 70, "fat": 3.3, "fibre": 6.6 },
-    "portions": [{ "unit": "katori", "grams": 102, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kaccha jowar atta (sukha)" },
+      { "unit": "katori", "grams": 102, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:168943"]
   },
   {
     "id": "kuttu",
-    "name": "Kuttu ka aata (buckwheat flour)",
-    "aliases": ["kuttu", "kuttu atta", "kootu", "buckwheat", "phapar"],
+    "name": "Kuttu ka aata (kaccha, sukha)",
+    "aliases": ["kuttu", "kuttu atta", "buckwheat", "buckwheat flour", "phapar"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
     "per100": { "kcal": 335, "protein": 12.6, "carbs": 60.6, "fat": 3.1, "fibre": 10 },
-    "portions": [{ "unit": "katori", "grams": 101, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kaccha kuttu atta (sukha)" },
+      { "unit": "katori", "grams": 101, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:170687"]
   },
   {
     "id": "rajgira",
-    "name": "Rajgira / ramdana (amaranth)",
-    "aliases": ["rajgira", "ramdana", "chaulai dana", "amaranth", "rajgeera"],
+    "name": "Rajgira / ramdana (kaccha, sukha)",
+    "aliases": ["rajgira", "ramdana", "chaulai dana", "amaranth", "rajgeera", "rajgira atta"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
     "per100": { "kcal": 371, "protein": 13.6, "carbs": 58.6, "fat": 7, "fibre": 6.7 },
-    "portions": [{ "unit": "katori", "grams": 163, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kaccha rajgira (sukha)" },
+      { "unit": "katori", "grams": 163, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:170682"]
   },
   {
     "id": "samak",
-    "name": "Samak chawal (barnyard millet)",
-    "aliases": ["samak", "sama ke chawal", "vrat ke chawal", "moraiyo", "bhagar", "sanwa"],
+    "name": "Samak chawal (kaccha, sukha)",
+    "aliases": ["samak kaccha", "sama ke chawal kacche", "raw samak", "sanwa", "barnyard millet"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain", "vrat"],
     "per100": { "kcal": 378, "protein": 11, "carbs": 64.4, "fat": 4.2, "fibre": 8.5 },
-    "portions": [{ "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 50, "label": "50 g kaccha samak (sukha)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "proxy",
     "refs": ["fdc:169702"]
   },
   {
     "id": "sabudana",
-    "name": "Sabudana (sago pearls)",
-    "aliases": ["sabudana", "sago", "saboodana", "javvarisi", "tapioca pearls", "sabudaana"],
+    "name": "Sabudana (kaccha, sukha)",
+    "aliases": [
+      "sabudana kaccha",
+      "sukha sabudana",
+      "raw sabudana",
+      "sago",
+      "saboodana",
+      "javvarisi",
+      "tapioca pearls"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "vrat"],
     "per100": { "kcal": 358, "protein": 0.2, "carbs": 87.8, "fat": 0, "fibre": 0.9 },
-    "portions": [{ "unit": "katori", "grams": 128, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 50, "label": "50 g kaccha sabudana (sukha)" },
+      { "unit": "katori", "grams": 128, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:169717"]
   },
   {
     "id": "oats",
-    "name": "Oats (jai)",
-    "aliases": ["oats", "jai", "rolled oats", "oatmeal", "otas"],
+    "name": "Oats (kacche, sukhe)",
+    "aliases": ["oats kacche", "raw oats", "dry oats", "rolled oats", "jai", "otas"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 379, "protein": 13.2, "carbs": 57.6, "fat": 6.5, "fibre": 10.1 },
     "portions": [
-      { "unit": "katori", "grams": 69, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 5, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 40, "label": "40 g kacche oats (sukhe)" },
+      { "unit": "katori", "grams": 69, "label": "1 katori kaccha / sukha (200 ml)" },
+      { "unit": "tbsp", "grams": 5, "label": "1 tbsp kaccha / sukha" }
     ],
     "source": "usda",
     "refs": ["fdc:173904"]
   },
   {
     "id": "daliya",
-    "name": "Daliya (broken wheat)",
-    "aliases": ["daliya", "dalia", "lapsi", "broken wheat", "godhuma rava", "bulgur"],
+    "name": "Daliya (kaccha, sukha)",
+    "aliases": [
+      "daliya kaccha",
+      "raw dalia",
+      "sukha daliya",
+      "broken wheat",
+      "godhuma rava",
+      "bulgur"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 342, "protein": 12.3, "carbs": 63.4, "fat": 1.3, "fibre": 12.5 },
-    "portions": [{ "unit": "katori", "grams": 118, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kaccha daliya (sukha)" },
+      { "unit": "katori", "grams": 118, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:170688"]
   },
   {
     "id": "sevai",
-    "name": "Sevai / vermicelli",
-    "aliases": ["sevai", "seviyan", "semiya", "vermicelli", "sewai", "pasta"],
+    "name": "Sevai / vermicelli (kacchi, sukhi)",
+    "aliases": ["sevai kacchi", "raw vermicelli", "vermicelli", "semiya", "pasta", "sevai sukhi"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 371, "protein": 13, "carbs": 71.5, "fat": 1.5, "fibre": 3.2 },
-    "portions": [{ "unit": "katori", "grams": 70, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 40, "label": "40 g kacchi sevai (sukhi)" },
+      { "unit": "katori", "grams": 70, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:168927"]
   },
@@ -356,15 +439,14 @@
   },
   {
     "id": "toor-dal",
-    "name": "Toor / arhar dal, kacchi",
+    "name": "Toor dal (kacchi, sukhi)",
     "aliases": [
-      "toor dal",
-      "arhar dal",
-      "tuvar dal",
-      "tur dal",
-      "toovar",
-      "pappu",
-      "paruppu",
+      "toor dal kacchi",
+      "raw toor dal",
+      "sukhi toor dal",
+      "arhar dal kacchi",
+      "tur dal kacchi",
+      "toovar kacchi",
       "togari bele",
       "red gram dal"
     ],
@@ -373,52 +455,54 @@
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 324, "protein": 21.8, "carbs": 58.6, "fat": 1.9, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kacchi toor dal (sukhi)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "cofid",
     "refs": ["cofid:13-104", "fdc:174284"]
   },
   {
     "id": "moong-dal",
-    "name": "Moong dal (dhuli), kacchi",
+    "name": "Moong dal (kacchi, sukhi)",
     "aliases": [
-      "moong dal",
-      "mung dal",
-      "mong dal",
-      "pesarapappu",
+      "moong dal kacchi",
+      "raw moong dal",
+      "sukhi moong dal",
       "yellow moong",
-      "payaru",
-      "hesaru bele"
+      "hesaru bele",
+      "mong dal kacchi"
     ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 291, "protein": 26.8, "carbs": 46.3, "fat": 1.1, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kacchi moong dal (sukhi)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "cofid",
     "refs": ["cofid:13-098", "fdc:174284"]
   },
   {
     "id": "moong-whole",
-    "name": "Sabut moong (green gram)",
+    "name": "Sabut moong (kaccha, sukha)",
     "aliases": [
-      "sabut moong",
-      "hari moong",
-      "green moong",
+      "sabut moong kaccha",
+      "raw green moong",
       "whole moong",
       "mung beans",
       "green gram",
+      "hari moong kacchi",
       "pacha payaru"
     ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 347, "protein": 23.9, "carbs": 46.3, "fat": 1.2, "fibre": 16.3 },
-    "portions": [{ "unit": "katori", "grams": 175, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha sabut moong (sukha)" },
+      { "unit": "katori", "grams": 175, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:174256"]
   },
@@ -446,39 +530,49 @@
   },
   {
     "id": "masoor-dal",
-    "name": "Masoor dal (lal), kacchi",
-    "aliases": ["masoor dal", "masur dal", "lal dal", "red lentils", "musur dal", "mysore dal"],
+    "name": "Masoor dal (kacchi, sukhi)",
+    "aliases": [
+      "masoor dal kacchi",
+      "raw masoor dal",
+      "sukhi masoor dal",
+      "red lentils",
+      "mysore dal"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 358, "protein": 23.9, "carbs": 52.3, "fat": 2.2, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 162, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kacchi masoor dal (sukhi)" },
+      { "unit": "katori", "grams": 162, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "usda",
     "refs": ["fdc:174284"]
   },
   {
     "id": "masoor-whole",
-    "name": "Sabut masoor (whole lentils)",
-    "aliases": ["sabut masoor", "kali masoor", "whole masoor", "brown lentils"],
+    "name": "Sabut masoor (kaccha, sukha)",
+    "aliases": ["sabut masoor kaccha", "kali masoor", "whole masoor", "brown lentils"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 352, "protein": 24.6, "carbs": 52.7, "fat": 1.1, "fibre": 10.7 },
-    "portions": [{ "unit": "katori", "grams": 162, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha sabut masoor (sukha)" },
+      { "unit": "katori", "grams": 162, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:172420"]
   },
   {
     "id": "urad-dal",
-    "name": "Urad dal (dhuli), kacchi",
+    "name": "Urad dal (kacchi, sukhi)",
     "aliases": [
-      "urad dal",
-      "udad dal",
-      "urid dal",
+      "urad dal kacchi",
+      "raw urad dal",
+      "sukhi urad dal",
       "white urad",
+      "urid dal",
       "minapappu",
       "ulundu",
       "uddina bele"
@@ -488,72 +582,83 @@
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 298, "protein": 27.2, "carbs": 44, "fat": 1.4, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kacchi urad dal (sukhi)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "cofid",
     "refs": ["cofid:13-060", "fdc:174284"]
   },
   {
     "id": "urad-whole",
-    "name": "Sabut urad (kali dal)",
-    "aliases": ["sabut urad", "kali dal", "maa ki dal", "whole urad", "black gram", "ma di dal"],
+    "name": "Sabut urad (kaccha, sukha)",
+    "aliases": [
+      "sabut urad kaccha",
+      "raw whole urad",
+      "whole urad",
+      "black gram",
+      "ma di dal kacchi"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 341, "protein": 25.2, "carbs": 40.7, "fat": 1.6, "fibre": 18.3 },
-    "portions": [{ "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha sabut urad (sukha)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:174259"]
   },
   {
     "id": "chana-dal",
-    "name": "Chana dal, kacchi",
+    "name": "Chana dal (kacchi, sukhi)",
     "aliases": [
-      "chana dal",
-      "chane ki dal",
-      "bengal gram dal",
-      "kadalai paruppu",
+      "chana dal kacchi",
+      "raw chana dal",
+      "sukhi chana dal",
       "senagapappu",
-      "channa dal"
+      "channa dal kacchi"
     ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 325, "protein": 22.7, "carbs": 49.6, "fat": 5.4, "fibre": 10.8 },
     "portions": [
-      { "unit": "katori", "grams": 160, "label": "1 katori (200 ml)" },
-      { "unit": "tbsp", "grams": 12, "label": "1 tbsp (bada chammach)" }
+      { "unit": "g", "grams": 30, "label": "30 g kacchi chana dal (sukhi)" },
+      { "unit": "katori", "grams": 160, "label": "1 katori kaccha / sukha (200 ml)" }
     ],
     "source": "cofid",
     "refs": ["cofid:13-076", "fdc:174284"]
   },
   {
     "id": "kabuli-chana",
-    "name": "Kabuli chana (chole), kaccha",
+    "name": "Kabuli chana (kaccha, sukha)",
     "aliases": [
-      "kabuli chana",
-      "chole",
-      "chhole",
-      "chickpeas",
-      "safed chana",
+      "kabuli chana kaccha",
+      "raw chickpeas",
+      "dry chickpeas",
+      "safed chana kaccha",
       "garbanzo",
-      "channa"
+      "sukha kabuli chana"
     ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 378, "protein": 20.5, "carbs": 50.8, "fat": 6, "fibre": 12.2 },
-    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha kabuli chana (sukha)" },
+      { "unit": "katori", "grams": 169, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:173756"]
   },
   {
     "id": "kala-chana",
-    "name": "Kala chana, kaccha",
+    "name": "Kala chana (kaccha, sukha)",
     "aliases": [
-      "kala chana",
-      "kale chane",
+      "kala chana kaccha",
+      "raw kala chana",
+      "sukha kala chana",
       "black chana",
       "desi chana",
       "brown chickpeas",
@@ -563,63 +668,95 @@
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 378, "protein": 20.5, "carbs": 50.8, "fat": 6, "fibre": 12.2 },
-    "portions": [{ "unit": "katori", "grams": 169, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha kala chana (sukha)" },
+      { "unit": "katori", "grams": 169, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "proxy",
     "refs": ["fdc:173756"]
   },
   {
     "id": "rajma",
-    "name": "Rajma, kaccha",
-    "aliases": ["rajma", "rajmah", "razma", "kidney beans", "red beans", "rajma beans"],
+    "name": "Rajma (kaccha, sukha)",
+    "aliases": [
+      "rajma kaccha",
+      "raw rajma",
+      "sukha rajma",
+      "kidney beans",
+      "red beans",
+      "rajma beans"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 337, "protein": 22.5, "carbs": 46.1, "fat": 1.1, "fibre": 15.2 },
-    "portions": [{ "unit": "katori", "grams": 156, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha rajma (sukha)" },
+      { "unit": "katori", "grams": 156, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:173744"]
   },
   {
     "id": "lobia",
-    "name": "Lobia / chawli (black-eyed beans)",
-    "aliases": ["lobia", "lobhia", "chawli", "rongi", "karamani", "black eyed peas", "alsande"],
+    "name": "Lobia / chawli (kaccha, sukha)",
+    "aliases": [
+      "lobia kaccha",
+      "raw lobia",
+      "lobhia",
+      "chawli",
+      "karamani",
+      "black eyed peas",
+      "alsande"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 336, "protein": 23.5, "carbs": 49.4, "fat": 1.3, "fibre": 10.6 },
-    "portions": [{ "unit": "katori", "grams": 141, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha lobia (sukha)" },
+      { "unit": "katori", "grams": 141, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:173758"]
   },
   {
     "id": "moth",
-    "name": "Moth / matki",
-    "aliases": ["moth", "matki", "math", "moth beans", "mat beans", "matki usal"],
+    "name": "Moth / matki (kacchi, sukhi)",
+    "aliases": ["matki kacchi", "moth kaccha", "raw moth", "moth beans", "mat beans", "math"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 343, "protein": 22.9, "carbs": 50.9, "fat": 1.6, "fibre": 10.6 },
-    "portions": [{ "unit": "katori", "grams": 166, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kacchi matki (sukhi)" },
+      { "unit": "katori", "grams": 166, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:172425", "fdc:173758"]
   },
   {
     "id": "soybean",
-    "name": "Soyabean, kaccha",
-    "aliases": ["soyabean", "soybean", "soya bean", "bhat"],
+    "name": "Soyabean (kaccha, sukha)",
+    "aliases": ["soyabean kaccha", "soybean", "soya bean", "raw soybean"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 446, "protein": 36.5, "carbs": 20.9, "fat": 19.9, "fibre": 9.3 },
-    "portions": [{ "unit": "katori", "grams": 157, "label": "1 katori (200 ml)" }],
+    "portions": [
+      { "unit": "g", "grams": 30, "label": "30 g kaccha soyabean (sukha)" },
+      { "unit": "katori", "grams": 157, "label": "1 katori kaccha / sukha (200 ml)" }
+    ],
     "source": "usda",
     "refs": ["fdc:174270"]
   },
   {
     "id": "soya-chunks",
-    "name": "Soya chunks / badi (sukhi)",
+    "name": "Soya chunks / badi (kacchi, sukhi)",
     "aliases": [
-      "soya chunks",
+      "soya chunks kacchi",
+      "sukhi soya chunks",
+      "dry soya chunks",
       "soya badi",
       "soya nuggets",
       "soy chunks",
@@ -630,10 +767,7 @@
     "state": "raw",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
     "per100": { "kcal": 366, "protein": 51.1, "carbs": 15.4, "fat": 3.3, "fibre": 17.5 },
-    "portions": [
-      { "unit": "katori", "grams": 40, "label": "1 katori (200 ml)" },
-      { "unit": "handful", "grams": 25, "label": "1 mutthi (≈25 g)" }
-    ],
+    "portions": [{ "unit": "g", "grams": 25, "label": "25 g kacchi soya chunks (sukhi)" }],
     "source": "usda",
     "refs": ["fdc:2707451"]
   },
@@ -915,12 +1049,12 @@
   },
   {
     "id": "chicken-breast",
-    "name": "Chicken breast, kaccha (boneless)",
+    "name": "Chicken breast (kaccha, boneless)",
     "aliases": [
-      "chicken breast",
-      "breast",
+      "chicken breast kaccha",
+      "raw chicken breast",
       "boneless chicken",
-      "murgh breast",
+      "murgh breast kaccha",
       "chiken breast",
       "chicken brest"
     ],
@@ -934,8 +1068,16 @@
   },
   {
     "id": "chicken",
-    "name": "Chicken (curry cut, bina skin), kaccha",
-    "aliases": ["chicken", "murgh", "murga", "kozhi", "koli", "chiken", "chikan"],
+    "name": "Chicken (kaccha, curry cut bina skin)",
+    "aliases": [
+      "chicken kaccha",
+      "raw chicken",
+      "kaccha murgh",
+      "kozhi",
+      "koli",
+      "chiken",
+      "chikan"
+    ],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
@@ -946,8 +1088,8 @@
   },
   {
     "id": "mutton",
-    "name": "Mutton (bakra), kaccha",
-    "aliases": ["mutton", "gosht", "bakra", "goat meat", "lamb", "mattan", "meat"],
+    "name": "Mutton (kaccha, bakra)",
+    "aliases": ["mutton kaccha", "raw mutton", "bakra", "goat meat", "lamb", "mattan"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
@@ -958,88 +1100,85 @@
   },
   {
     "id": "fish-rohu",
-    "name": "Machli: rohu / katla (carp)",
-    "aliases": ["rohu", "katla", "machli", "machhi", "fish", "mach", "meen", "carp"],
+    "name": "Machli: rohu / katla (kacchi)",
+    "aliases": ["rohu", "katla", "machli kacchi", "raw fish", "mach", "meen", "carp"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 127, "protein": 17.8, "carbs": 0, "fat": 5.6, "fibre": 0 },
-    "portions": [
-      { "unit": "piece", "grams": 75, "label": "1 tukda (≈75 g)" },
-      { "unit": "g", "grams": 100, "label": "100 g" }
-    ],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "usda",
     "refs": ["fdc:171952"]
   },
   {
     "id": "fish-pomfret",
-    "name": "Pomfret (paplet)",
+    "name": "Pomfret / paplet (kacchi)",
     "aliases": ["pomfret", "paplet", "vavval", "avoli", "pomphret"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 164, "protein": 18.5, "carbs": 0, "fat": 9.5, "fibre": 0 },
-    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "proxy",
     "refs": ["fdc:173682"]
   },
   {
     "id": "fish-surmai",
-    "name": "Surmai (king fish)",
+    "name": "Surmai / king fish (kacchi)",
     "aliases": ["surmai", "king fish", "kingfish", "seer fish", "vanjaram", "neymeen"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 105, "protein": 20.3, "carbs": 0, "fat": 2, "fibre": 0 },
-    "portions": [{ "unit": "piece", "grams": 80, "label": "1 slice (≈80 g)" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "usda",
     "refs": ["fdc:175122"]
   },
   {
     "id": "fish-bangda",
-    "name": "Bangda (mackerel)",
+    "name": "Bangda / mackerel (kacchi)",
     "aliases": ["bangda", "bangude", "ayala", "mackerel", "aiyla"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 158, "protein": 20.1, "carbs": 0, "fat": 7.9, "fibre": 0 },
-    "portions": [{ "unit": "piece", "grams": 90, "label": "1 machli (≈90 g khaane layak)" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "usda",
     "refs": ["fdc:173672"]
   },
   {
     "id": "fish-basa",
-    "name": "Basa (catfish fillet)",
-    "aliases": ["basa", "pangasius", "catfish", "basa fish"],
+    "name": "Basa / catfish fillet (kacchi)",
+    "aliases": ["basa kacchi", "raw basa", "pangasius", "catfish", "basa fillet"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 119, "protein": 15.2, "carbs": 0, "fat": 5.9, "fibre": 0 },
-    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "proxy",
     "refs": ["fdc:175165"]
   },
   {
     "id": "fish-tilapia",
-    "name": "Tilapia",
+    "name": "Tilapia (kacchi)",
     "aliases": ["tilapia", "jilebi fish", "tilapiya"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 96, "protein": 20.1, "carbs": 0, "fat": 1.7, "fibre": 0 },
-    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacchi" }],
     "source": "usda",
     "refs": ["fdc:175176"]
   },
   {
     "id": "prawns",
-    "name": "Jhinga (prawns)",
-    "aliases": ["prawns", "prawn", "jhinga", "chingri", "kolambi", "eral", "shrimp"],
+    "name": "Jhinga / prawns (kacche)",
+    "aliases": ["prawns", "prawn", "jhinga", "kolambi", "eral", "shrimp"],
     "kind": "ingredient",
     "state": "raw",
     "tags": ["nonveg"],
     "per100": { "kcal": 85, "protein": 20.1, "carbs": 0, "fat": 0.5, "fibre": 0 },
-    "portions": [{ "unit": "g", "grams": 100, "label": "100 g" }],
+    "portions": [{ "unit": "g", "grams": 100, "label": "100 g kacche" }],
     "source": "usda",
     "refs": ["fdc:175179"]
   },
@@ -3808,7 +3947,10 @@
       "chole masala",
       "kabuli chana curry",
       "pindi chole",
-      "channa masala"
+      "channa masala",
+      "chana",
+      "kabuli chana",
+      "chickpeas curry"
     ],
     "kind": "dish",
     "state": "cooked",
@@ -3871,7 +4013,7 @@
   {
     "id": "matki-usal",
     "name": "Matki usal",
-    "aliases": ["matki usal", "moth usal", "matki chi usal", "usal"],
+    "aliases": ["matki usal", "moth usal", "matki chi usal", "usal", "matki", "moth"],
     "kind": "dish",
     "state": "cooked",
     "tags": ["veg", "egg", "nonveg", "vegan"],
@@ -4005,7 +4147,13 @@
   {
     "id": "soya-chunks-boiled",
     "name": "Soya chunks (ubli hui)",
-    "aliases": ["soya chunks boiled", "boiled soya", "soya badi boiled", "ubli soya"],
+    "aliases": [
+      "soya chunks boiled",
+      "boiled soya",
+      "soya badi boiled",
+      "ubli soya",
+      "soya chunks"
+    ],
     "kind": "dish",
     "state": "cooked",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
@@ -4020,7 +4168,15 @@
   {
     "id": "chana-boiled",
     "name": "Ubla kabuli chana",
-    "aliases": ["boiled chana", "ubla chana", "boiled chickpeas", "chole boiled", "kabuli boiled"],
+    "aliases": [
+      "boiled chana",
+      "ubla chana",
+      "boiled chickpeas",
+      "chole boiled",
+      "kabuli boiled",
+      "chickpeas",
+      "safed chana"
+    ],
     "kind": "dish",
     "state": "cooked",
     "tags": ["veg", "egg", "nonveg", "vegan", "jain"],
@@ -5166,7 +5322,9 @@
       "kozhi curry",
       "chikan curry",
       "chicken salan",
-      "murga"
+      "murga",
+      "chicken",
+      "murgh"
     ],
     "kind": "dish",
     "state": "cooked",
@@ -5393,7 +5551,8 @@
       "mutton gravy",
       "bakra curry",
       "kosha mangsho",
-      "mutton salan"
+      "mutton salan",
+      "meat"
     ],
     "kind": "dish",
     "state": "cooked",
@@ -5449,7 +5608,9 @@
       "fish masala",
       "meen kuzhambu",
       "macher curry",
-      "fish gravy"
+      "fish gravy",
+      "fish",
+      "machli"
     ],
     "kind": "dish",
     "state": "cooked",

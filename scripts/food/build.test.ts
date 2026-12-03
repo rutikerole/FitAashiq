@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, test } from 'vitest'
 import {
+  cookFirstPortions,
   findModifier,
   ingredientFrom,
   modifierMl,
@@ -204,6 +205,37 @@ describe('an ingredient from its source row', () => {
     expect(food.state).toBe('cooked')
     expect(prov.proxy).toBe('stands in for ragi')
     expect(prov.note).toBe('n')
+  })
+})
+
+describe('the raw rule in the build', () => {
+  const cook = { g: 30, label: '30 g kacchi masoor dal (sukhi)' }
+
+  test('raw grams first, then katoris relabelled kaccha / sukha', () => {
+    const portions = cookFirstPortions(
+      spec({ name: 'Masoor dal (kacchi, sukhi)', cook }),
+      row('sr:174284'),
+    )
+    expect(portions).toEqual([
+      { unit: 'g', grams: 30, label: '30 g kacchi masoor dal (sukhi)' },
+      { unit: 'katori', grams: 162, label: '1 katori kaccha / sukha (200 ml)' },
+    ])
+  })
+
+  test('a cook-first item must say kaccha and may not keep a piece portion', () => {
+    expect(() => cookFirstPortions(spec({ cook }), row('sr:1'))).toThrow(/name must say kaccha/)
+    expect(() =>
+      cookFirstPortions(
+        spec({ name: 'Dal (kacchi)', cook: { g: 30, label: '30 g' } }),
+        row('sr:1'),
+      ),
+    ).toThrow(/gram portion must say kaccha/)
+    expect(() =>
+      cookFirstPortions(
+        spec({ name: 'Dal (kacchi)', cook, portions: [{ u: 'piece', g: 5, label: 'x' }] }),
+        row('sr:1'),
+      ),
+    ).toThrow(/by weight or volume/)
   })
 })
 

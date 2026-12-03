@@ -104,6 +104,25 @@ export interface Provenance {
 
 const ANIMAL: Cls[] = ['dairy', 'egg', 'meat']
 
+/** How a name or label says "raw": kaccha / kacchi / kacche, or raw. */
+export const KACCHA = /\bkacc?h(a|i|e)\b|\braw\b/i
+
+/** Portions of a cook-first food: its raw grams first, then only kaccha-labelled volumes. */
+export function cookFirstPortions(spec: IngredientSpec, row: SourceRow): Portion[] {
+  const cook = spec.cook
+  if (!cook) return spec.portions.map((p) => resolvePortion(p, row))
+  if (!KACCHA.test(spec.name)) throw new Error(`${spec.id}: a cook-first name must say kaccha`)
+  if (!KACCHA.test(cook.label)) throw new Error(`${spec.id}: its gram portion must say kaccha`)
+  const volumes = spec.portions.map((p) => {
+    if (!isVolume(p.u))
+      throw new Error(`${spec.id}: a cook-first food is logged by weight or volume`)
+    const r = resolvePortion(p, row)
+    const ml = p.u === 'tbsp' || p.u === 'tsp' ? '' : ` (${ML[p.u]} ml)`
+    return { ...r, label: `1 ${p.u} kaccha / sukha${ml}` }
+  })
+  return [{ unit: 'g', grams: cook.g, label: cook.label }, ...volumes]
+}
+
 /** One ingredient spec + its source rows → a FoodItem and its provenance record. */
 export function ingredientFrom(
   spec: IngredientSpec,
@@ -142,7 +161,7 @@ export function ingredientFrom(
     state: spec.state ?? 'raw',
     tags: tagsFor(spec.cls, spec.vrat),
     per100,
-    portions: spec.portions.map((p) => resolvePortion(p, row)),
+    portions: cookFirstPortions(spec, row),
     source: spec.proxy ? 'proxy' : dataset === 'cofid' ? 'cofid' : 'usda',
     refs: [ref(spec.src), ...(spec.fibreFrom ? [ref(spec.fibreFrom)] : [])],
   }

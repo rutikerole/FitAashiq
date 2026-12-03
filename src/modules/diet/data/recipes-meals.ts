@@ -823,7 +823,7 @@ export const MEALS: Recipe[] = [
   R(
     'chicken-curry',
     'Chicken curry (ghar wala)',
-    'chicken curry, murgh curry, chicken masala, chicken gravy, kozhi curry, chikan curry, chicken salan, murga',
+    'chicken curry, murgh curry, chicken masala, chicken gravy, kozhi curry, chikan curry, chicken salan, murga, chicken, murgh',
     { chicken: 500, ...base(1.5), dahi: 50, ...MASALA },
     {
       fat: ['oil', 15, 25, 40],
@@ -1006,7 +1006,7 @@ export const MEALS: Recipe[] = [
   R(
     'mutton-curry',
     'Mutton curry',
-    'mutton curry, mutton, gosht, mutton masala, mutton gravy, bakra curry, kosha mangsho, mutton salan',
+    'mutton curry, mutton, gosht, mutton masala, mutton gravy, bakra curry, kosha mangsho, mutton salan, meat',
     { mutton: 500, ...base(1.5), dahi: 50, ...MASALA },
     {
       fat: ['oil', 15, 28, 45],
@@ -1047,7 +1047,7 @@ export const MEALS: Recipe[] = [
   R(
     'fish-curry',
     'Fish curry',
-    'fish curry, machli curry, machhi, fish masala, meen kuzhambu, macher curry, fish gravy',
+    'fish curry, machli curry, machhi, fish masala, meen kuzhambu, macher curry, fish gravy, fish, machli',
     { 'fish-rohu': 500, ...base(1), ...MASALA },
     {
       fat: ['mustard-oil', 12, 20, 30],
