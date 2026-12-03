@@ -505,6 +505,15 @@ test('a brand-new user: an empty calendar, no records yet, zeros, and no broken 
   expect(screen.queryByRole('link', { name: /stronger/ })).toBeNull()
 })
 
+test('a brand-new user: the body-weight card says "not logged yet" in Hinglish', async () => {
+  await saveProfileAndPlan(makeProfile())
+  await open('#/progress')
+  expect(await screen.findByText('Body weight', {}, { timeout: 5000 })).toBeTruthy()
+  expect(screen.getByText('Abhi tak nahi likha')).toBeTruthy()
+  expect(screen.getByText('Optional. Number tumhara, marzi tumhari.')).toBeTruthy()
+  expect(screen.queryByText('Not logged yet')).toBeNull()
+})
+
 test('lifetime totals: dates, kg lifted (Indian style) and hours, all from the workout summaries', async () => {
   const base = addDays(today(), -10)
   try {

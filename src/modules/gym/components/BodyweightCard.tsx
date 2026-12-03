@@ -43,7 +43,7 @@ export function BodyweightCard({
         <div>
           <Kicker>Body weight</Kicker>
           <p className={styles.value}>
-            {latest ? formatWeight(latest.kg, units) : 'Not logged yet'}
+            {latest ? formatWeight(latest.kg, units) : 'Abhi tak nahi likha'}
           </p>
           {change !== null ? (
             <p className={styles.delta}>
