@@ -101,6 +101,12 @@ const STAMP_MS = 1600
  * then the rest takes the screen: the logger folds into one "Agla" row (ADR-028).
  */
 export const REST_SETTLE_MS = 2000
+/**
+ * The dock never changes shape by itself under a thumb that is using it (ADR-028 §7): an automatic
+ * fold or open (the last 10 s, the rest running out or ended by −15) waits until the rest has been
+ * left untouched this long. A tapping rhythm (−15, −15, −15…) outlasts any double-tap guard.
+ */
+export const REST_HOLD_MS = 2000
 
 const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'easy', label: 'Aasaan' },
@@ -491,7 +497,13 @@ export function Workout({ session }: { session: SessionRow }) {
   useEffect(() => {
     if (openFor !== null) writeLocal(REST_OPEN_KEY, `${session.id}:${String(openFor)}`)
   }, [openFor, session.id])
-  const folded =
+  // When the rest (its ring, −15, +15, Skip) was last touched, by finger or key, counted even when
+  // the tap itself was ignored (the double-tap guard). While it is this recent the person is using
+  // the dock, and nothing may move under them on its own.
+  const [restTouchedAt, setRestTouchedAt] = useState(-Infinity)
+  // `now` ticks every 250 ms while resting; a touch newer than it reads as held, as it should.
+  const held = resting && now - restTouchedAt < REST_HOLD_MS
+  const settledCalm =
     resting &&
     setsLoaded &&
     current !== undefined &&
@@ -501,8 +513,18 @@ export function Workout({ session }: { session: SessionRow }) {
   const keepOpen = () => {
     if (resting) setOpenFor(restStart)
   }
-  // Latched during render (React's "adjust state while rendering"), not in an effect.
-  if (resting && remaining <= READY_MS && openFor !== restStart) setOpenFor(restStart)
+  // Latched during render (React's "adjust state while rendering"), not in an effect. The last
+  // 10 s open the logger by themselves ("Taiyaar?"), but only once the rest controls have been
+  // left alone for REST_HOLD_MS: a thumb mashing −15 across 10 s must not find the logger's
+  // steppers, the keypad or "Set done" where −15 or the row just was (device pass 83).
+  if (resting && remaining <= READY_MS && !held && openFor !== restStart) setOpenFor(restStart)
+  // What the dock shows. What the person did changes it at once: a tap on the row (or a step, the
+  // keypad, a picked set) opens it for this rest, and Skip or a new set ends the rest. Anything
+  // automatic (the fold at 2 s, the open at 10 s or at zero) waits until the rest is untouched.
+  const [calm, setCalm] = useState(settledCalm)
+  const caused = !resting || !setsLoaded || current === undefined || openFor === restStart
+  if (calm !== settledCalm && (caused || !held)) setCalm(settledCalm)
+  const folded = calm
   // The dock changes shape under the thumb when it folds or opens. Taps on its buttons are ignored
   // for a moment (the same guard as after "Set done"), and so are ± steps, which otherwise stay
   // live: a tap meant for +15 must not land as a step on the logger that just opened.
@@ -1074,6 +1096,9 @@ export function Workout({ session }: { session: SessionRow }) {
               const applied = Math.round((ends - session.restEndsAt) / 1000)
               setRestTotal(Math.max(5000, restTotalMs + applied * 1000))
               void setRest(session.id, ends, applied)
+            }}
+            onTouch={() => {
+              setRestTouchedAt(Date.now())
             }}
             onSkip={() => {
               cool() // the rest bar closes: the second touch would land on what's underneath
@@ -1677,6 +1702,7 @@ function RestPanel({
   onEffort,
   onAdjust,
   onSkip,
+  onTouch,
   cooling,
 }: {
   calm: boolean
@@ -1693,6 +1719,8 @@ function RestPanel({
   onEffort: (e: Effort) => void
   onAdjust: (sec: number) => void
   onSkip: () => void
+  /** Any press on the rest (a pointer going down, a click or Enter), ignored or not. */
+  onTouch: () => void
 }) {
   const controls = (
     <div className={styles.restControls}>
@@ -1732,7 +1760,13 @@ function RestPanel({
     </div>
   )
   return (
-    <div className={`${styles.restPanel} ${calm ? styles.restCalm : ''}`}>
+    // Captured before any button's own handler, so a press the double-tap guard ignores still
+    // counts as someone using the rest.
+    <div
+      className={`${styles.restPanel} ${calm ? styles.restCalm : ''}`}
+      onPointerDownCapture={onTouch}
+      onClickCapture={onTouch}
+    >
       {effortFor ? <EffortAsk name={effortFor} onEffort={onEffort} cooling={cooling} /> : null}
       {/* One element structure, calm or not: the same wrapper, the same ring, the same controls
           in the same places. Folding or opening the logger only restyles them, so a focused −15,
