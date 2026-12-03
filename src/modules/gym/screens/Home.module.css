@@ -94,12 +94,105 @@
   min-height: 280px;
 }
 
-/* Holds the Rishta card's place while its chunk and the history load (ADR-027). */
+/* This week before its first session: one row, no empty map (critique #1). */
+.weekEmpty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.weekLine {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+/* With sessions: the map centred, and no taller than 180 px. */
+.weekMap {
+  display: flex;
+  justify-content: center;
+}
+.weekMap.weekMap svg {
+  height: 180px;
+}
+
+/* The Rishta card's skeleton while its chunk and the history load (ADR-027): its heart, its
+   name, its Yaadein row, in the card's own place and size. Only opacity breathes. */
 .rishtaWait {
-  min-height: 178px;
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  grid-template-rows: 128px 49px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--line-hair);
-  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  background:
+    radial-gradient(90% 120% at 0% 0%, var(--accent-tint), transparent 60%), var(--surface-1);
+  overflow: hidden;
+}
+.waitHeart,
+.waitText,
+.waitFoot {
+  animation: wait 1.4s var(--ease-standard) infinite alternate;
+}
+.waitHeart {
+  align-self: center;
+  justify-self: end;
+  width: 84px;
+  height: 77px;
+  margin-top: 4px;
+  background: var(--surface-3);
+  clip-path: path(
+    'M42 73.92C42 73.92 3.36 52.08 3.36 26.04C3.36 12.6 12.6 3.36 24.36 3.36C31.92 3.36 37.8 7.56 42 14.28C46.2 7.56 52.08 3.36 59.64 3.36C71.4 3.36 80.64 12.6 80.64 26.04C80.64 52.08 42 73.92 42 73.92Z'
+  );
+}
+/* Kicker, name and the pyaar line: rounded bars where the words will be. */
+.waitText {
+  position: relative;
+  align-self: center;
+  height: 72px;
+  margin: 4px var(--space-8) 0 var(--space-4);
+}
+.waitText::before,
+.waitText::after,
+.waitFoot::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  border-radius: 6px;
+  background: var(--surface-3);
+}
+.waitText::before {
+  top: 0;
+  width: 34%;
+  height: 10px;
+  /* The pyaar line, 60 px down and a little wider. */
+  box-shadow: 0 60px 0 1px var(--surface-3);
+}
+.waitText::after {
+  top: 20px;
+  width: 62%;
+  height: 28px;
+  border-radius: 8px;
+}
+.waitFoot {
+  position: relative;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line-hair);
+}
+.waitFoot::before {
+  top: 18px;
+  left: var(--space-5);
+  width: 96px;
+  height: 12px;
+}
+@keyframes wait {
+  from {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .rishtaWait > span {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .rishtaWait > span {
+  animation: none;
 }
 .rishtaOff {
   padding: var(--space-4) var(--space-5);

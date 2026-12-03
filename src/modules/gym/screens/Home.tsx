@@ -253,43 +253,24 @@ export function Home() {
         </Card>
       ) : null}
 
-      {/* After today's card: the primary action is never kept waiting for the Rishta. */}
+      {/* After today's card: the primary action is never kept waiting for the Rishta. Then the
+          letter (inside the chunk, under the meter), this week, and body weight once logged. */}
       {stats && (ready || active || !day) ? (
-        <Suspense fallback={<div className={styles.rishtaWait} aria-hidden="true" />}>
+        <Suspense fallback={<RishtaWait />}>
           <Rishta
             done={stats.done}
             deload={pos.deload}
             gentle={stats.recovering || gentleFor(profile)}
+            placeholder={<RishtaWait />}
           />
         </Suspense>
       ) : (
-        <div className={styles.rishtaWait} aria-hidden="true" />
+        <RishtaWait />
       )}
 
-      {stats ? (
-        <Card>
-          <div className={styles.weekHead}>
-            <div>
-              <Kicker>Is hafte ka pyaar</Kicker>
-              <p className={styles.weekCount}>
-                <span className="num">{stats.streak.thisWeek.done}</span>/
-                {stats.streak.thisWeek.goal} sessions
-              </p>
-            </div>
-            <ol className={styles.dots} aria-hidden="true">
-              {Array.from({ length: stats.streak.thisWeek.goal }, (_, i) => (
-                <li
-                  key={i}
-                  className={i < stats.streak.thisWeek.done ? styles.dotOn : styles.dot}
-                />
-              ))}
-            </ol>
-          </div>
-          <MuscleMap heat={stats.heat} size="md" label="Muscles trained this week" />
-        </Card>
-      ) : null}
+      {stats ? <WeekCard week={stats.streak.thisWeek} heat={stats.heat} /> : null}
 
-      <BodyweightCard />
+      <BodyweightCard loggedOnly />
 
       <AtHomeSheet
         open={sheet === 'home'}
@@ -365,6 +346,57 @@ function HomeLine({
     `${moment ?? ''}-${String(days ?? '')}`,
   )
   return <LoveLine text={line} />
+}
+
+/** This week: the count and the map once there is a session; before that, one quiet row. */
+function WeekCard({ week, heat }: { week: Stats['streak']['thisWeek']; heat: Stats['heat'] }) {
+  const dots = (
+    <ol className={styles.dots} aria-hidden="true">
+      {Array.from({ length: week.goal }, (_, i) => (
+        <li key={i} className={i < week.done ? styles.dotOn : styles.dot} />
+      ))}
+    </ol>
+  )
+  if (week.done === 0)
+    return (
+      <Card className={styles.weekEmpty}>
+        {dots}
+        <p className={styles.weekLine}>
+          Is hafte ki pehli date baaki hai
+          <span className="visually-hidden">. 0/{week.goal} sessions.</span>
+        </p>
+      </Card>
+    )
+  return (
+    <Card>
+      <div className={styles.weekHead}>
+        <div>
+          <Kicker>Is hafte ka pyaar</Kicker>
+          <p className={styles.weekCount}>
+            <span className="num">{week.done}</span>/{week.goal} sessions
+          </p>
+        </div>
+        {dots}
+      </div>
+      <div className={styles.weekMap}>
+        <MuscleMap heat={heat} size="md" label="Muscles trained this week" />
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * The Rishta card's shape while its chunk and the history load: a heart, the name and the
+ * Yaadein row, so the card fills in where it already stands. Decorative.
+ */
+function RishtaWait() {
+  return (
+    <div className={styles.rishtaWait} aria-hidden="true">
+      <span className={styles.waitHeart} />
+      <span className={styles.waitText} />
+      <span className={styles.waitFoot} />
+    </div>
+  )
 }
 
 function RishtaUnavailable() {

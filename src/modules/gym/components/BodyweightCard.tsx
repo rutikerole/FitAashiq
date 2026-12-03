@@ -13,8 +13,18 @@ import { movingAverage, weekChange } from '../../../core/stats/trend.ts'
 import { LineChart } from './LineChart.tsx'
 import styles from './BodyweightCard.module.css'
 
-/** Body-weight trend: neutral by design. Numbers, a 7-day average, no judgement. */
-export function BodyweightCard({ chart = false }: { chart?: boolean }) {
+/**
+ * Body-weight trend: neutral by design. Numbers, a 7-day average, no judgement. It always lives
+ * on Progress; Home shows it (`loggedOnly`) only once a weight has been logged (ADR-027).
+ */
+export function BodyweightCard({
+  chart = false,
+  loggedOnly = false,
+}: {
+  chart?: boolean
+  /** Nothing at all until the first entry (and while the entries load). */
+  loggedOnly?: boolean
+}) {
   const { settings, profile } = useApp()
   const entries = useLiveQuery(() => db.bodyweights.orderBy('date').toArray(), [], [])
   const [open, setOpen] = useState(false)
@@ -26,6 +36,7 @@ export function BodyweightCard({ chart = false }: { chart?: boolean }) {
   const avg = movingAverage(points, 7)
   const change = weekChange(entries, (kg) => toDisplayWeight(kg, units))
 
+  if (loggedOnly && !latest) return null
   return (
     <Card>
       <div className={styles.head}>

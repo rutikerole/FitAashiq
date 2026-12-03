@@ -22,10 +22,11 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
-  min-height: var(--tap-hero);
-  padding: var(--space-4) 52px var(--space-4) var(--space-4);
+  /* A compact row (critique #1): the letter is a teaser, not a second hero. */
+  min-height: 72px;
+  padding: var(--space-3) 52px var(--space-3) var(--space-4);
   text-align: left;
   border-radius: var(--radius-lg);
 }
@@ -40,31 +41,31 @@
 .art {
   position: relative;
   flex: none;
-  width: 100px;
-  height: 68px;
-  perspective: 360px;
+  width: 56px;
+  height: 40px;
+  perspective: 220px;
   animation: hello 900ms var(--ease-standard) 600ms both;
 }
 .back {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--paper-4);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
 }
 .peek {
   position: absolute;
-  inset: 5px 9px 6px;
+  inset: 3px 5px 4px;
   z-index: 1;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--paper);
-  padding: 5px 6px;
+  padding: 3px 4px;
 }
 .peekText {
   display: block;
   font-family: var(--font-love);
   font-style: italic;
-  font-size: 10px;
+  font-size: 7px;
   line-height: 1;
   color: var(--ink-rose);
   white-space: nowrap;
@@ -75,7 +76,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  border-radius: 6px;
+  border-radius: 4px;
   background: linear-gradient(to bottom, var(--paper-3), var(--paper-2));
   clip-path: polygon(0 24%, 50% 62%, 100% 24%, 100% 100%, 0 100%);
 }
@@ -84,7 +85,7 @@
   inset: 0 0 auto;
   height: 66%;
   z-index: 3;
-  border-radius: 6px 6px 0 0;
+  border-radius: 4px 4px 0 0;
   background: linear-gradient(to bottom, var(--paper-2), var(--paper-3));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: 50% 0;
@@ -94,9 +95,9 @@
   z-index: 4;
   left: 50%;
   top: 66%;
-  width: 28px;
-  height: 28px;
-  margin: -16px 0 0 -14px;
+  width: 18px;
+  height: 18px;
+  margin: -10px 0 0 -9px;
   display: grid;
   place-items: center;
   border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
@@ -111,8 +112,8 @@
     inset 0 -2px 3px rgb(0 0 0 / 0.25);
 }
 .seal svg {
-  width: 15px;
-  height: 15px;
+  width: 10px;
+  height: 10px;
   fill: rgb(0 0 0 / 0.22);
   stroke: rgb(255 255 255 / 0.35);
   stroke-width: 1.2;
@@ -132,29 +133,25 @@
   opacity: 1;
 }
 
+/* One or two lines: the line in the love serif, "Kholo" running on after it. */
 .address {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
-}
-.kicker {
-  font-size: var(--fs-label);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  font-weight: var(--fw-semibold);
-  color: var(--gold-soft);
+  line-height: 1.2;
 }
 .from {
   font-family: var(--font-love);
   font-style: italic;
   font-size: var(--fs-lg);
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--text-display);
 }
 .tap {
+  display: inline-block;
+  margin-left: var(--space-2);
+  white-space: nowrap;
   font-size: var(--fs-sm);
-  color: var(--text-2);
+  font-weight: var(--fw-semibold);
+  color: var(--accent-soft);
 }
 .dismiss {
   position: absolute;
@@ -283,7 +280,7 @@
 }
 @keyframes slideOut {
   to {
-    transform: translateY(-24px);
+    transform: translateY(-14px);
   }
 }
 @keyframes unfold {

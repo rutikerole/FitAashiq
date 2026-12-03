@@ -22,8 +22,23 @@
   color: var(--gold);
   animation: flicker 1.7s var(--ease-standard) infinite;
 }
-.ember .icon {
-  color: var(--text-3);
+/* Between streaks: the best run, quiet, in --text-2. No flame, no zero. */
+.best {
+  gap: 4px;
+  padding-inline: var(--space-4);
+  background: transparent;
+  border-color: var(--line-hair);
+}
+.best .n,
+.best .unit {
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: inherit;
+}
+.best .unit {
+  font-weight: var(--fw-medium);
 }
 .n {
   font-family: var(--font-display);
