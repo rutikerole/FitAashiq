@@ -6,6 +6,7 @@ import { region as regionInfo } from '../../../core/data/regions.ts'
 import { exercise, hasExercise, primaryRegion } from '../../../core/engine/candidates.ts'
 import { MONTHS } from '../../../core/stats/calendar.ts'
 import { recordFlags } from '../../../core/stats/chart.ts'
+import { pickDuel } from '../../../core/stats/duel.ts'
 import { liftRecord, liftSeries, type Metric } from '../../../core/stats/records.ts'
 import { toDisplayWeight } from '../../../core/units.ts'
 import { db, type SetRow } from '../../../db/db.ts'
@@ -13,6 +14,7 @@ import { Card, Empty, Header, Kicker, Screen, Section } from '../../../ui/compon
 import { Demo as ExerciseDemo } from '../../../ui/demo/LazyDemo.tsx'
 import { perHand, weightUnit, type Said } from '../../../core/perHand.ts'
 import { Spoken } from '../../../ui/components/Spoken.tsx'
+import { DuelButton } from '../../../ui/share/DuelButton.tsx'
 import { StrengthChart } from '../components/progress/StrengthChart.tsx'
 import sheet from '../components/sheets.module.css'
 import { useNow } from '../hooks.ts'
@@ -95,6 +97,8 @@ export function ExerciseDetail({ id }: { id: string }) {
       first: record ? { x: record.firstAt, y: show(record.first) } : undefined,
       gain: record?.gain ?? null,
       records: new Set(series.points.filter((_, i) => flags[i]).map((p) => p.sessionId)),
+      // Purana Tu vs Naya Tu (ADR-035): the latest session against the one about a year before.
+      duel: pickDuel(history ?? [], e.load, { noEstimate: youth }),
     }
   }, [e, id, history, youth, units])
 
@@ -190,6 +194,11 @@ export function ExerciseDetail({ id }: { id: string }) {
           ) : (
             <p className={styles.sub}>Abhi ek hi date. Agli date ke baad yahan trend dikhega.</p>
           )}
+          {curve.duel ? (
+            <DuelButton exerciseId={id} duel={curve.duel} units={units}>
+              Duel card banao
+            </DuelButton>
+          ) : null}
         </Card>
       ) : null}
       {demo}
