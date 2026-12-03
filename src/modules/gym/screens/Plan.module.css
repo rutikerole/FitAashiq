@@ -52,14 +52,111 @@
   border-radius: var(--radius-pill);
   box-shadow: 0 0 14px -2px var(--accent-glow);
 }
-.slots {
+/* The day cards (v2 P3): a header row that opens the day's list. */
+.days {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+}
+.day {
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--line-hair);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+.day[data-next] {
+  background: var(--card-love);
+  border-color: var(--line-soft);
+}
+.dayTitle {
+  font: inherit;
+}
+.dayHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 80px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  text-align: left;
+  color: var(--text-3);
+}
+.dayHead:active {
+  background: var(--surface-2);
+}
+.dayText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dayName {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-display);
+  color: var(--text-display);
+  line-height: var(--lh-snug);
+}
+.dayMeta {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.dayMap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 56px;
+}
+.dayChevron {
+  flex: none;
+  display: grid;
+  color: var(--text-3);
+  transition: transform var(--dur-base) var(--ease-standard);
+}
+.dayHead[aria-expanded='true'] .dayChevron {
+  transform: rotate(90deg);
+}
+.dayBody {
+  border-top: 1px solid var(--line-hair);
+}
+.dayBody[data-state='open'] {
+  animation: dayIn var(--dur-base) var(--ease-out) backwards;
+}
+/* The fade out before the list is hidden (CLOSE_MS in Plan.tsx). */
+.dayBody[data-state='closing'] {
+  animation: dayOut 180ms var(--ease-standard) forwards;
+}
+@keyframes dayIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes dayOut {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .dayBody,
+  :root:not([data-motion='full']) .dayChevron {
+    animation: none;
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .dayBody,
+:root[data-motion='reduced'] .dayChevron {
+  animation: none;
+  transition: none;
+}
+.slots {
+  display: flex;
+  flex-direction: column;
 }
 .blockCard {
   background: var(--card-love);
