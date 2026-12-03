@@ -16,6 +16,7 @@ vi.mock('./render.ts', () => ({
 }))
 const { DuelCardSheet } = await import('./DuelCardSheet.tsx')
 const { DuelButton } = await import('./DuelButton.tsx')
+const { duelCardInput } = await import('./duelInput.ts')
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 7).getTime()
 const duel: Duel = {
@@ -39,9 +40,8 @@ describe('DuelCardSheet', () => {
     render(
       <ToastContext value={toast}>
         <DuelCardSheet
-          exerciseId="db-curl"
-          duel={duel}
-          units="imperial"
+          input={duelCardInput('db-curl', duel, 'imperial')}
+          at={duel.now.at}
           onClose={vi.fn()}
           env={env}
         />

@@ -1,11 +1,8 @@
 // The "Purana Tu vs Naya Tu" duel card (ADR-035), as a pure layout: input + a text measurer → draw
 // ops, like the story card. The same lift, months apart: "then" is a ghost of the muscle map (about
 // 30% opacity, a dashed outline), "now" glows. Every number on it comes from duelText.
-import { exercise } from '../../core/engine/candidates.ts'
-import { perHand } from '../../core/perHand.ts'
-import { duelText, type Duel, type DuelSideText, type DuelText } from '../../core/stats/duel.ts'
+import type { DuelSideText, DuelText } from '../../core/stats/duel.ts'
 import type { RegionId } from '../../core/types.ts'
-import type { Units } from '../../core/units.ts'
 import { heatStep } from '../muscle-map/heat.ts'
 import { ARM, BACK, BODY, FRONT, type MuscleShape } from '../muscle-map/paths.ts'
 import {
@@ -88,12 +85,6 @@ const NAME_TWO_LINE_MIN = 56
 const LOSS_SIZE = 150
 export const FIG_MIN = 440
 export const FIG_MAX = 640
-
-/** The card's input: the lift's name and muscles, and duelText's words. Nothing about the person. */
-export function duelCardInput(exerciseId: string, duel: Duel, units: Units): DuelCardInput {
-  const e = exercise(exerciseId)
-  return { exercise: e.name, text: duelText(duel, units, perHand(e)), heat: { ...e.targets } }
-}
 
 /** What the card shows, read out for the preview image. */
 export function describeDuel(input: DuelCardInput): string {

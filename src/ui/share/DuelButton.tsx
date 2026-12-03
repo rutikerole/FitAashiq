@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type ReactNode } from 'react'
+import { useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { cardGone } from '../../app/chunks.ts'
 import type { Duel } from '../../core/stats/duel.ts'
 import type { Units } from '../../core/units.ts'
@@ -6,6 +6,7 @@ import { Button } from '../components/Button.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { useToast } from '../components/toastContext.ts'
 import type { DuelCardSheetProps } from './DuelCardSheet.tsx'
+import { duelCardInput } from './duelInput.ts'
 
 export interface DuelButtonProps {
   exerciseId: string
@@ -28,6 +29,7 @@ export function DuelButton({
   variant = 'secondary',
 }: DuelButtonProps) {
   const [Sheet, setSheet] = useState<ComponentType<DuelCardSheetProps> | null>(null)
+  const input = useMemo(() => duelCardInput(exerciseId, duel, units), [exerciseId, duel, units])
   const [opening, setOpening] = useState(false)
   const toast = useToast()
 
@@ -60,9 +62,8 @@ export function DuelButton({
       </Button>
       {Sheet ? (
         <Sheet
-          exerciseId={exerciseId}
-          duel={duel}
-          units={units}
+          input={input}
+          at={duel.now.at}
           onClose={() => {
             setSheet(null)
           }}

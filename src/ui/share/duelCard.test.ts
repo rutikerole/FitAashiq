@@ -10,7 +10,6 @@ import {
   GHOST_BODY,
   KICKER,
   describeDuel,
-  duelCardInput,
   duelLove,
   layoutDuel,
   viewFor,
@@ -18,6 +17,7 @@ import {
   type DuelCardInput,
   type DuelOp,
 } from './duelCard.ts'
+import { duelCardInput } from './duelInput.ts'
 import { INK, SAFE_BOTTOM, SAFE_TOP, STORY_W, type Measure, type StoryOp } from './story.ts'
 
 /** A stand-in for canvas.measureText, as in story.test.ts. */
